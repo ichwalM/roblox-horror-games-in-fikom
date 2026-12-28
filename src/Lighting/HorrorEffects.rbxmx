@@ -1,0 +1,60 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <Item class="Folder" referent="RBX000001">
+    <Properties>
+      <string name="Name">HorrorEffects</string>
+    </Properties>
+    <Item class="Atmosphere" referent="RBX000002">
+      <Properties>
+        <string name="Name">FikomAtmosphere</string>
+        <float name="Density">0.4400</float>
+        <float name="Offset">0.1500</float>
+        <Color3 name="Color">
+          <R>0.0941</R>
+          <G>0.1176</G>
+          <B>0.1490</B>
+        </Color3>
+        <Color3 name="Decay">
+          <R>0.0392</R>
+          <G>0.0471</G>
+          <B>0.0706</B>
+        </Color3>
+        <float name="Glare">0.0500</float>
+        <float name="Haze">2.4000</float>
+      </Properties>
+    </Item>
+    <Item class="ColorCorrectionEffect" referent="RBX000003">
+      <Properties>
+        <string name="Name">FikomColorCorrection</string>
+        <float name="Brightness">-0.0500</float>
+        <float name="Contrast">0.1400</float>
+        <float name="Saturation">-0.2800</float>
+        <Color3 name="TintColor">
+          <R>0.8314</R>
+          <G>0.8784</G>
+          <B>0.9098</B>
+        </Color3>
+        <bool name="Enabled">true</bool>
+      </Properties>
+    </Item>
+    <Item class="BloomEffect" referent="RBX000004">
+      <Properties>
+        <string name="Name">FikomBloom</string>
+        <float name="Intensity">0.3500</float>
+        <float name="Size">18.0000</float>
+        <float name="Threshold">1.6000</float>
+        <bool name="Enabled">true</bool>
+      </Properties>
+    </Item>
+    <Item class="DepthOfFieldEffect" referent="RBX000005">
+      <Properties>
+        <string name="Name">FikomDepthOfField</string>
+        <bool name="Enabled">true</bool>
+        <float name="FarIntensity">0.1800</float>
+        <float name="FocusDistance">42.0000</float>
+        <float name="InFocusRadius">38.0000</float>
+        <float name="NearIntensity">0.0800</float>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

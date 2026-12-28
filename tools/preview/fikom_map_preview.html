@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<title>MALAM DI GEDUNG FIKOM — Interactive 4-Floor Map &amp; AI Route Viewer</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0a0e14; color: #eae4d6; display: flex; flex-direction: column; height: 100vh; }
+  header { padding: 12px 20px; background: #121821; border-bottom: 1px solid #2a394b; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  h1 { font-size: 16px; margin: 0; letter-spacing: 0.08em; }
+  .tabs button { background: #1b2635; color: #d8e2ec; border: 1px solid #354961; padding: 6px 14px; cursor: pointer; font-family: inherit; margin-right: 4px; border-radius: 4px; }
+  .tabs button.active { background: #eb8e2a; color: #0a0e14; font-weight: bold; border-color: #ffbe6b; }
+  .main { display: flex; flex: 1; overflow: hidden; }
+  .canvas-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; }
+  svg { background: #0f1722; border: 1px solid #2a394b; border-radius: 6px; max-width: 100%; max-height: 100%; }
+  aside { width: 310px; background: #111822; border-left: 1px solid #2a394b; padding: 14px; overflow-y: auto; font-size: 12px; }
+  label { display: flex; align-items: center; gap: 6px; margin: 6px 0; cursor: pointer; }
+  .info-box { margin-top: 14px; padding: 10px; background: #182332; border: 1px solid #31455e; border-radius: 4px; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; background: #26384d; color: #76ff98; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MALAM DI GEDUNG FIKOM — 4-FLOOR MAP &amp; AI ROUTE VIEWER</h1>
+  <div class="tabs" id="floorTabs"></div>
+</header>
+<div class="main">
+  <div class="canvas-wrap"><svg id="mapSvg" viewBox="-126 -96 252 192" width="960" height="720"></svg></div>
+  <aside>
+    <strong>Layers</strong>
+    <label><input type="checkbox" id="chkRoutes" checked/> AI Patrol Graph (55 nodes)</label>
+    <label><input type="checkbox" id="chkLockers" checked/> 28 Hiding Lockers</label>
+    <label><input type="checkbox" id="chkTapes" checked/> 12 Thesis Tapes</label>
+    <label><input type="checkbox" id="chkObj" checked/> Breakers, Fuses &amp; Exits</label>
+    <label><input type="checkbox" id="chkCCTV" checked/> 8 CCTV Cameras</label>
+    <label><input type="checkbox" id="chkSpawns" checked/> 20 Lobby Spawns (F1)</label>
+    <div class="info-box" id="infoBox">
+      <div class="badge">INSPECTOR</div>
+      <p>Hover or click any room, locker, tape, CCTV camera, or AI waypoint on the blueprint.</p>
+    </div>
+  </aside>
+</div>
+<script>
+const DATA = {"rooms":[{"id":"B1_Archive","floor":"B1","name":"Gudang Arsip","x1":-116,"x2":-28,"z1":-86,"z2":-2,"color":"#4a3b33","plate":"R.B1-01","title":"GUDANG ARSIP & SKRIPSI LAMA"},{"id":"B1_Electrical","floor":"B1","name":"Ruang Genset & MCB","x1":-26,"x2":44,"z1":-86,"z2":-2,"color":"#34424a","plate":"R.B1-03","title":"RUANG GENSET & PANEL LISTRIK"},{"id":"B1_Darkroom","floor":"B1","name":"Kamar Gelap","x1":-116,"x2":-44,"z1":2,"z2":86,"color":"#5a1d22","plate":"R.B1-02","title":"KAMAR GELAP FOTOGRAFI"},{"id":"B1_CanteenMusholla","floor":"B1","name":"Kantin & Musholla","x1":-42,"x2":44,"z1":2,"z2":86,"color":"#2b4d42","plate":"R.B1-04","title":"KANTIN & MUSHOLLA BASEMENT"},{"id":"B1_ParkingShutter","floor":"B1","name":"Parkir & Pintu Keluar","x1":46,"x2":116,"z1":-86,"z2":86,"color":"#2f333a","plate":"EXT-B1","title":"PINTU KELUAR PARKIR (ROLLING DOOR)"},{"id":"F1_Auditorium","floor":"F1","name":"Auditorium FIKOM","x1":-116,"x2":-28,"z1":-86,"z2":-2,"color":"#5e222b","plate":"AUD-01","title":"AUDITORIUM FIKOM"},{"id":"F1_Corridor","floor":"F1","name":"Koridor Utama F1","x1":-26,"x2":44,"z1":-86,"z2":-2,"color":"#59544b","plate":"KOR-F1","title":"KORIDOR UTAMA LANTAI 1"},{"id":"F1_SecurityCCTV","floor":"F1","name":"Pos Keamanan & CCTV","x1":46,"x2":116,"z1":-86,"z2":-12,"color":"#2e3f45","plate":"SEC-01","title":"POS KEAMANAN & MONITOR CCTV"},{"id":"F1_TataUsaha","floor":"F1","name":"Tata Usaha","x1":-116,"x2":-44,"z1":2,"z2":86,"color":"#5c4a38","plate":"R.101","title":"RUANG TATA USAHA & AKADEMIK"},{"id":"F1_MainLobby","floor":"F1","name":"Lobi Utama","x1":-42,"x2":44,"z1":2,"z2":86,"color":"#6b6352","plate":"LOBI-01","title":"LOBI UTAMA GEDUNG FIKOM"},{"id":"F1_Restroom","floor":"F1","name":"Toilet & Tangga Timur","x1":46,"x2":116,"z1":-10,"z2":86,"color":"#445a5a","plate":"WC-F1","title":"TOILET UMUM LANTAI 1"},{"id":"F2_MultimediaLab","floor":"F2","name":"Lab Multimedia","x1":-116,"x2":-28,"z1":-86,"z2":-2,"color":"#354557","plate":"LAB-MM","title":"LABORATORIUM MULTIMEDIA & EDITING"},{"id":"F2_VoidBalcony","floor":"F2","name":"Balkon Void F2","x1":-26,"x2":44,"z1":-86,"z2":-2,"color":"#45494e","plate":"VOID-F2","title":"BALKON VOID LANTAI 2"},{"id":"F2_ThesisDefenseRoom","floor":"F2","name":"Ruang Sidang Skripsi","x1":46,"x2":116,"z1":-86,"z2":-2,"color":"#4c2c24","plate":"R.SIDANG","title":"RUANG SIDANG SKRIPSI"},{"id":"F2_Classroom201","floor":"F2","name":"Kelas 201","x1":-116,"x2":-46,"z1":2,"z2":86,"color":"#4e564d","plate":"R.201","title":"RUANG KULIAH 201"},{"id":"F2_Classroom202","floor":"F2","name":"Kelas 202","x1":-44,"x2":24,"z1":2,"z2":86,"color":"#4e5a50","plate":"R.202","title":"RUANG KULIAH 202"},{"id":"F2_Classroom203","floor":"F2","name":"Kelas 203","x1":26,"x2":116,"z1":2,"z2":86,"color":"#4b554a","plate":"R.203","title":"RUANG KULIAH 203"},{"id":"F3_TVGreenScreenStudio","floor":"F3","name":"Studio TV Chroma-Key","x1":-116,"x2":-28,"z1":-86,"z2":86,"color":"#156834","plate":"STD-TV-01","title":"STUDIO TELEVISI & CHROMA KEY"},{"id":"F3_MasterControlRoom","floor":"F3","name":"Master Control Room","x1":-26,"x2":54,"z1":-86,"z2":-2,"color":"#363c48","plate":"MCR-03","title":"MASTER CONTROL ROOM (MCR)"},{"id":"F3_FikomFMRadio","floor":"F3","name":"Studio FIKOM FM 107.7","x1":-26,"x2":54,"z1":2,"z2":86,"color":"#593e2e","plate":"FM-107.7","title":"STUDIO RADIO FIKOM FM"},{"id":"F3_EmergencyStair","floor":"F3","name":"Sayap Tangga Darurat","x1":56,"x2":116,"z1":-86,"z2":86,"color":"#4f2c2c","plate":"TD-03","title":"TANGGA DARURAT TIMUR"}],"waypoints":[{"id":"WP_B1_ARC_N","floor":"B1","room":"B1_Archive","x":-74,"y":-15,"z":-62,"neighbors":["WP_B1_ARC_C"]},{"id":"WP_B1_ARC_C","floor":"B1","room":"B1_Archive","x":-74,"y":-15,"z":-32,"neighbors":["WP_B1_ARC_N","WP_B1_ARC_E","WP_B1_DRK_N"]},{"id":"WP_B1_ARC_E","floor":"B1","room":"B1_Archive","x":-40,"y":-15,"z":-32,"neighbors":["WP_B1_ARC_C","WP_B1_ELC_W"]},{"id":"WP_B1_ELC_W","floor":"B1","room":"B1_Electrical","x":-10,"y":-15,"z":-32,"neighbors":["WP_B1_ARC_E","WP_B1_STAIR_A","WP_B1_ELC_C"]},{"id":"WP_B1_STAIR_A","floor":"B1","room":"B1_Electrical","x":-10,"y":-15,"z":-56,"neighbors":["WP_B1_ELC_W","WP_F1_STAIR_A"]},{"id":"WP_B1_ELC_C","floor":"B1","room":"B1_Electrical","x":10,"y":-15,"z":-32,"neighbors":["WP_B1_ELC_W","WP_B1_ELC_E","WP_B1_CAN_C"]},{"id":"WP_B1_ELC_E","floor":"B1","room":"B1_Electrical","x":34,"y":-15,"z":-36,"neighbors":["WP_B1_ELC_C","WP_B1_PRK_N"]},{"id":"WP_B1_DRK_N","floor":"B1","room":"B1_Darkroom","x":-74,"y":-15,"z":22,"neighbors":["WP_B1_ARC_C","WP_B1_DRK_S"]},{"id":"WP_B1_DRK_S","floor":"B1","room":"B1_Darkroom","x":-74,"y":-15,"z":44,"neighbors":["WP_B1_DRK_N","WP_B1_CAN_W"]},{"id":"WP_B1_CAN_W","floor":"B1","room":"B1_CanteenMusholla","x":-28,"y":-15,"z":44,"neighbors":["WP_B1_DRK_S","WP_B1_CAN_C"]},{"id":"WP_B1_CAN_C","floor":"B1","room":"B1_CanteenMusholla","x":10,"y":-15,"z":44,"neighbors":["WP_B1_CAN_W","WP_B1_ELC_C","WP_B1_PRK_S"]},{"id":"WP_B1_PRK_N","floor":"B1","room":"B1_ParkingShutter","x":74,"y":-15,"z":-36,"neighbors":["WP_B1_ELC_E","WP_B1_PRK_EXIT","WP_B1_PRK_S"]},{"id":"WP_B1_PRK_EXIT","floor":"B1","room":"B1_ParkingShutter","x":78,"y":-15,"z":-70,"neighbors":["WP_B1_PRK_N"]},{"id":"WP_B1_PRK_S","floor":"B1","room":"B1_ParkingShutter","x":74,"y":-15,"z":42,"neighbors":["WP_B1_CAN_C","WP_B1_PRK_N","WP_B1_STAIR_B"]},{"id":"WP_B1_STAIR_B","floor":"B1","room":"B1_ParkingShutter","x":96,"y":-15,"z":44,"neighbors":["WP_B1_PRK_S","WP_F1_STAIR_B"]},{"id":"WP_F1_AUD_N","floor":"F1","room":"F1_Auditorium","x":-74,"y":3,"z":-64,"neighbors":["WP_F1_AUD_C"]},{"id":"WP_F1_AUD_C","floor":"F1","room":"F1_Auditorium","x":-74,"y":3,"z":-32,"neighbors":["WP_F1_AUD_N","WP_F1_AUD_E"]},{"id":"WP_F1_AUD_E","floor":"F1","room":"F1_Auditorium","x":-40,"y":3,"z":-32,"neighbors":["WP_F1_AUD_C","WP_F1_COR_W"]},{"id":"WP_F1_COR_W","floor":"F1","room":"F1_Corridor","x":-10,"y":3,"z":-32,"neighbors":["WP_F1_AUD_E","WP_F1_STAIR_A","WP_F1_COR_C"]},{"id":"WP_F1_STAIR_A","floor":"F1","room":"F1_Corridor","x":-10,"y":3,"z":-56,"neighbors":["WP_F1_COR_W","WP_B1_STAIR_A","WP_F2_STAIR_A"]},{"id":"WP_F1_COR_C","floor":"F1","room":"F1_Corridor","x":10,"y":3,"z":-32,"neighbors":["WP_F1_COR_W","WP_F1_COR_E","WP_F1_LOB_N"]},{"id":"WP_F1_COR_E","floor":"F1","room":"F1_Corridor","x":34,"y":3,"z":-44,"neighbors":["WP_F1_COR_C","WP_F1_SEC_C"]},{"id":"WP_F1_SEC_C","floor":"F1","room":"F1_SecurityCCTV","x":78,"y":3,"z":-44,"neighbors":["WP_F1_COR_E","WP_F1_RST_N"]},{"id":"WP_F1_TU_C","floor":"F1","room":"F1_TataUsaha","x":-74,"y":3,"z":44,"neighbors":["WP_F1_TU_E"]},{"id":"WP_F1_TU_E","floor":"F1","room":"F1_TataUsaha","x":-56,"y":3,"z":44,"neighbors":["WP_F1_TU_C","WP_F1_LOB_W"]},{"id":"WP_F1_LOB_N","floor":"F1","room":"F1_MainLobby","x":10,"y":3,"z":18,"neighbors":["WP_F1_COR_C","WP_F1_LOB_C"]},{"id":"WP_F1_LOB_W","floor":"F1","room":"F1_MainLobby","x":-26,"y":3,"z":44,"neighbors":["WP_F1_TU_E","WP_F1_LOB_C"]},{"id":"WP_F1_LOB_C","floor":"F1","room":"F1_MainLobby","x":10,"y":3,"z":44,"neighbors":["WP_F1_LOB_N","WP_F1_LOB_W","WP_F1_RST_W"]},{"id":"WP_F1_RST_N","floor":"F1","room":"F1_Restroom","x":78,"y":3,"z":14,"neighbors":["WP_F1_SEC_C","WP_F1_RST_W"]},{"id":"WP_F1_RST_W","floor":"F1","room":"F1_Restroom","x":68,"y":3,"z":36,"neighbors":["WP_F1_LOB_C","WP_F1_RST_N","WP_F1_STAIR_B"]},{"id":"WP_F1_STAIR_B","floor":"F1","room":"F1_Restroom","x":96,"y":3,"z":44,"neighbors":["WP_F1_RST_W","WP_B1_STAIR_B","WP_F2_STAIR_B"]},{"id":"WP_F2_LAB_N","floor":"F2","room":"F2_MultimediaLab","x":-74,"y":21,"z":-60,"neighbors":["WP_F2_LAB_C"]},{"id":"WP_F2_LAB_C","floor":"F2","room":"F2_MultimediaLab","x":-74,"y":21,"z":-32,"neighbors":["WP_F2_LAB_N","WP_F2_BAL_W","WP_F2_C201_C"]},{"id":"WP_F2_BAL_W","floor":"F2","room":"F2_VoidBalcony","x":-10,"y":21,"z":-32,"neighbors":["WP_F2_LAB_C","WP_F2_STAIR_A","WP_F2_BAL_C"]},{"id":"WP_F2_STAIR_A","floor":"F2","room":"F2_VoidBalcony","x":-10,"y":21,"z":-56,"neighbors":["WP_F2_BAL_W","WP_F1_STAIR_A","WP_F3_STAIR_A"]},{"id":"WP_F2_BAL_C","floor":"F2","room":"F2_VoidBalcony","x":10,"y":21,"z":-32,"neighbors":["WP_F2_BAL_W","WP_F2_BAL_E","WP_F2_C202_N"]},{"id":"WP_F2_BAL_E","floor":"F2","room":"F2_VoidBalcony","x":34,"y":21,"z":-32,"neighbors":["WP_F2_BAL_C","WP_F2_DEF_C"]},{"id":"WP_F2_DEF_C","floor":"F2","room":"F2_ThesisDefenseRoom","x":78,"y":21,"z":-32,"neighbors":["WP_F2_BAL_E","WP_F2_C203_C"]},{"id":"WP_F2_C201_C","floor":"F2","room":"F2_Classroom201","x":-80,"y":21,"z":44,"neighbors":["WP_F2_LAB_C","WP_F2_C202_C"]},{"id":"WP_F2_C202_N","floor":"F2","room":"F2_Classroom202","x":-10,"y":21,"z":18,"neighbors":["WP_F2_BAL_C","WP_F2_C202_C"]},{"id":"WP_F2_C202_C","floor":"F2","room":"F2_Classroom202","x":-10,"y":21,"z":44,"neighbors":["WP_F2_C201_C","WP_F2_C202_N","WP_F2_C203_C"]},{"id":"WP_F2_C203_C","floor":"F2","room":"F2_Classroom203","x":68,"y":21,"z":40,"neighbors":["WP_F2_C202_C","WP_F2_DEF_C","WP_F2_STAIR_B"]},{"id":"WP_F2_STAIR_B","floor":"F2","room":"F2_Classroom203","x":96,"y":21,"z":44,"neighbors":["WP_F2_C203_C","WP_F1_STAIR_B","WP_F3_STAIR_B"]},{"id":"WP_F3_TV_N","floor":"F3","room":"F3_TVGreenScreenStudio","x":-74,"y":39,"z":-56,"neighbors":["WP_F3_TV_C"]},{"id":"WP_F3_TV_C","floor":"F3","room":"F3_TVGreenScreenStudio","x":-74,"y":39,"z":-10,"neighbors":["WP_F3_TV_N","WP_F3_TV_S","WP_F3_MCR_W"]},{"id":"WP_F3_TV_S","floor":"F3","room":"F3_TVGreenScreenStudio","x":-74,"y":39,"z":44,"neighbors":["WP_F3_TV_C","WP_F3_FM_W"]},{"id":"WP_F3_MCR_W","floor":"F3","room":"F3_MasterControlRoom","x":-10,"y":39,"z":-32,"neighbors":["WP_F3_TV_C","WP_F3_STAIR_A","WP_F3_MCR_C"]},{"id":"WP_F3_STAIR_A","floor":"F3","room":"F3_MasterControlRoom","x":-10,"y":39,"z":-56,"neighbors":["WP_F3_MCR_W","WP_F2_STAIR_A"]},{"id":"WP_F3_MCR_C","floor":"F3","room":"F3_MasterControlRoom","x":20,"y":39,"z":-36,"neighbors":["WP_F3_MCR_W","WP_F3_FM_N","WP_F3_EMG_N"]},{"id":"WP_F3_FM_W","floor":"F3","room":"F3_FikomFMRadio","x":-10,"y":39,"z":44,"neighbors":["WP_F3_TV_S","WP_F3_FM_C"]},{"id":"WP_F3_FM_N","floor":"F3","room":"F3_FikomFMRadio","x":14,"y":39,"z":18,"neighbors":["WP_F3_MCR_C","WP_F3_FM_C"]},{"id":"WP_F3_FM_C","floor":"F3","room":"F3_FikomFMRadio","x":14,"y":39,"z":44,"neighbors":["WP_F3_FM_W","WP_F3_FM_N","WP_F3_EMG_S"]},{"id":"WP_F3_EMG_N","floor":"F3","room":"F3_EmergencyStair","x":78,"y":39,"z":-36,"neighbors":["WP_F3_MCR_C","WP_F3_EMG_S"]},{"id":"WP_F3_EMG_S","floor":"F3","room":"F3_EmergencyStair","x":78,"y":39,"z":40,"neighbors":["WP_F3_EMG_N","WP_F3_FM_C","WP_F3_STAIR_B"]},{"id":"WP_F3_STAIR_B","floor":"F3","room":"F3_EmergencyStair","x":96,"y":39,"z":44,"neighbors":["WP_F3_EMG_S","WP_F2_STAIR_B"]}],"lockers":[{"id":"LOCK-B1-01","floor":"B1","room":"B1_Archive","x":-110.0,"z":-70.0},{"id":"LOCK-B1-02","floor":"B1","room":"B1_Archive","x":-110.0,"z":-58.0},{"id":"LOCK-B1-03","floor":"B1","room":"B1_Archive","x":-34.0,"z":-68.0},{"id":"LOCK-B1-04","floor":"B1","room":"B1_Darkroom","x":-110.0,"z":26.0},{"id":"LOCK-B1-05","floor":"B1","room":"B1_Darkroom","x":-110.0,"z":74.0},{"id":"LOCK-B1-06","floor":"B1","room":"B1_Electrical","x":38.0,"z":-40.0},{"id":"LOCK-B1-07","floor":"B1","room":"B1_CanteenMusholla","x":38.0,"z":72.0},{"id":"LOCK-F1-01","floor":"F1","room":"F1_MainLobby","x":-36.0,"z":74.0},{"id":"LOCK-F1-02","floor":"F1","room":"F1_MainLobby","x":38.0,"z":74.0},{"id":"LOCK-F1-03","floor":"F1","room":"F1_TataUsaha","x":-110.0,"z":32.0},{"id":"LOCK-F1-04","floor":"F1","room":"F1_TataUsaha","x":-110.0,"z":64.0},{"id":"LOCK-F1-05","floor":"F1","room":"F1_Auditorium","x":-110.0,"z":-24.0},{"id":"LOCK-F1-06","floor":"F1","room":"F1_SecurityCCTV","x":110.0,"z":-34.0},{"id":"LOCK-F1-07","floor":"F1","room":"F1_Restroom","x":52.0,"z":68.0},{"id":"LOCK-F2-01","floor":"F2","room":"F2_Classroom201","x":-110.0,"z":68.0},{"id":"LOCK-F2-02","floor":"F2","room":"F2_Classroom202","x":-38.0,"z":74.0},{"id":"LOCK-F2-03","floor":"F2","room":"F2_Classroom203","x":32.0,"z":74.0},{"id":"LOCK-F2-04","floor":"F2","room":"F2_MultimediaLab","x":-110.0,"z":-70.0},{"id":"LOCK-F2-05","floor":"F2","room":"F2_MultimediaLab","x":-110.0,"z":-24.0},{"id":"LOCK-F2-06","floor":"F2","room":"F2_ThesisDefenseRoom","x":110.0,"z":-70.0},{"id":"LOCK-F2-07","floor":"F2","room":"F2_VoidBalcony","x":38.0,"z":-70.0},{"id":"LOCK-F3-01","floor":"F3","room":"F3_TVGreenScreenStudio","x":-110.0,"z":-68.0},{"id":"LOCK-F3-02","floor":"F3","room":"F3_TVGreenScreenStudio","x":-110.0,"z":0.0},{"id":"LOCK-F3-03","floor":"F3","room":"F3_TVGreenScreenStudio","x":-110.0,"z":68.0},{"id":"LOCK-F3-04","floor":"F3","room":"F3_MasterControlRoom","x":48.0,"z":-18.0},{"id":"LOCK-F3-05","floor":"F3","room":"F3_FikomFMRadio","x":-20.0,"z":68.0},{"id":"LOCK-F3-06","floor":"F3","room":"F3_FikomFMRadio","x":48.0,"z":68.0},{"id":"LOCK-F3-07","floor":"F3","room":"F3_EmergencyStair","x":62.0,"z":-70.0}],"tapes":[{"id":"TAPE_01_ARSIP_1998","floor":"B1","room":"B1_Archive","x":-88.0,"z":-56.0},{"id":"TAPE_02_KAMAR_GELAP","floor":"B1","room":"B1_Darkroom","x":-92.0,"z":56.0},{"id":"TAPE_03_MUSHOLLA_B1","floor":"B1","room":"B1_CanteenMusholla","x":-14.0,"z":54.0},{"id":"TAPE_04_TATA_USAHA","floor":"F1","room":"F1_TataUsaha","x":-84.0,"z":48.0},{"id":"TAPE_05_AUDITORIUM","floor":"F1","room":"F1_Auditorium","x":-74.0,"z":-68.0},{"id":"TAPE_06_POS_CCTV","floor":"F1","room":"F1_SecurityCCTV","x":82.0,"z":-54.0},{"id":"TAPE_07_KELAS_202","floor":"F2","room":"F2_Classroom202","x":-8.0,"z":58.0},{"id":"TAPE_08_LAB_MULTIMEDIA","floor":"F2","room":"F2_MultimediaLab","x":-78.0,"z":-52.0},{"id":"TAPE_09_RUANG_SIDANG","floor":"F2","room":"F2_ThesisDefenseRoom","x":84.0,"z":-48.0},{"id":"TAPE_10_STUDIO_TV","floor":"F3","room":"F3_TVGreenScreenStudio","x":-72.0,"z":12.0},{"id":"TAPE_11_MASTER_CONTROL","floor":"F3","room":"F3_MasterControlRoom","x":26.0,"z":-46.0},{"id":"TAPE_12_FIKOM_FM","floor":"F3","room":"F3_FikomFMRadio","x":12.0,"z":46.0}],"breakers":[{"id":"BRK-01","floor":"B1","x":18.0,"z":-76.0},{"id":"BRK-02","floor":"B1","x":28.0,"z":-76.0},{"id":"BRK-03","floor":"B1","x":38.0,"z":-76.0}],"fuses":[{"id":"FSOCK-01","floor":"B1","x":-12.0,"z":-28.0},{"id":"FSOCK-02","floor":"B1","x":0.0,"z":-28.0},{"id":"FSOCK-03","floor":"B1","x":12.0,"z":-28.0},{"id":"FSOCK-04","floor":"B1","x":24.0,"z":-28.0},{"id":"FSOCK-05","floor":"B1","x":36.0,"z":22.0},{"id":"FSOCK-06","floor":"B1","x":36.0,"z":38.0},{"id":"FSOCK-07","floor":"F3","x":46.0,"z":-64.0},{"id":"FSOCK-08","floor":"F3","x":46.0,"z":-48.0}],"cctvs":[{"id":"CAM-01","floor":"B1","x":-34.0,"z":-80.0,"tx":-86.0,"tz":-30.0},{"id":"CAM-02","floor":"B1","x":40.0,"z":-10.0,"tx":0.0,"tz":-68.0},{"id":"CAM-03","floor":"F1","x":38.0,"z":10.0,"tx":-20.0,"tz":54.0},{"id":"CAM-04","floor":"F1","x":-34.0,"z":-10.0,"tx":-90.0,"tz":-62.0},{"id":"CAM-05","floor":"F2","x":20.0,"z":10.0,"tx":-20.0,"tz":48.0},{"id":"CAM-06","floor":"F2","x":52.0,"z":-78.0,"tx":88.0,"tz":-32.0},{"id":"CAM-07","floor":"F3","x":-34.0,"z":-78.0,"tx":-82.0,"tz":28.0},{"id":"CAM-08","floor":"F3","x":48.0,"z":10.0,"tx":4.0,"tz":52.0}],"spawns":[{"id":"Spawn_01","floor":"F1","x":-18.0,"z":34.0},{"id":"Spawn_02","floor":"F1","x":-9.0,"z":34.0},{"id":"Spawn_03","floor":"F1","x":0.0,"z":34.0},{"id":"Spawn_04","floor":"F1","x":9.0,"z":34.0},{"id":"Spawn_05","floor":"F1","x":18.0,"z":34.0},{"id":"Spawn_06","floor":"F1","x":-18.0,"z":43.0},{"id":"Spawn_07","floor":"F1","x":-9.0,"z":43.0},{"id":"Spawn_08","floor":"F1","x":0.0,"z":43.0},{"id":"Spawn_09","floor":"F1","x":9.0,"z":43.0},{"id":"Spawn_10","floor":"F1","x":18.0,"z":43.0},{"id":"Spawn_11","floor":"F1","x":-18.0,"z":52.0},{"id":"Spawn_12","floor":"F1","x":-9.0,"z":52.0},{"id":"Spawn_13","floor":"F1","x":0.0,"z":52.0},{"id":"Spawn_14","floor":"F1","x":9.0,"z":52.0},{"id":"Spawn_15","floor":"F1","x":18.0,"z":52.0},{"id":"Spawn_16","floor":"F1","x":-18.0,"z":61.0},{"id":"Spawn_17","floor":"F1","x":-9.0,"z":61.0},{"id":"Spawn_18","floor":"F1","x":0.0,"z":61.0},{"id":"Spawn_19","floor":"F1","x":9.0,"z":61.0},{"id":"Spawn_20","floor":"F1","x":18.0,"z":61.0}],"exits":[{"id":"EXIT-01","floor":"B1","x":78.0,"z":-86.5},{"id":"EXIT-02","floor":"B1","x":116.5,"z":-24.0}],"stairs":[{"id":"STAIR A (Main)","x1":-24.0,"x2":4.0,"z1":-86.0,"z2":-60.0},{"id":"STAIR B (Emergency)","x1":86.0,"x2":116.0,"z1":46.0,"z2":86.0}]};
+const FLOORS = [
+  { id: "B1", label: "B1 Basement" },
+  { id: "F1", label: "F1 Lobby/TU/Aud" },
+  { id: "F2", label: "F2 Classes/Lab" },
+  { id: "F3", label: "F3 Broadcast" },
+];
+let currentFloor = "F1";
+const wpMap = Object.fromEntries(DATA.waypoints.map(w => [w.id, w]));
+const svg = document.getElementById("mapSvg");
+const info = document.getElementById("infoBox");
+
+function el(tag, attrs = {}, text = null) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== null) n.textContent = text;
+  return n;
+}
+
+function showInfo(title, body) {
+  info.innerHTML = `<div class="badge">${title}</div><p>${body}</p>`;
+}
+
+function render() {
+  svg.innerHTML = "";
+  const f = currentFloor;
+  // Rooms
+  for (const r of DATA.rooms.filter(x => x.floor === f)) {
+    const rect = el("rect", { x: r.x1, y: r.z1, width: r.x2 - r.x1, height: r.z2 - r.z1, fill: r.color, "fill-opacity": 0.72, stroke: "#d4dbe2", "stroke-width": 0.8 });
+    rect.style.cursor = "pointer";
+    rect.addEventListener("click", () => showInfo(r.id, `<strong>${r.plate} — ${r.title}</strong><br/>Bounds: X[${r.x1}, ${r.x2}] Z[${r.z1}, ${r.z2}]`));
+    svg.appendChild(rect);
+    svg.appendChild(el("text", { x: (r.x1 + r.x2) / 2, y: (r.z1 + r.z2) / 2 - 2, fill: "#fff", "font-size": 5.2, "font-weight": "bold", "text-anchor": "middle" }, r.name));
+    svg.appendChild(el("text", { x: (r.x1 + r.x2) / 2, y: (r.z1 + r.z2) / 2 + 4.5, fill: "#d0dce8", "font-size": 3.4, "text-anchor": "middle" }, r.id));
+  }
+  // Stairs
+  for (const s of DATA.stairs) {
+    svg.appendChild(el("rect", { x: s.x1, y: s.z1, width: s.x2 - s.x1, height: s.z2 - s.z1, fill: "#243040", "fill-opacity": 0.85, stroke: "#eb8e2a", "stroke-width": 1.1, "stroke-dasharray": "3 2" }));
+    svg.appendChild(el("text", { x: (s.x1 + s.x2) / 2, y: (s.z1 + s.z2) / 2, fill: "#ffbe6b", "font-size": 3.4, "text-anchor": "middle", "font-weight": "bold" }, s.id));
+  }
+  // Patrol routes
+  if (document.getElementById("chkRoutes").checked) {
+    for (const w of DATA.waypoints.filter(x => x.floor === f)) {
+      for (const nId of w.neighbors) {
+        const nw = wpMap[nId];
+        if (nw && nw.floor === f && w.id < nId) {
+          svg.appendChild(el("line", { x1: w.x, y1: w.z, x2: nw.x, y2: nw.z, stroke: "#5fd3ff", "stroke-width": 0.9, "stroke-dasharray": "2.5 1.8" }));
+        }
+      }
+    }
+    for (const w of DATA.waypoints.filter(x => x.floor === f)) {
+      const c = el("circle", { cx: w.x, cy: w.z, r: 2.0, fill: "#5fd3ff" });
+      c.addEventListener("mouseenter", () => showInfo("WAYPOINT", `${w.id} (${w.room})<br/>Neighbors: ${w.neighbors.join(", ")}`));
+      svg.appendChild(c);
+    }
+  }
+  // Lockers
+  if (document.getElementById("chkLockers").checked) {
+    for (const l of DATA.lockers.filter(x => x.floor === f)) {
+      const r = el("rect", { x: l.x - 1.8, y: l.z - 1.8, width: 3.6, height: 3.6, fill: "#4ee6c0", stroke: "#0a1f1c", "stroke-width": 0.5 });
+      r.addEventListener("mouseenter", () => showInfo("LOCKER", `${l.id} in ${l.room}`));
+      svg.appendChild(r);
+    }
+  }
+  // Tapes
+  if (document.getElementById("chkTapes").checked) {
+    for (const t of DATA.tapes.filter(x => x.floor === f)) {
+      const c = el("circle", { cx: t.x, cy: t.z, r: 3.0, fill: "#ffd24d", stroke: "#2b1d00", "stroke-width": 0.6 });
+      c.addEventListener("mouseenter", () => showInfo("THESIS TAPE", `${t.id} (${t.room})`));
+      svg.appendChild(c);
+    }
+  }
+  // Objectives
+  if (document.getElementById("chkObj").checked) {
+    for (const b of DATA.breakers.filter(x => x.floor === f)) {
+      svg.appendChild(el("rect", { x: b.x - 2.6, y: b.z - 2.6, width: 5.2, height: 5.2, fill: "#ff5e3a", stroke: "#fff", "stroke-width": 0.5 }));
+    }
+    for (const fs of DATA.fuses.filter(x => x.floor === f)) {
+      svg.appendChild(el("circle", { cx: fs.x, cy: fs.z, r: 2.1, fill: "#b388ff" }));
+    }
+    for (const ex of DATA.exits.filter(x => x.floor === f)) {
+      svg.appendChild(el("rect", { x: ex.x - 4, y: ex.z - 4, width: 8, height: 8, fill: "#ff3333", stroke: "#fff", "stroke-width": 0.7 }));
+    }
+    if (f === "F3") {
+      const rc = el("circle", { cx: 14, cy: 46, r: 4.5, fill: "#ff385c", stroke: "#fff", "stroke-width": 0.8 });
+      rc.addEventListener("mouseenter", () => showInfo("FIKOM FM CONSOLE", "F3_FikomFMRadio (107.7 MHz Emergency Broadcast)"));
+      svg.appendChild(rc);
+    }
+  }
+  // CCTV
+  if (document.getElementById("chkCCTV").checked) {
+    for (const c of DATA.cctvs.filter(x => x.floor === f)) {
+      svg.appendChild(el("line", { x1: c.x, y1: c.z, x2: c.tx, y2: c.tz, stroke: "#76ff98", "stroke-opacity": 0.28, "stroke-width": 0.8 }));
+      const d = el("circle", { cx: c.x, cy: c.z, r: 2.8, fill: "#76ff98", stroke: "#09210f", "stroke-width": 0.6 });
+      d.addEventListener("mouseenter", () => showInfo(c.id, `Floor ${c.floor} — looks at (${c.tx}, ${c.tz})`));
+      svg.appendChild(d);
+    }
+  }
+  // Spawns
+  if (f === "F1" && document.getElementById("chkSpawns").checked) {
+    for (const sp of DATA.spawns) {
+      svg.appendChild(el("circle", { cx: sp.x, cy: sp.z, r: 1.9, fill: "#30e07d", stroke: "#0a2013", "stroke-width": 0.5 }));
+    }
+  }
+}
+
+const tabs = document.getElementById("floorTabs");
+for (const fl of FLOORS) {
+  const b = document.createElement("button");
+  b.textContent = fl.label;
+  if (fl.id === currentFloor) b.classList.add("active");
+  b.addEventListener("click", () => {
+    currentFloor = fl.id;
+    [...tabs.children].forEach(c => c.classList.remove("active"));
+    b.classList.add("active");
+    render();
+  });
+  tabs.appendChild(b);
+}
+for (const id of ["chkRoutes", "chkLockers", "chkTapes", "chkObj", "chkCCTV", "chkSpawns"]) {
+  document.getElementById(id).addEventListener("change", render);
+}
+render();
+</script>
+</body>
+</html>
