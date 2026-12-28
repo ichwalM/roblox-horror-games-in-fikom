@@ -1,0 +1,1483 @@
+{
+  "project": "MALAM DI GEDUNG FIKOM",
+  "rng_seed": 42,
+  "map_area_sq_studs": 124000,
+  "floor_areas_sq_studs": {
+    "B1": 31000,
+    "F1": 35000,
+    "F2": 32000,
+    "F3": 26000
+  },
+  "constants": {
+    "NETWORK_HZ": 10,
+    "BREAKERS_REQUIRED": 3,
+    "PLAYER_WALK_SPEED": 12.0,
+    "PLAYER_CROUCH_SPEED": 7.0,
+    "PLAYER_SPRINT_SPEED": 21.0,
+    "MAX_STAMINA": 100.0,
+    "STAMINA_DRAIN_PER_SEC": 18.0,
+    "STAMINA_REGEN_PER_SEC": 11.5,
+    "FLASHLIGHT_BATTERY_SECONDS": 180.0,
+    "DOWNED_BLEEDOUT_SECONDS": 45.0,
+    "REVIVE_DURATION_SECONDS": 3.5,
+    "CCTV_PING_COOLDOWN_SECONDS": 6.0,
+    "SANITY_BASE_DARK_DRAIN": 0.85,
+    "SANITY_ENTITY_NEAR_DRAIN": 0.9,
+    "SANITY_DOWNED_DRAIN": 0.45,
+    "SANITY_SQUAD_AURA_PER_MATE": 0.28,
+    "SANITY_SQUAD_AURA_MAX_MATES": 3,
+    "SANITY_LIGHT_RECOVERY": 0.6
+  },
+  "scaling_table": [
+    {
+      "playerCount": 1,
+      "thesisTapesRequired": 3,
+      "fusesRequired": 2,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 45,
+      "stalkerPatrolSpeed": 10.5,
+      "stalkerHuntSpeed": 16.5,
+      "mannequinCount": 1,
+      "mannequinSpeed": 15.0,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 620,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 2,
+      "thesisTapesRequired": 3,
+      "fusesRequired": 2,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 47,
+      "stalkerPatrolSpeed": 10.7,
+      "stalkerHuntSpeed": 16.68,
+      "mannequinCount": 1,
+      "mannequinSpeed": 15.15,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 634,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 3,
+      "thesisTapesRequired": 4,
+      "fusesRequired": 2,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 50,
+      "stalkerPatrolSpeed": 10.9,
+      "stalkerHuntSpeed": 16.86,
+      "mannequinCount": 1,
+      "mannequinSpeed": 15.3,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 649,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 4,
+      "thesisTapesRequired": 4,
+      "fusesRequired": 2,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 52,
+      "stalkerPatrolSpeed": 11.1,
+      "stalkerHuntSpeed": 17.04,
+      "mannequinCount": 1,
+      "mannequinSpeed": 15.45,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 664,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 5,
+      "thesisTapesRequired": 5,
+      "fusesRequired": 2,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 54,
+      "stalkerPatrolSpeed": 11.3,
+      "stalkerHuntSpeed": 17.22,
+      "mannequinCount": 1,
+      "mannequinSpeed": 15.6,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 678,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 6,
+      "thesisTapesRequired": 5,
+      "fusesRequired": 3,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 57,
+      "stalkerPatrolSpeed": 11.5,
+      "stalkerHuntSpeed": 17.4,
+      "mannequinCount": 1,
+      "mannequinSpeed": 15.75,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 692,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 7,
+      "thesisTapesRequired": 6,
+      "fusesRequired": 3,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 59,
+      "stalkerPatrolSpeed": 11.7,
+      "stalkerHuntSpeed": 17.58,
+      "mannequinCount": 1,
+      "mannequinSpeed": 15.9,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 707,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 8,
+      "thesisTapesRequired": 6,
+      "fusesRequired": 3,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 62,
+      "stalkerPatrolSpeed": 11.9,
+      "stalkerHuntSpeed": 17.76,
+      "mannequinCount": 1,
+      "mannequinSpeed": 16.05,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 722,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 9,
+      "thesisTapesRequired": 7,
+      "fusesRequired": 3,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 64,
+      "stalkerPatrolSpeed": 12.1,
+      "stalkerHuntSpeed": 17.94,
+      "mannequinCount": 1,
+      "mannequinSpeed": 16.2,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 736,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 10,
+      "thesisTapesRequired": 7,
+      "fusesRequired": 3,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 66,
+      "stalkerPatrolSpeed": 12.3,
+      "stalkerHuntSpeed": 18.12,
+      "mannequinCount": 1,
+      "mannequinSpeed": 16.35,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 750,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 11,
+      "thesisTapesRequired": 8,
+      "fusesRequired": 4,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 69,
+      "stalkerPatrolSpeed": 12.5,
+      "stalkerHuntSpeed": 18.3,
+      "mannequinCount": 2,
+      "mannequinSpeed": 16.5,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 765,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 12,
+      "thesisTapesRequired": 8,
+      "fusesRequired": 4,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 71,
+      "stalkerPatrolSpeed": 12.7,
+      "stalkerHuntSpeed": 18.48,
+      "mannequinCount": 2,
+      "mannequinSpeed": 16.65,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 780,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 13,
+      "thesisTapesRequired": 9,
+      "fusesRequired": 4,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 73,
+      "stalkerPatrolSpeed": 12.9,
+      "stalkerHuntSpeed": 18.66,
+      "mannequinCount": 2,
+      "mannequinSpeed": 16.8,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 794,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 14,
+      "thesisTapesRequired": 9,
+      "fusesRequired": 4,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 76,
+      "stalkerPatrolSpeed": 13.1,
+      "stalkerHuntSpeed": 18.84,
+      "mannequinCount": 2,
+      "mannequinSpeed": 16.95,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 808,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 15,
+      "thesisTapesRequired": 10,
+      "fusesRequired": 4,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 78,
+      "stalkerPatrolSpeed": 13.3,
+      "stalkerHuntSpeed": 19.02,
+      "mannequinCount": 2,
+      "mannequinSpeed": 17.1,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 823,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 16,
+      "thesisTapesRequired": 10,
+      "fusesRequired": 5,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 81,
+      "stalkerPatrolSpeed": 13.5,
+      "stalkerHuntSpeed": 19.2,
+      "mannequinCount": 2,
+      "mannequinSpeed": 17.25,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 838,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 17,
+      "thesisTapesRequired": 11,
+      "fusesRequired": 5,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 83,
+      "stalkerPatrolSpeed": 13.7,
+      "stalkerHuntSpeed": 19.38,
+      "mannequinCount": 2,
+      "mannequinSpeed": 17.4,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 852,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 18,
+      "thesisTapesRequired": 11,
+      "fusesRequired": 5,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 85,
+      "stalkerPatrolSpeed": 13.9,
+      "stalkerHuntSpeed": 19.56,
+      "mannequinCount": 2,
+      "mannequinSpeed": 17.55,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 866,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 19,
+      "thesisTapesRequired": 12,
+      "fusesRequired": 5,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 88,
+      "stalkerPatrolSpeed": 14.1,
+      "stalkerHuntSpeed": 19.74,
+      "mannequinCount": 2,
+      "mannequinSpeed": 17.7,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 881,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    },
+    {
+      "playerCount": 20,
+      "thesisTapesRequired": 12,
+      "fusesRequired": 5,
+      "breakersRequired": 3,
+      "radioBroadcastSeconds": 90,
+      "stalkerPatrolSpeed": 14.3,
+      "stalkerHuntSpeed": 19.92,
+      "mannequinCount": 2,
+      "mannequinSpeed": 17.85,
+      "crowdNoiseThreshold": 5,
+      "expectedDurationSec": 896,
+      "sanityDrainPerSec": 0.85,
+      "squadSanityAura": 0.28,
+      "downedBleedoutSeconds": 45.0,
+      "reviveSeconds": 3.5,
+      "cctvPingCooldownSeconds": 6.0
+    }
+  ],
+  "clustering": {
+    "data_quality": {
+      "raw_rows": 1212,
+      "corrupted_rows_dropped": 12,
+      "valid_sessions": 1200,
+      "missing_values_before_imputation": {
+        "avg_squad_size": 0,
+        "sprint_ratio": 0,
+        "objective_contribution": 0,
+        "flashlight_duty_cycle": 0,
+        "stealth_hide_ratio": 0,
+        "cctv_terminal_ratio": 22,
+        "revive_assist_count": 0,
+        "noise_heat_generated": 0
+      },
+      "imputation_strategy": "Median imputation on cctv_terminal_ratio (median=0.1102) + binary missingness flag (preserves sessions)",
+      "iqr_outlier_counts_retained": {
+        "avg_squad_size": 41,
+        "sprint_ratio": 4,
+        "objective_contribution": 0,
+        "flashlight_duty_cycle": 0,
+        "stealth_hide_ratio": 0,
+        "cctv_terminal_ratio": 114,
+        "revive_assist_count": 15,
+        "noise_heat_generated": 190
+      }
+    },
+    "optimal_k": 4,
+    "best_silhouette_score": 0.5164,
+    "k_evaluation": [
+      {
+        "k": 2,
+        "silhouette": 0.4827,
+        "inertia": 5072.0
+      },
+      {
+        "k": 3,
+        "silhouette": 0.4419,
+        "inertia": 3311.76
+      },
+      {
+        "k": 4,
+        "silhouette": 0.5164,
+        "inertia": 1859.52
+      },
+      {
+        "k": 5,
+        "silhouette": 0.4156,
+        "inertia": 1785.25
+      },
+      {
+        "k": 6,
+        "silhouette": 0.3179,
+        "inertia": 1709.25
+      },
+      {
+        "k": 7,
+        "silhouette": 0.2377,
+        "inertia": 1638.73
+      }
+    ],
+    "pca_explained_variance_ratio": [
+      0.5458,
+      0.2175
+    ],
+    "pca_cumulative_2d": 0.7633,
+    "cluster_profiles": [
+      {
+        "cluster_id": 0,
+        "label": "Stealth Scout",
+        "count": 324,
+        "share_pct": 27.0,
+        "top_floor": "B1",
+        "means": {
+          "avg_squad_size": 1.8,
+          "sprint_ratio": 0.156,
+          "objective_contribution": 0.553,
+          "flashlight_duty_cycle": 0.418,
+          "stealth_hide_ratio": 0.48,
+          "cctv_terminal_ratio": 0.083,
+          "revive_assist_count": 0.899,
+          "noise_heat_generated": 11.877
+        }
+      },
+      {
+        "cluster_id": 1,
+        "label": "Technician",
+        "count": 337,
+        "share_pct": 28.1,
+        "top_floor": "F2",
+        "means": {
+          "avg_squad_size": 3.52,
+          "sprint_ratio": 0.341,
+          "objective_contribution": 0.791,
+          "flashlight_duty_cycle": 0.712,
+          "stealth_hide_ratio": 0.183,
+          "cctv_terminal_ratio": 0.124,
+          "revive_assist_count": 1.521,
+          "noise_heat_generated": 27.775
+        }
+      },
+      {
+        "cluster_id": 3,
+        "label": "CCTV Support",
+        "count": 275,
+        "share_pct": 22.9,
+        "top_floor": "F1",
+        "means": {
+          "avg_squad_size": 3.792,
+          "sprint_ratio": 0.217,
+          "objective_contribution": 0.436,
+          "flashlight_duty_cycle": 0.582,
+          "stealth_hide_ratio": 0.263,
+          "cctv_terminal_ratio": 0.437,
+          "revive_assist_count": 3.156,
+          "noise_heat_generated": 21.211
+        }
+      },
+      {
+        "cluster_id": 2,
+        "label": "Zerg Sprinter",
+        "count": 264,
+        "share_pct": 22.0,
+        "top_floor": "F1",
+        "means": {
+          "avg_squad_size": 7.504,
+          "sprint_ratio": 0.651,
+          "objective_contribution": 0.272,
+          "flashlight_duty_cycle": 0.879,
+          "stealth_hide_ratio": 0.073,
+          "cctv_terminal_ratio": 0.053,
+          "revive_assist_count": 0.606,
+          "noise_heat_generated": 78.833
+        }
+      }
+    ]
+  },
+  "monte_carlo": {
+    "total_rounds": 2500,
+    "rounds_per_lobby_size": 125,
+    "lobby_summary": [
+      {
+        "lobby_size": 1,
+        "rounds": 125,
+        "survival_mean": 0.672,
+        "survival_ci95_low": 0.584,
+        "survival_ci95_high": 0.7522,
+        "duration_mean_min": 10.844,
+        "duration_ci95_low": 10.776,
+        "duration_ci95_high": 10.922,
+        "avg_squad_size": 1.0,
+        "avg_noise_heat": 4.93,
+        "avg_zerg_events": 0.54,
+        "escaped_win_rate": 0.672
+      },
+      {
+        "lobby_size": 2,
+        "rounds": 125,
+        "survival_mean": 0.768,
+        "survival_ci95_low": 0.712,
+        "survival_ci95_high": 0.82,
+        "duration_mean_min": 10.009,
+        "duration_ci95_low": 9.939,
+        "duration_ci95_high": 10.077,
+        "avg_squad_size": 1.75,
+        "avg_noise_heat": 11.24,
+        "avg_zerg_events": 0.6,
+        "escaped_win_rate": 0.944
+      },
+      {
+        "lobby_size": 3,
+        "rounds": 125,
+        "survival_mean": 0.8133,
+        "survival_ci95_low": 0.7707,
+        "survival_ci95_high": 0.8533,
+        "duration_mean_min": 10.229,
+        "duration_ci95_low": 10.161,
+        "duration_ci95_high": 10.295,
+        "avg_squad_size": 2.63,
+        "avg_noise_heat": 17.13,
+        "avg_zerg_events": 0.5,
+        "escaped_win_rate": 0.984
+      },
+      {
+        "lobby_size": 4,
+        "rounds": 125,
+        "survival_mean": 0.784,
+        "survival_ci95_low": 0.74,
+        "survival_ci95_high": 0.826,
+        "duration_mean_min": 10.01,
+        "duration_ci95_low": 9.939,
+        "duration_ci95_high": 10.079,
+        "avg_squad_size": 3.5,
+        "avg_noise_heat": 21.27,
+        "avg_zerg_events": 0.57,
+        "escaped_win_rate": 0.976
+      },
+      {
+        "lobby_size": 5,
+        "rounds": 125,
+        "survival_mean": 0.8224,
+        "survival_ci95_low": 0.7872,
+        "survival_ci95_high": 0.8544,
+        "duration_mean_min": 10.419,
+        "duration_ci95_low": 10.348,
+        "duration_ci95_high": 10.495,
+        "avg_squad_size": 4.38,
+        "avg_noise_heat": 25.92,
+        "avg_zerg_events": 0.57,
+        "escaped_win_rate": 0.992
+      },
+      {
+        "lobby_size": 6,
+        "rounds": 125,
+        "survival_mean": 0.7947,
+        "survival_ci95_low": 0.76,
+        "survival_ci95_high": 0.828,
+        "duration_mean_min": 11.031,
+        "duration_ci95_low": 10.94,
+        "duration_ci95_high": 11.129,
+        "avg_squad_size": 4.84,
+        "avg_noise_heat": 35.27,
+        "avg_zerg_events": 1.61,
+        "escaped_win_rate": 1.0
+      },
+      {
+        "lobby_size": 7,
+        "rounds": 125,
+        "survival_mean": 0.7703,
+        "survival_ci95_low": 0.7291,
+        "survival_ci95_high": 0.8091,
+        "duration_mean_min": 11.413,
+        "duration_ci95_low": 11.297,
+        "duration_ci95_high": 11.534,
+        "avg_squad_size": 4.92,
+        "avg_noise_heat": 36.97,
+        "avg_zerg_events": 1.5,
+        "escaped_win_rate": 0.984
+      },
+      {
+        "lobby_size": 8,
+        "rounds": 125,
+        "survival_mean": 0.787,
+        "survival_ci95_low": 0.753,
+        "survival_ci95_high": 0.819,
+        "duration_mean_min": 11.4,
+        "duration_ci95_low": 11.294,
+        "duration_ci95_high": 11.504,
+        "avg_squad_size": 4.8,
+        "avg_noise_heat": 35.3,
+        "avg_zerg_events": 1.54,
+        "escaped_win_rate": 0.992
+      },
+      {
+        "lobby_size": 9,
+        "rounds": 125,
+        "survival_mean": 0.7787,
+        "survival_ci95_low": 0.7458,
+        "survival_ci95_high": 0.8107,
+        "duration_mean_min": 11.869,
+        "duration_ci95_low": 11.76,
+        "duration_ci95_high": 11.973,
+        "avg_squad_size": 5.23,
+        "avg_noise_heat": 41.22,
+        "avg_zerg_events": 1.48,
+        "escaped_win_rate": 0.992
+      },
+      {
+        "lobby_size": 10,
+        "rounds": 125,
+        "survival_mean": 0.7832,
+        "survival_ci95_low": 0.7528,
+        "survival_ci95_high": 0.812,
+        "duration_mean_min": 11.806,
+        "duration_ci95_low": 11.721,
+        "duration_ci95_high": 11.901,
+        "avg_squad_size": 5.17,
+        "avg_noise_heat": 39.41,
+        "avg_zerg_events": 1.6,
+        "escaped_win_rate": 1.0
+      },
+      {
+        "lobby_size": 11,
+        "rounds": 125,
+        "survival_mean": 0.6836,
+        "survival_ci95_low": 0.6458,
+        "survival_ci95_high": 0.7208,
+        "duration_mean_min": 12.786,
+        "duration_ci95_low": 12.679,
+        "duration_ci95_high": 12.89,
+        "avg_squad_size": 5.33,
+        "avg_noise_heat": 44.6,
+        "avg_zerg_events": 1.64,
+        "escaped_win_rate": 0.992
+      },
+      {
+        "lobby_size": 12,
+        "rounds": 125,
+        "survival_mean": 0.6953,
+        "survival_ci95_low": 0.658,
+        "survival_ci95_high": 0.7327,
+        "duration_mean_min": 12.722,
+        "duration_ci95_low": 12.604,
+        "duration_ci95_high": 12.84,
+        "avg_squad_size": 5.26,
+        "avg_noise_heat": 41.36,
+        "avg_zerg_events": 1.7,
+        "escaped_win_rate": 0.992
+      },
+      {
+        "lobby_size": 13,
+        "rounds": 125,
+        "survival_mean": 0.6782,
+        "survival_ci95_low": 0.6431,
+        "survival_ci95_high": 0.712,
+        "duration_mean_min": 13.25,
+        "duration_ci95_low": 13.127,
+        "duration_ci95_high": 13.367,
+        "avg_squad_size": 5.45,
+        "avg_noise_heat": 46.51,
+        "avg_zerg_events": 1.78,
+        "escaped_win_rate": 0.992
+      },
+      {
+        "lobby_size": 14,
+        "rounds": 125,
+        "survival_mean": 0.6846,
+        "survival_ci95_low": 0.6503,
+        "survival_ci95_high": 0.716,
+        "duration_mean_min": 13.343,
+        "duration_ci95_low": 13.242,
+        "duration_ci95_high": 13.459,
+        "avg_squad_size": 5.44,
+        "avg_noise_heat": 44.57,
+        "avg_zerg_events": 1.79,
+        "escaped_win_rate": 1.0
+      },
+      {
+        "lobby_size": 15,
+        "rounds": 125,
+        "survival_mean": 0.6837,
+        "survival_ci95_low": 0.6496,
+        "survival_ci95_high": 0.7152,
+        "duration_mean_min": 13.635,
+        "duration_ci95_low": 13.501,
+        "duration_ci95_high": 13.774,
+        "avg_squad_size": 5.41,
+        "avg_noise_heat": 44.03,
+        "avg_zerg_events": 1.68,
+        "escaped_win_rate": 0.992
+      },
+      {
+        "lobby_size": 16,
+        "rounds": 125,
+        "survival_mean": 0.6585,
+        "survival_ci95_low": 0.6235,
+        "survival_ci95_high": 0.694,
+        "duration_mean_min": 14.201,
+        "duration_ci95_low": 14.052,
+        "duration_ci95_high": 14.338,
+        "avg_squad_size": 5.46,
+        "avg_noise_heat": 47.48,
+        "avg_zerg_events": 1.87,
+        "escaped_win_rate": 1.0
+      },
+      {
+        "lobby_size": 17,
+        "rounds": 125,
+        "survival_mean": 0.6593,
+        "survival_ci95_low": 0.6259,
+        "survival_ci95_high": 0.6922,
+        "duration_mean_min": 14.653,
+        "duration_ci95_low": 14.53,
+        "duration_ci95_high": 14.783,
+        "avg_squad_size": 5.5,
+        "avg_noise_heat": 47.4,
+        "avg_zerg_events": 1.9,
+        "escaped_win_rate": 1.0
+      },
+      {
+        "lobby_size": 18,
+        "rounds": 125,
+        "survival_mean": 0.6484,
+        "survival_ci95_low": 0.6151,
+        "survival_ci95_high": 0.6773,
+        "duration_mean_min": 14.781,
+        "duration_ci95_low": 14.651,
+        "duration_ci95_high": 14.911,
+        "avg_squad_size": 5.57,
+        "avg_noise_heat": 49.01,
+        "avg_zerg_events": 2.14,
+        "escaped_win_rate": 1.0
+      },
+      {
+        "lobby_size": 19,
+        "rounds": 125,
+        "survival_mean": 0.6421,
+        "survival_ci95_low": 0.6076,
+        "survival_ci95_high": 0.6737,
+        "duration_mean_min": 15.229,
+        "duration_ci95_low": 15.092,
+        "duration_ci95_high": 15.359,
+        "avg_squad_size": 5.74,
+        "avg_noise_heat": 51.67,
+        "avg_zerg_events": 2.1,
+        "escaped_win_rate": 1.0
+      },
+      {
+        "lobby_size": 20,
+        "rounds": 125,
+        "survival_mean": 0.6104,
+        "survival_ci95_low": 0.574,
+        "survival_ci95_high": 0.6476,
+        "duration_mean_min": 15.24,
+        "duration_ci95_low": 15.104,
+        "duration_ci95_high": 15.378,
+        "avg_squad_size": 5.7,
+        "avg_noise_heat": 48.31,
+        "avg_zerg_events": 2.1,
+        "escaped_win_rate": 0.976
+      }
+    ]
+  },
+  "regression_models": {
+    "duration_min": {
+      "target": "duration_min",
+      "split_sizes": {
+        "train": 1500,
+        "val": 500,
+        "test": 500
+      },
+      "winner": "poly2_ridge",
+      "models": [
+        {
+          "model": "Naive Mean Baseline",
+          "alpha": null,
+          "train": {
+            "mae": 1.5919,
+            "rmse": 1.8634,
+            "r2": 0.0
+          },
+          "val": {
+            "mae": 1.5693,
+            "rmse": 1.801,
+            "r2": -0.0
+          },
+          "test": {
+            "mae": 1.6048,
+            "rmse": 1.847,
+            "r2": -0.0001
+          },
+          "test_bootstrap_95": {
+            "mae_ci95": [
+              1.5247,
+              1.6811
+            ],
+            "rmse_ci95": [
+              1.7662,
+              1.9245
+            ],
+            "r2_ci95": [
+              -0.0094,
+              -0.0
+            ]
+          }
+        },
+        {
+          "model": "Linear Ridge (\u03b1=0.01)",
+          "alpha": 0.01,
+          "train": {
+            "mae": 0.415,
+            "rmse": 0.5213,
+            "r2": 0.9217
+          },
+          "val": {
+            "mae": 0.4043,
+            "rmse": 0.505,
+            "r2": 0.9214
+          },
+          "test": {
+            "mae": 0.3817,
+            "rmse": 0.4794,
+            "r2": 0.9326
+          },
+          "test_bootstrap_95": {
+            "mae_ci95": [
+              0.3568,
+              0.4049
+            ],
+            "rmse_ci95": [
+              0.4486,
+              0.5102
+            ],
+            "r2_ci95": [
+              0.9218,
+              0.9419
+            ]
+          }
+        },
+        {
+          "model": "Poly-2 Ridge (\u03b1=0.1)",
+          "alpha": 0.1,
+          "train": {
+            "mae": 0.3596,
+            "rmse": 0.4498,
+            "r2": 0.9417
+          },
+          "val": {
+            "mae": 0.3738,
+            "rmse": 0.4726,
+            "r2": 0.9312
+          },
+          "test": {
+            "mae": 0.3538,
+            "rmse": 0.4523,
+            "r2": 0.94
+          },
+          "test_bootstrap_95": {
+            "mae_ci95": [
+              0.3306,
+              0.3792
+            ],
+            "rmse_ci95": [
+              0.4238,
+              0.482
+            ],
+            "r2_ci95": [
+              0.9303,
+              0.9479
+            ]
+          }
+        }
+      ],
+      "slice_errors_test": [
+        {
+          "band": "Small (1-5)",
+          "n_test": 125,
+          "linear_rmse": 0.4701,
+          "poly2_rmse": 0.3748
+        },
+        {
+          "band": "Medium (6-12)",
+          "n_test": 175,
+          "linear_rmse": 0.4459,
+          "poly2_rmse": 0.43
+        },
+        {
+          "band": "Large (13-17)",
+          "n_test": 125,
+          "linear_rmse": 0.5233,
+          "poly2_rmse": 0.515
+        },
+        {
+          "band": "Full (18-20)",
+          "n_test": 75,
+          "linear_rmse": 0.4935,
+          "poly2_rmse": 0.5063
+        }
+      ]
+    },
+    "survival_rate": {
+      "target": "survival_rate",
+      "split_sizes": {
+        "train": 1500,
+        "val": 500,
+        "test": 500
+      },
+      "winner": "poly2_ridge",
+      "models": [
+        {
+          "model": "Naive Mean Baseline",
+          "alpha": null,
+          "train": {
+            "mae": 0.1879,
+            "rmse": 0.2394,
+            "r2": 0.0
+          },
+          "val": {
+            "mae": 0.1847,
+            "rmse": 0.2314,
+            "r2": -0.004
+          },
+          "test": {
+            "mae": 0.193,
+            "rmse": 0.2455,
+            "r2": -0.0
+          },
+          "test_bootstrap_95": {
+            "mae_ci95": [
+              0.1793,
+              0.2068
+            ],
+            "rmse_ci95": [
+              0.227,
+              0.2628
+            ],
+            "r2_ci95": [
+              -0.0102,
+              -0.0
+            ]
+          }
+        },
+        {
+          "model": "Linear Ridge (\u03b1=0.01)",
+          "alpha": 0.01,
+          "train": {
+            "mae": 0.159,
+            "rmse": 0.2112,
+            "r2": 0.222
+          },
+          "val": {
+            "mae": 0.155,
+            "rmse": 0.1996,
+            "r2": 0.2527
+          },
+          "test": {
+            "mae": 0.1585,
+            "rmse": 0.2164,
+            "r2": 0.2228
+          },
+          "test_bootstrap_95": {
+            "mae_ci95": [
+              0.1467,
+              0.1718
+            ],
+            "rmse_ci95": [
+              0.1966,
+              0.2376
+            ],
+            "r2_ci95": [
+              0.1496,
+              0.2965
+            ]
+          }
+        },
+        {
+          "model": "Poly-2 Ridge (\u03b1=250.0)",
+          "alpha": 250.0,
+          "train": {
+            "mae": 0.1575,
+            "rmse": 0.2071,
+            "r2": 0.2519
+          },
+          "val": {
+            "mae": 0.1532,
+            "rmse": 0.1991,
+            "r2": 0.2571
+          },
+          "test": {
+            "mae": 0.1564,
+            "rmse": 0.2105,
+            "r2": 0.2645
+          },
+          "test_bootstrap_95": {
+            "mae_ci95": [
+              0.1436,
+              0.1686
+            ],
+            "rmse_ci95": [
+              0.1907,
+              0.229
+            ],
+            "r2_ci95": [
+              0.2029,
+              0.3275
+            ]
+          }
+        }
+      ],
+      "slice_errors_test": [
+        {
+          "band": "Small (1-5)",
+          "n_test": 125,
+          "linear_rmse": 0.3268,
+          "poly2_rmse": 0.3199
+        },
+        {
+          "band": "Medium (6-12)",
+          "n_test": 175,
+          "linear_rmse": 0.1735,
+          "poly2_rmse": 0.1678
+        },
+        {
+          "band": "Large (13-17)",
+          "n_test": 125,
+          "linear_rmse": 0.1595,
+          "poly2_rmse": 0.156
+        },
+        {
+          "band": "Full (18-20)",
+          "n_test": 75,
+          "linear_rmse": 0.1471,
+          "poly2_rmse": 0.1367
+        }
+      ]
+    }
+  },
+  "crowd_noise_heat": {
+    "thresholds": {
+      "quiet_max": 29,
+      "elevated_min": 30,
+      "loud_min": 60,
+      "zerg_beacon_min": 80,
+      "zerg_squad_threshold": 5
+    },
+    "curves_by_sprinters": {
+      "0": [
+        3.0,
+        6.0,
+        9.0,
+        12.0,
+        15.0,
+        35.2,
+        61.8,
+        94.8,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "1": [
+        14.5,
+        17.5,
+        20.5,
+        23.5,
+        26.5,
+        48.08,
+        76.06,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "2": [
+        14.5,
+        29.0,
+        32.0,
+        35.0,
+        38.0,
+        60.96,
+        90.32,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "4": [
+        14.5,
+        29.0,
+        43.5,
+        58.0,
+        61.0,
+        86.72,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    "formation_comparison_20p": [
+      {
+        "formation": "10\u00d72 Duo",
+        "squad_size": 2,
+        "noise_heat": 6.0,
+        "net_dark_sanity_per_sec": -0.57,
+        "detection_prob_per_min": 0.171,
+        "expected_20p_survival_pct": 62.0
+      },
+      {
+        "formation": "5\u00d74 Tactical",
+        "squad_size": 4,
+        "noise_heat": 23.5,
+        "net_dark_sanity_per_sec": -0.01,
+        "detection_prob_per_min": 0.32,
+        "expected_20p_survival_pct": 70.0
+      },
+      {
+        "formation": "4\u00d75 Tactical",
+        "squad_size": 5,
+        "noise_heat": 26.5,
+        "net_dark_sanity_per_sec": -0.01,
+        "detection_prob_per_min": 0.345,
+        "expected_20p_survival_pct": 69.4
+      },
+      {
+        "formation": "2\u00d710 Mega",
+        "squad_size": 10,
+        "noise_heat": 100.0,
+        "net_dark_sanity_per_sec": -0.01,
+        "detection_prob_per_min": 0.97,
+        "expected_20p_survival_pct": 38.5
+      },
+      {
+        "formation": "1\u00d720 Zerg",
+        "squad_size": 20,
+        "noise_heat": 100.0,
+        "net_dark_sanity_per_sec": -0.01,
+        "detection_prob_per_min": 0.97,
+        "expected_20p_survival_pct": 38.5
+      }
+    ]
+  },
+  "network_bandwidth": {
+    "network_hz": 10,
+    "unit": "KB/s (1 KB = 1,000 bytes SI)",
+    "internal_budget_kbs": 28.0,
+    "roblox_soft_cap_kbs": 50.0,
+    "at_20_players": {
+      "lobby_size": 20,
+      "vitals_10hz_kbs": 2.08,
+      "flashlight_unrel_kbs": 0.84,
+      "event_deltas_kbs": 0.29,
+      "cctv_pings_kbs": 0.1,
+      "custom_remote_kbs": 3.3,
+      "engine_replication_kbs": 12.73,
+      "combined_avg_kbs": 16.03,
+      "combined_p95_zerg_kbs": 24.22,
+      "unopt_20hz_kbs": 39.17,
+      "naive_60hz_kbs": 121.16
+    },
+    "headroom_vs_28kbs_avg": 11.97,
+    "headroom_vs_28kbs_p95": 3.78,
+    "headroom_vs_50kbs_p95": 25.78,
+    "by_lobby_size": [
+      {
+        "lobby_size": 1,
+        "vitals_10hz_kbs": 0.56,
+        "flashlight_unrel_kbs": 0.28,
+        "event_deltas_kbs": 0.08,
+        "cctv_pings_kbs": 0.02,
+        "custom_remote_kbs": 0.94,
+        "engine_replication_kbs": 3.53,
+        "combined_avg_kbs": 4.47,
+        "combined_p95_zerg_kbs": 4.72,
+        "unopt_20hz_kbs": 5.72,
+        "naive_60hz_kbs": 8.11
+      },
+      {
+        "lobby_size": 2,
+        "vitals_10hz_kbs": 0.64,
+        "flashlight_unrel_kbs": 0.34,
+        "event_deltas_kbs": 0.09,
+        "cctv_pings_kbs": 0.02,
+        "custom_remote_kbs": 1.09,
+        "engine_replication_kbs": 4.45,
+        "combined_avg_kbs": 5.54,
+        "combined_p95_zerg_kbs": 5.86,
+        "unopt_20hz_kbs": 7.48,
+        "naive_60hz_kbs": 14.06
+      },
+      {
+        "lobby_size": 3,
+        "vitals_10hz_kbs": 0.72,
+        "flashlight_unrel_kbs": 0.39,
+        "event_deltas_kbs": 0.1,
+        "cctv_pings_kbs": 0.03,
+        "custom_remote_kbs": 1.24,
+        "engine_replication_kbs": 5.37,
+        "combined_avg_kbs": 6.61,
+        "combined_p95_zerg_kbs": 6.99,
+        "unopt_20hz_kbs": 9.24,
+        "naive_60hz_kbs": 20.01
+      },
+      {
+        "lobby_size": 4,
+        "vitals_10hz_kbs": 0.8,
+        "flashlight_unrel_kbs": 0.45,
+        "event_deltas_kbs": 0.12,
+        "cctv_pings_kbs": 0.03,
+        "custom_remote_kbs": 1.4,
+        "engine_replication_kbs": 6.29,
+        "combined_avg_kbs": 7.69,
+        "combined_p95_zerg_kbs": 8.13,
+        "unopt_20hz_kbs": 11.0,
+        "naive_60hz_kbs": 25.96
+      },
+      {
+        "lobby_size": 5,
+        "vitals_10hz_kbs": 0.88,
+        "flashlight_unrel_kbs": 0.45,
+        "event_deltas_kbs": 0.13,
+        "cctv_pings_kbs": 0.04,
+        "custom_remote_kbs": 1.49,
+        "engine_replication_kbs": 6.29,
+        "combined_avg_kbs": 7.78,
+        "combined_p95_zerg_kbs": 8.23,
+        "unopt_20hz_kbs": 12.77,
+        "naive_60hz_kbs": 31.91
+      },
+      {
+        "lobby_size": 6,
+        "vitals_10hz_kbs": 0.96,
+        "flashlight_unrel_kbs": 0.5,
+        "event_deltas_kbs": 0.14,
+        "cctv_pings_kbs": 0.04,
+        "custom_remote_kbs": 1.64,
+        "engine_replication_kbs": 7.21,
+        "combined_avg_kbs": 8.85,
+        "combined_p95_zerg_kbs": 9.36,
+        "unopt_20hz_kbs": 14.53,
+        "naive_60hz_kbs": 37.86
+      },
+      {
+        "lobby_size": 7,
+        "vitals_10hz_kbs": 1.04,
+        "flashlight_unrel_kbs": 0.5,
+        "event_deltas_kbs": 0.15,
+        "cctv_pings_kbs": 0.04,
+        "custom_remote_kbs": 1.74,
+        "engine_replication_kbs": 7.21,
+        "combined_avg_kbs": 8.95,
+        "combined_p95_zerg_kbs": 10.5,
+        "unopt_20hz_kbs": 16.29,
+        "naive_60hz_kbs": 43.81
+      },
+      {
+        "lobby_size": 8,
+        "vitals_10hz_kbs": 1.12,
+        "flashlight_unrel_kbs": 0.56,
+        "event_deltas_kbs": 0.16,
+        "cctv_pings_kbs": 0.05,
+        "custom_remote_kbs": 1.89,
+        "engine_replication_kbs": 8.13,
+        "combined_avg_kbs": 10.02,
+        "combined_p95_zerg_kbs": 11.63,
+        "unopt_20hz_kbs": 18.05,
+        "naive_60hz_kbs": 49.76
+      },
+      {
+        "lobby_size": 9,
+        "vitals_10hz_kbs": 1.2,
+        "flashlight_unrel_kbs": 0.56,
+        "event_deltas_kbs": 0.17,
+        "cctv_pings_kbs": 0.05,
+        "custom_remote_kbs": 1.98,
+        "engine_replication_kbs": 8.13,
+        "combined_avg_kbs": 10.11,
+        "combined_p95_zerg_kbs": 12.77,
+        "unopt_20hz_kbs": 19.81,
+        "naive_60hz_kbs": 55.71
+      },
+      {
+        "lobby_size": 10,
+        "vitals_10hz_kbs": 1.28,
+        "flashlight_unrel_kbs": 0.56,
+        "event_deltas_kbs": 0.18,
+        "cctv_pings_kbs": 0.06,
+        "custom_remote_kbs": 2.08,
+        "engine_replication_kbs": 8.13,
+        "combined_avg_kbs": 10.21,
+        "combined_p95_zerg_kbs": 13.9,
+        "unopt_20hz_kbs": 21.57,
+        "naive_60hz_kbs": 61.66
+      },
+      {
+        "lobby_size": 11,
+        "vitals_10hz_kbs": 1.36,
+        "flashlight_unrel_kbs": 0.62,
+        "event_deltas_kbs": 0.19,
+        "cctv_pings_kbs": 0.06,
+        "custom_remote_kbs": 2.23,
+        "engine_replication_kbs": 9.05,
+        "combined_avg_kbs": 11.28,
+        "combined_p95_zerg_kbs": 15.04,
+        "unopt_20hz_kbs": 23.33,
+        "naive_60hz_kbs": 67.61
+      },
+      {
+        "lobby_size": 12,
+        "vitals_10hz_kbs": 1.44,
+        "flashlight_unrel_kbs": 0.62,
+        "event_deltas_kbs": 0.2,
+        "cctv_pings_kbs": 0.07,
+        "custom_remote_kbs": 2.32,
+        "engine_replication_kbs": 9.05,
+        "combined_avg_kbs": 11.37,
+        "combined_p95_zerg_kbs": 16.18,
+        "unopt_20hz_kbs": 25.09,
+        "naive_60hz_kbs": 73.56
+      },
+      {
+        "lobby_size": 13,
+        "vitals_10hz_kbs": 1.52,
+        "flashlight_unrel_kbs": 0.67,
+        "event_deltas_kbs": 0.21,
+        "cctv_pings_kbs": 0.07,
+        "custom_remote_kbs": 2.47,
+        "engine_replication_kbs": 9.97,
+        "combined_avg_kbs": 12.44,
+        "combined_p95_zerg_kbs": 17.31,
+        "unopt_20hz_kbs": 26.85,
+        "naive_60hz_kbs": 79.51
+      },
+      {
+        "lobby_size": 14,
+        "vitals_10hz_kbs": 1.6,
+        "flashlight_unrel_kbs": 0.67,
+        "event_deltas_kbs": 0.22,
+        "cctv_pings_kbs": 0.07,
+        "custom_remote_kbs": 2.57,
+        "engine_replication_kbs": 9.97,
+        "combined_avg_kbs": 12.54,
+        "combined_p95_zerg_kbs": 18.45,
+        "unopt_20hz_kbs": 28.61,
+        "naive_60hz_kbs": 85.46
+      },
+      {
+        "lobby_size": 15,
+        "vitals_10hz_kbs": 1.68,
+        "flashlight_unrel_kbs": 0.73,
+        "event_deltas_kbs": 0.23,
+        "cctv_pings_kbs": 0.08,
+        "custom_remote_kbs": 2.72,
+        "engine_replication_kbs": 10.89,
+        "combined_avg_kbs": 13.61,
+        "combined_p95_zerg_kbs": 19.58,
+        "unopt_20hz_kbs": 30.37,
+        "naive_60hz_kbs": 91.41
+      },
+      {
+        "lobby_size": 16,
+        "vitals_10hz_kbs": 1.76,
+        "flashlight_unrel_kbs": 0.73,
+        "event_deltas_kbs": 0.24,
+        "cctv_pings_kbs": 0.08,
+        "custom_remote_kbs": 2.81,
+        "engine_replication_kbs": 10.89,
+        "combined_avg_kbs": 13.7,
+        "combined_p95_zerg_kbs": 19.68,
+        "unopt_20hz_kbs": 32.13,
+        "naive_60hz_kbs": 97.36
+      },
+      {
+        "lobby_size": 17,
+        "vitals_10hz_kbs": 1.84,
+        "flashlight_unrel_kbs": 0.78,
+        "event_deltas_kbs": 0.25,
+        "cctv_pings_kbs": 0.09,
+        "custom_remote_kbs": 2.96,
+        "engine_replication_kbs": 11.81,
+        "combined_avg_kbs": 14.77,
+        "combined_p95_zerg_kbs": 20.82,
+        "unopt_20hz_kbs": 33.89,
+        "naive_60hz_kbs": 103.31
+      },
+      {
+        "lobby_size": 18,
+        "vitals_10hz_kbs": 1.92,
+        "flashlight_unrel_kbs": 0.78,
+        "event_deltas_kbs": 0.26,
+        "cctv_pings_kbs": 0.09,
+        "custom_remote_kbs": 3.06,
+        "engine_replication_kbs": 11.81,
+        "combined_avg_kbs": 14.87,
+        "combined_p95_zerg_kbs": 21.95,
+        "unopt_20hz_kbs": 35.65,
+        "naive_60hz_kbs": 109.26
+      },
+      {
+        "lobby_size": 19,
+        "vitals_10hz_kbs": 2.0,
+        "flashlight_unrel_kbs": 0.84,
+        "event_deltas_kbs": 0.27,
+        "cctv_pings_kbs": 0.09,
+        "custom_remote_kbs": 3.21,
+        "engine_replication_kbs": 12.73,
+        "combined_avg_kbs": 15.94,
+        "combined_p95_zerg_kbs": 23.09,
+        "unopt_20hz_kbs": 37.41,
+        "naive_60hz_kbs": 115.21
+      },
+      {
+        "lobby_size": 20,
+        "vitals_10hz_kbs": 2.08,
+        "flashlight_unrel_kbs": 0.84,
+        "event_deltas_kbs": 0.29,
+        "cctv_pings_kbs": 0.1,
+        "custom_remote_kbs": 3.3,
+        "engine_replication_kbs": 12.73,
+        "combined_avg_kbs": 16.03,
+        "combined_p95_zerg_kbs": 24.22,
+        "unopt_20hz_kbs": 39.17,
+        "naive_60hz_kbs": 121.16
+      }
+    ]
+  }
+}
