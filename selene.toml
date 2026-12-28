@@ -1,0 +1,14 @@
+std = "roblox"
+exclude = [
+  "tests/**",
+  "tools/**",
+  "build/**",
+  "analytics/**",
+  ".worktrees/**",
+]
+
+[lints]
+almost_swallowed = "warn"
+global_usage = "warn"
+shadowing = "allow"
+unused_variable = "warn"

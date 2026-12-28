@@ -1,0 +1,65 @@
+{
+  "name": "MalamDiGedungFikom",
+  "globIgnorePaths": [
+    "**/.gitkeep",
+    "**/*.md",
+    "**/*.spec.luau",
+    ".worktrees/**"
+  ],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/Shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Server": {
+        "$path": "src/Server"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": {
+          "$path": "src/Client"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "FikomMap": {
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true,
+        "$path": "src/Workspace"
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$ignoreUnknownInstances": true,
+      "$path": "src/Lighting",
+      "$properties": {
+        "Ambient": [0.02, 0.025, 0.035],
+        "OutdoorAmbient": [0.03, 0.035, 0.05],
+        "Brightness": 0.35,
+        "ClockTime": 23.75,
+        "FogEnd": 150.0,
+        "FogColor": [0.01, 0.01, 0.015],
+        "GlobalShadows": true
+      }
+    },
+    "SoundService": {
+      "$className": "SoundService",
+      "$ignoreUnknownInstances": true,
+      "$properties": {
+        "AmbientReverb": "Auditorium",
+        "DistanceFactor": 3.33,
+        "DopplerScale": 1.0,
+        "RolloffScale": 1.15
+      }
+    }
+  }
+}
