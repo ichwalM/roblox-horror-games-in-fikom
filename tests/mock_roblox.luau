@@ -4113,6 +4113,41 @@ function MockRoblox.new(options: { [string]: any }?)
 		return inst
 	end
 
+	-- Pure-Luau Base64 decoder for .rbxmx <BinaryString name="Tags">
+	local B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+	local B64_LOOKUP: { [string]: number } = {}
+	for idx = 1, #B64_ALPHABET do
+		B64_LOOKUP[string.sub(B64_ALPHABET, idx, idx)] = idx - 1
+	end
+
+	local function decodeBase64(b64: string): string
+		local cleaned = string.gsub(b64, "[^%w%+/=]", "")
+		local out = {}
+		local i = 1
+		local len = #cleaned
+		while i <= len do
+			local c1 = string.sub(cleaned, i, i)
+			local c2 = string.sub(cleaned, i + 1, i + 1)
+			local c3 = string.sub(cleaned, i + 2, i + 2)
+			local c4 = string.sub(cleaned, i + 3, i + 3)
+			local v1 = B64_LOOKUP[c1] or 0
+			local v2 = B64_LOOKUP[c2] or 0
+			local v3 = B64_LOOKUP[c3] or 0
+			local v4 = B64_LOOKUP[c4] or 0
+			local triple =
+				bit32.bor(bit32.lshift(v1, 18), bit32.lshift(v2, 12), bit32.lshift(v3, 6), v4)
+			table.insert(out, string.char(bit32.band(bit32.rshift(triple, 16), 0xFF)))
+			if c3 ~= "=" and c3 ~= "" then
+				table.insert(out, string.char(bit32.band(bit32.rshift(triple, 8), 0xFF)))
+			end
+			if c4 ~= "=" and c4 ~= "" then
+				table.insert(out, string.char(bit32.band(triple, 0xFF)))
+			end
+			i += 4
+		end
+		return table.concat(out)
+	end
+
 	-- Lightweight .rbxmx XML Item loader so static XML models in src/Workspace also load cleanly
 	local function loadRbxmxInto(xmlText: string, parent: any, fallbackName: string?)
 		local pos = 1
@@ -4180,11 +4215,21 @@ function MockRoblox.new(options: { [string]: any }?)
 							if num ~= nil then
 								currentPropsTarget[propName] = num
 							end
+						elseif propTag == "Vector2" then
+							local vx = tonumber(string.match(inner, "<X>([^<]+)</X>")) or 0
+							local vy = tonumber(string.match(inner, "<Y>([^<]+)</Y>")) or 0
+							currentPropsTarget[propName] = Vector2.new(vx, vy)
 						elseif propTag == "Vector3" then
 							local vx = tonumber(string.match(inner, "<X>([^<]+)</X>")) or 0
 							local vy = tonumber(string.match(inner, "<Y>([^<]+)</Y>")) or 0
 							local vz = tonumber(string.match(inner, "<Z>([^<]+)</Z>")) or 0
 							currentPropsTarget[propName] = Vector3.new(vx, vy, vz)
+						elseif propTag == "UDim2" then
+							local xs = tonumber(string.match(inner, "<XS>([^<]+)</XS>")) or 0
+							local xo = tonumber(string.match(inner, "<XO>([^<]+)</XO>")) or 0
+							local ys = tonumber(string.match(inner, "<YS>([^<]+)</YS>")) or 0
+							local yo = tonumber(string.match(inner, "<YO>([^<]+)</YO>")) or 0
+							currentPropsTarget[propName] = UDim2.new(xs, xo, ys, yo)
 						elseif propTag == "CoordinateFrame" then
 							local vx = tonumber(string.match(inner, "<X>([^<]+)</X>")) or 0
 							local vy = tonumber(string.match(inner, "<Y>([^<]+)</Y>")) or 0
@@ -4216,7 +4261,12 @@ function MockRoblox.new(options: { [string]: any }?)
 								currentPropsTarget[propName] = Color3.fromRGB(cr, cg, cb)
 							end
 						elseif propTag == "BinaryString" and propName == "Tags" then
-							-- Note: Rojo encodes Tags in BinaryString as null-delimited base64; handled primarily via .model.json/Luau
+							local rawBytes = decodeBase64(inner)
+							for tag in string.gmatch(rawBytes, "[^%z]+") do
+								if #tag > 0 then
+									currentPropsTarget:AddTag(tag)
+								end
+							end
 						end
 					end
 				end

@@ -135,6 +135,18 @@ def find_child_item(
     return None
 
 
+def find_descendant_item(
+    parent: ET.Element, name: str | None = None, class_name: str | None = None
+) -> ET.Element | None:
+    for item in iter_descendant_items(parent):
+        if class_name is not None and item.attrib.get("class") != class_name:
+            continue
+        if name is not None and get_item_name(item) != name:
+            continue
+        return item
+    return None
+
+
 def decode_tags(item: ET.Element) -> list[str]:
     props = get_props(item)
     if props is None:
@@ -312,7 +324,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
             total_parts = 0
             floor_part_counts: dict[str, int] = {}
             for floor_folder_name in EXPECTED_FLOOR_FOLDERS:
-                floor_node = find_child_item(fikom_map, name=floor_folder_name)
+                floor_node = find_child_item(fikom_map, name=floor_folder_name) or find_descendant_item(
+                    fikom_map, name=floor_folder_name
+                )
                 if floor_node is None:
                     errors.append(f"Missing floor folder Workspace.FikomMap.{floor_folder_name}")
                     floor_part_counts[floor_folder_name] = 0
