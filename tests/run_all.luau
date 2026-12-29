@@ -432,11 +432,21 @@ runTest(
 		for _ in pairs(Constants.Remotes) do
 			remoteCount += 1
 		end
-		assert(remoteCount == 11, "Expected 11 canonical Remotes, got " .. tostring(remoteCount))
+		assert(
+			remoteCount == 12,
+			"Expected 12 canonical Remotes (incl. ProfileSync), got " .. tostring(remoteCount)
+		)
+		assert(Constants.Remotes.ProfileSync == "ProfileSync", "Missing ProfileSync remote")
 		assert(
 			Constants.UnreliableRemotes.FlashlightAimUnreliable == true,
 			"FlashlightAimUnreliable must be marked as UnreliableRemoteEvent"
 		)
+		assert(#Constants.RoomOrder == 21, "Expected 21 ordered rooms in Constants.RoomOrder")
+		assert(
+			Constants.VitalsCodec.HEADER_BYTES == 6 and Constants.VitalsCodec.RECORD_BYTES == 20,
+			"Expected VitalsCodec 6B header + 20B/player layout"
+		)
+		assert(#Constants.NightModifierOrder == 5, "Expected 5 Night Modifiers")
 
 		local phaseCount = 0
 		for _ in pairs(Constants.RoundPhases) do

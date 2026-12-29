@@ -1499,6 +1499,8 @@ local function estimateWirePayloadBytes(
 		return 5
 	elseif t == "string" then
 		return 2 + #val
+	elseif t == "buffer" then
+		return 2 + buffer.len(val)
 	elseif t == "Vector2" then
 		return 9
 	elseif t == "Vector3" then
@@ -1551,6 +1553,8 @@ local function estimateRawPayloadBytes(val: any, depth: number?): number
 		return 8
 	elseif t == "string" then
 		return 2 + #val
+	elseif t == "buffer" then
+		return 2 + buffer.len(val)
 	elseif t == "Vector2" then
 		return 8
 	elseif t == "Vector3" or t == "Color3" then
@@ -3690,6 +3694,24 @@ function MockRoblox.new(options: { [string]: any }?)
 	end
 	registerService("BadgeService", createInstance("BadgeService", nil))
 	registerService("MarketplaceService", createInstance("MarketplaceService", nil))
+
+	-- VoiceChatService (optional spatial mic-noise hook for v1.1.0)
+	local VoiceChatService =
+		registerService("VoiceChatService", createInstance("VoiceChatService", nil))
+	runtime.voiceEnabledUsers = {} :: { [number]: boolean }
+	instanceStates[VoiceChatService].methods.IsVoiceEnabledForUserIdAsync = function(
+		_,
+		userId: number
+	): boolean
+		local explicit = runtime.voiceEnabledUsers[userId]
+		if explicit ~= nil then
+			return explicit
+		end
+		return true
+	end
+	function runtime:SetVoiceEnabled(userId: number, enabled: boolean)
+		self.voiceEnabledUsers[userId] = enabled
+	end
 
 	-- game:GetService / FindService
 	gameSt.methods.GetService = function(_, serviceName: string)
