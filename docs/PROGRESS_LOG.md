@@ -1,10 +1,10 @@
 # Log Progres Eksekusi & Checkpoint Kuota — MALAM DI GEDUNG FIKOM (20P)
 
 > **Proyek:** `MALAM DI GEDUNG FIKOM` (*20-Player Cooperative Indonesian University Survival Horror — Roblox*)  
-> **Status Rilis:** **v1.0.0 — LULUS QA & SIAP RILIS (`22/22` Headless 20P Tests PASS, `scripts/ci_verify.sh` Exit Code `0`)**  
+> **Status Rilis:** **v1.1.0 (100% SELESAI) — LULUS QA STUDIO & SIAP RILIS (`32/32` Headless 20P Tests PASS, `scripts/ci_verify.sh` Exit Code `0`, Egress `10.16 KB/s`)**  
 > **Pemilik Dokumen:** Product Manager & Chief Architect (`pm`) • Gatekeeper Integrasi: `qa-lead`
 
-Dokumen ini mencatat riwayat eksekusi lengkap lintas **Wave 1 -> Checkpoint 1 -> Wave 2 -> Insiden Jeda/Lanjut Kuota -> Checkpoint 2 & Wave 3 QA -> Meeting 3 Final Sign-Off**, daftar seluruh branch & commit SHA, checklist fitur, serta **Template Checkpoint Batas Kuota/Token** agar sesi pengembangan berikutnya selalu dapat dilanjutkan tanpa kehilangan konteks sedikit pun.
+Dokumen ini mencatat riwayat eksekusi lengkap lintas **Wave 1 -> Checkpoint 1 -> Wave 2 -> Insiden Jeda/Lanjut Kuota -> Checkpoint 2 & Wave 3 (`v1.0.0`) -> Audit Studio & Meeting 4 -> Checkpoint 3 & Quota Guard -> Wave 4 & Checkpoint 4 (`v1.1.0`) -> Meeting 5 Final Sign-Off**, daftar seluruh branch & commit SHA, checklist fitur, serta **Template Checkpoint Batas Kuota/Token** agar sesi pengembangan berikutnya selalu dapat dilanjutkan tanpa kehilangan konteks sedikit pun.
 
 ---
 
@@ -21,7 +21,9 @@ Dokumen ini mencatat riwayat eksekusi lengkap lintas **Wave 1 -> Checkpoint 1 ->
 | `2026-12-29 12:38–12:41` | **Pemulihan Kuota & Penyelesaian Wave 2 (Resume)** | Kuota Gemini pulih ke **`100%`** pada `12:38 WITA` (dan berada di kisaran sehat **`~54%`** saat penutupan Wave 3). `coordinator` mengembalikan sesi ke Gemini (`#32`); `gameplay-dev` memverifikasi 6 file `--!strict` (`stylua`, `selene`, smoke test 20P Lune) dan commit bersih (`e3dd710`). | `#32`, `#33` (`e3dd710`) |
 | `2026-12-29 12:41–12:49` | **Checkpoint 2 & Full 6-Stage Wave 3 QA Gate** | `qa-lead` me-merge ketiga branch Wave 2 ke `main` dengan **0 konflik & 0 revisi kode produksi**, memperluas `tests/run_all.luau` menjadi **22 pengujian end-to-end 20 pemain**, membangun `FikomHorror20P.rbxl` (`161,556 B`) & `.rbxlx` (`1,389,224 B`), serta memverifikasi `bash scripts/ci_verify.sh` **LULUS 100%** (`642` BaseParts, `20` Spawns, `44` SurfaceGuis, bandwidth `24.48 KB/s < 28 KB/s`). | `#34`, `#35` (`8b62b8f`) |
 | `2026-12-29 12:49–12:55` | **Meeting 3 Final Sign-Off & Dokumentasi Persisten** | `pm` melakukan fast-forward sync `main` (`8b62b8f`), memimpin **Meeting 3 Release Sign-Off** (`#37`–`#38`), memperbarui `docs/MEETING_MINUTES.md`, menulis `docs/PROGRESS_LOG.md`, dan menambahkan aturan wajib **Quota / Token Limit Checkpoint Rule** di `AGENTS.md`. `qa-lead` merilis `v1.0.0` di `main` (`018b1c7`) dan membersihkan worktree Wave 1–2. | `#36`–`#42` (`bc2b2f2`, `018b1c7`) |
-| `2026-12-29 16:37–16:45` | **Audit Roblox Studio `v1.0.0` & Meeting 4 (`v1.1.0` Kickoff)** | Resume pasca-restart server (kuota Gemini `35%`). `qa-lead` menuntaskan audit runtime Studio (`#46`: `4` P0, `4` P1, `1` P2). `pm` memimpin **Meeting 4** (`#47`) dan mengunci kontrak `v1.1.0` (`VitalsCodec` `buffer` `3.96 KB/s`, `ProfileSync`/`DataStoreService`, 5 *Night Modifiers*, 3D Entity Rigs `Workspace.FikomEntities`, `ProximityPrompt`, `VoiceChatService` hook) pada `feat/v1.1-pm-contracts`. | `#44`–`#47` (`feat/v1.1-pm-contracts`) |
+| `2026-12-29 16:37–16:45` | **Audit Roblox Studio `v1.0.0`, Meeting 4 & Checkpoint 3 + Quota Guard** | Resume pasca-restart server (kuota Gemini `35%`). `qa-lead` menuntaskan audit runtime Studio (`#46`: `4` P0, `4` P1, `1` P2). `pm` memimpin **Meeting 4** (`#47`) dan mengunci kontrak `v1.1.0` (`eca8390`). `qa-lead` menyelesaikan Checkpoint 3 (`90aab28`, `1ffb988`) dan menyimpan Checkpoint Kuota `16%` secara aman di `a0ba62f` sebelum batas kuota tercapai. | `#44`–`#53` (`eca8390`, `1ffb988`, `a0ba62f`) |
+| `2026-12-29 17:42–17:47` | **Wave 4 (`v1.1.0` Production Polish) — 3 Branch Paralel** | Kuota Gemini pulih ke **`100%`**. Seluruh 3 builder menyelesaikan 9 perbaikan Studio (`P0-1`..`P2-9`) + 4 fitur `v1.1.0` tanpa konflik: `map-builder` (`bfc957a`, `101` `ProximityPrompt` Indonesia + `DepthOfField`), `net-ui-dev` (`5d79686`, `VitalsCodec` `3.98 KB/s` + Galeri Arsip 12 Kaset + Modifier HUD), `gameplay-dev` (`0fea581`, 3D Entity Rigs `Workspace.FikomEntities` + `ProfileService` + 5 Night Modifiers + `VoiceChatService` hook). | `#54`–`#59` (`bfc957a`, `5d79686`, `0fea581`) |
+| `2026-12-29 17:47–17:55` | **Checkpoint 4 (`v1.1.0` QA Gate) & Meeting 5 Final Sign-Off** | `qa-lead` me-merge seluruh 3 branch Wave 4 (`5b46adc`, `33501b7`, `bea1021`) dengan **0 konflik & 0 revisi**, memperluas suite uji menjadi **`32/32` PASS** (`f2173e0`), dan membuktikan penurunan bandwidth 20P hingga **`3.98 KB/s`** (`PlayerVitalsSync`) / **`10.16 KB/s`** (total 12 remote). `pm` memimpin **Meeting 5 Release Sign-Off** (`#63`) & menandai `v1.1.0` **100% selesai**. | `#60`–`#64` (`f2173e0`, `feat/v1.1-pm-signoff`) |
 
 ---
 
@@ -36,21 +38,30 @@ Dokumen ini mencatat riwayat eksekusi lengkap lintas **Wave 1 -> Checkpoint 1 ->
 | 5 | `feat/map-gedung-fikom` (`.worktrees/map-builder`) | `map-builder` | `2fcf5a67d942` | `6145af2` (CP2) | `tools/generate_fikom_world.py`, `src/Workspace/FikomBuilding.rbxmx` (`642` BaseParts di 4 lantai `B1`–`F3`, `20` `SpawnLocation`, `44` `SurfaceGui`, `55` waypoint terhubung, `14/14` tag), `src/Lighting/HorrorEffects.rbxmx`, `src/Shared/MapLayout.luau`, `src/Server/MapControllers/*` (5 modul), blueprint PNG & HTML viewer. |
 | 6 | `feat/client-net-ui` (`.worktrees/net-ui-dev`) | `net-ui-dev` | `09fc3554a369` | `bd4508c` (CP2) | `src/Shared/Net/RateLimiter.luau`, `src/Shared/Net/Remotes.luau`, `src/Client/init.client.luau`, 4 Client Controllers (`MovementStamina`, `Flashlight`, `HorrorAtmosphere`, `CCTVAndSpectator`), `src/Client/UI/HudBuilder.luau` (HUD PC + Mobile Bahasa Indonesia & 20P roster). |
 | 7 | `feat/server-gameplay-ai` (`.worktrees/gameplay-dev`) | `gameplay-dev` | `e3dd7106fa61` | `2b36b35` (CP2) | `src/Server/init.server.luau` (loop batch `10 Hz` + validasi anti-exploit) & 5 Server Services (`PlayerStateService`, `ObjectiveService`, `DirectorService`, `EntityAIService` *Sang Penguji Malam* + *Manekin Penyiaran*, `RoundManager` 6 fase + 4 penghargaan + reset Ronde 2). |
-| — | `main` (root workspace) | `qa-lead` | `0c4ffb0` (CP1) / `8b62b8f` (CP2/W3) | `HEAD` di `main` | `tests/mock_roblox.luau` (runtime Lune 20P VM + OBB Raycast + `.rbxmx` loader), `tests/run_all.luau` (`22/22` pengujian integrasi 20P), `tests/verify_rbxlx.py`, `docs/QA_TEST_REPORT.md`, `README.md`, build `build/FikomHorror20P.{rbxl,rbxlx}`. |
+| 8 | `feat/v1.1-pm-contracts` (`.worktrees/pm`) | `pm` | `eca8390ee75a` | `90aab28` (CP3) | Kontrak `v1.1.0` (`Constants.luau`: `ProfileSync`, `RoomOrder`, `VitalsCodec`, `LightingEffectNames`, `PlayerAttributes`, 5 `NightModifierSpecs`; `Types.luau`; `SHARED_CONTRACTS.md` Sec 5; Meeting 4). |
+| 9 | `feat/v1.1-map-prompts` (`.worktrees/map-builder`) | `map-builder` | `bfc957aff590` | `5b46adc` (CP4) | `101` `ProximityPrompt` Indonesia (`FikomPrompt`) di `MapControllers/*`, `setPropCollected`/`resetInteractiveProps`, `DepthOfFieldEffect` + isolasi `FikomCCTVNightVision`, `:WaitForChild("Shared")`. |
+| 10 | `feat/v1.1-net-ui-polish` (`.worktrees/net-ui-dev`) | `net-ui-dev` | `5d79686f9a46` | `33501b7` (CP4) | `src/Shared/Net/VitalsCodec.luau` (Luau `buffer` `6B+20B = 3.98 KB/s`), `Remotes.luau` (`12` remote + `2+buffer.len`), perbaikan client `ExitHide`/revive ring/lighting/flashlight, Galeri Arsip 12 Kaset & badge Night Modifier di `HudBuilder.luau`. |
+| 11 | `feat/v1.1-server-polish` (`.worktrees/gameplay-dev`) | `gameplay-dev` | `0fea5818c5b6` | `bea1021` (CP4) | `EntityRigBuilder.luau` (`Workspace.FikomEntities` rig 3D animasi + LOS raycast exclusion), `ProfileService.luau` (`DataStoreService` + `ProfileSync`), 5 Night Modifiers, `VoiceChatService` mic-noise hook, `ExitHide`/locker `Anchored`/revive attributes/`PromptTriggered`/`CharacterAdded` fixes. |
+| 12 | `feat/v1.1-pm-signoff` (`.worktrees/pm`) | `pm` | *(Commit Meeting 5)* | Final Merge `v1.1.0` | Meeting 5 Final `v1.1.0` Release Sign-Off di `docs/MEETING_MINUTES.md` & pembaruan `100%` selesai pada `docs/PROGRESS_LOG.md`. |
+| — | `main` (root workspace) | `qa-lead` | `0c4ffb0` / `8b62b8f` / `1ffb988` / `f2173e0` | `HEAD` di `main` | `tests/mock_roblox.luau` (VM 20P + `VoiceChatService` + `DataStoreService` + `buffer` byte accounting), `tests/run_all.luau` (**`32/32` PASS**), `tests/verify_rbxlx.py`, `docs/QA_TEST_REPORT.md`, `README.md`, build `build/FikomHorror20P.{rbxl,rbxlx}`. |
 
 ---
 
-## 3. Ringkasan Metrik Verifikasi Akhir (`v1.0.0`)
+## 3. Ringkasan Metrik Verifikasi Akhir (`v1.0.0` vs `v1.1.0`)
 
-- **Format & Lint Statis:** `stylua --check src tests` (`0` diff) • `selene src` (`0` error, `0` warning) • `--!strict` pada seluruh `25` file Luau produksi (`8` Shared, `11` Server, `6` Client).
-- **Simulasi Headless Lune 20 Pemain (`tests/run_all.luau`):** **`22 PASSED | 0 FAILED`** (`0` runtime error) — mencakup uji 1P, 8P, dan 20P penuh dari `LobbyWaiting` hingga `PostMatchSummary` & reset otomatis Ronde 2.
+- **Format & Lint Statis:** `stylua --check src tests` (`0` diff) • `selene src` (`0` error, `0` warning) • `--!strict` pada seluruh **`28` file Luau produksi** (`9` Shared, `13` Server, `6` Client).
+- **Simulasi Headless Lune 20 Pemain (`tests/run_all.luau`):** **`32 PASSED | 0 FAILED`** (`0` runtime error) — mencakup `22` uji inti `v1.0.0` (1P, 8P, 20P + Ronde 2) + `5` uji regresi Studio `v1.1.0` (`P0-1`..`P1-8`) + `5` uji fitur `v1.1.0` (`VitalsCodec`, `ProfileService` + HUD Gallery, 5 Night Modifiers, `VoiceChatService` hook).
 - **Audit Geometri & Artefak Build (`tests/verify_rbxlx.py`):**
-  - `build/FikomHorror20P.rbxl` (`161,556 bytes`) & `build/FikomHorror20P.rbxlx` (`1,389,224 bytes`)
+  - `build/FikomHorror20P.rbxl` (`189,731 bytes`) & `build/FikomHorror20P.rbxlx` (`1,465,643 bytes`)
   - **`642` BaseParts** (`Basement_B1`: 159 • `Floor1_LobbyTUAuditorium`: 189 • `Floor2_ClassesAndLabs`: 192 • `Floor3_BroadcastingWing`: 102)
-  - **`20` `SpawnLocation`**, **`28` loker persembunyian** (single-occupant mutex teruji 20P serentak), **`44` `SurfaceGui`** (`52` plang Bahasa Indonesia), **`55` waypoint** lintas 4 lantai, **`14/14` `CollectionService` Tags**, **`4/4` efek `Lighting`**.
-- **Anggaran Jaringan 20 Pemain (`< 28.00 KB/s`):**
-  - Snapshot `10 Hz` `PlayerVitalsSync` (wire-framed): **`19.42 KB/s` per klien**
-  - Total trafik aktif seluruh 11 remote pada 20 pemain: **`24.48 KB/s` per klien** (di bawah batas proyek `28.00 KB/s` dan batas lunak Roblox `50.00 KB/s`).
+  - **`20` `SpawnLocation`**, **`28` loker persembunyian** (`Anchored = true` + single-occupant mutex), **`101` `ProximityPrompt` Indonesia**, **`44` `SurfaceGui`** (`52` plang Bahasa Indonesia), **`55` waypoint** lintas 4 lantai, **`14/14` `CollectionService` Tags**, **`4/4` efek `Lighting`** langsung di bawah `Lighting`, dan rig 3D **`Workspace.FikomEntities`**.
+
+### Perbandingan Bandwidth Jaringan 20 Pemain (`10 Hz`)
+| Metrik Egress per Klien (20 Pemain) | `v1.0.0` | `v1.1.0` (`VitalsCodec` `buffer`) | Penurunan | Target Anggaran |
+| :--- | :---: | :---: | :---: | :---: |
+| **`PlayerVitalsSync` @ `10 Hz` (wire-framed)** | `19.42 KB/s` | **`3.98 KB/s`** (`406 B` payload / `408 B` wire) | **`-79.5%`** | `< 6.00 KB/s` (LULUS) |
+| **Total Trafik Aktif 20P (seluruh 12 remote)** | `24.48 KB/s` | **`10.16 KB/s`** | **`-58.5%`** | `< 28.00 KB/s` (LULUS) |
+| **Setara Raw Un-Interned JSON / Buffer** | `62.07 KB/s` | **`11.57 KB/s`** | **`-81.4%`** | `< 50.00 KB/s` (LULUS) |
 
 ---
 
@@ -67,12 +78,18 @@ Dokumen ini mencatat riwayat eksekusi lengkap lintas **Wave 1 -> Checkpoint 1 ->
 - [x] Verifikasi penuh 6 tahap `bash scripts/ci_verify.sh` (`22/22` tes Lune 20P + audit `.rbxl`/`.rbxlx`)
 - [x] Dokumentasi Meeting 1–3 (`docs/MEETING_MINUTES.md`), log progres persisten (`docs/PROGRESS_LOG.md`), dan aturan checkpoint kuota (`AGENTS.md`)
 
-### Ide Pengembangan Sprint Berikutnya (`v1.1.0` Sedang Berjalan)
-- [x] **Kontrak `v1.1.0` & Audit Studio (`feat/v1.1-pm-contracts`):** Mengunci skema biner `VitalsCodec`, `ProfileSync`, 5 *Night Modifiers*, 3D Entity Rigs, `VoiceChatService` hook, serta 9 perbaikan `P0`/`P1`/`P2` Studio.
-- [ ] **Kompresi Delta Biner `buffer` Luau pada `PlayerVitalsSync` (`net-ui-dev`):** Implementasi `src/Shared/Net/VitalsCodec.luau` (`406 B/tick` = `3.96 KB/s @ 10Hz` < `6.00 KB/s`).
-- [ ] **DataStore Progres Kosmetik & Koleksi Arsip Permanen (`gameplay-dev` + `net-ui-dev`):** Implementasi `ProfileService.luau` + `ProfileSync` + Galeri 12 Kaset *Skripsi Terlarang* di HUD.
-- [ ] **Variasi Modifier Malam ("Jadwal Sidang Acak") (`gameplay-dev` + `net-ui-dev`):** Implementasi `NormalLockdown`, `HujanBadaiPetir`, `PemadamanSektorF2`, `PengujiTamu`, dan `SiaranCepat`.
-- [ ] **Rig 3D Entitas Prosedural, `ProximityPrompt`, & Spatial Voice Hook (`map-builder` + `gameplay-dev`):** `EntityRigBuilder.luau` (`Workspace.FikomEntities`), `ProximityPrompt` Indonesia, perbaikan `P0`/`P1` Studio, dan hook `VoiceChatService`.
+### Selesai di Rilis `v1.1.0` (`100%` Selesai & Terverifikasi `32/32` PASS)
+- [x] **Kontrak `v1.1.0` & Audit Studio (`feat/v1.1-pm-contracts`, `eca8390`):** Mengunci skema biner `VitalsCodec`, `ProfileSync`, 5 *Night Modifiers*, 3D Entity Rigs, `VoiceChatService` hook, serta 9 perbaikan `P0`/`P1`/`P2` Studio.
+- [x] **Kompresi Biner `buffer` Luau pada `PlayerVitalsSync` (`feat/v1.1-net-ui-polish`, `5d79686`):** `src/Shared/Net/VitalsCodec.luau` (`406 B` payload / `408 B` wire = **`3.98 KB/s @ 10Hz`**, **-79.5%** dari `v1.0.0`, `< 6.00 KB/s`).
+- [x] **DataStore Progres Kosmetik & Koleksi Arsip Permanen (`feat/v1.1-server-polish` + `feat/v1.1-net-ui-polish`):** `ProfileService.luau` + `ProfileSync` + Galeri 12 Kaset *Skripsi Terlarang* di `HudBuilder.luau`.
+- [x] **5 Variasi Modifier Malam (*Jadwal Sidang Acak*):** `NormalLockdown`, `HujanBadaiPetir`, `PemadamanSektorF2`, `PengujiTamu`, dan `SiaranCepat` terintegrasi lintas server & HUD.
+- [x] **Rig 3D Entitas Prosedural, `101` `ProximityPrompt` Indonesia, Perbaikan `P0`/`P1`/`P2` Studio & `VoiceChatService` Hook (`feat/v1.1-map-prompts` + `feat/v1.1-server-polish`):** `EntityRigBuilder.luau` (`Workspace.FikomEntities`), `ExitHide` + `Anchored = true`, `PlayerAttributes` + revive ring, `LightingEffectNames` terisolasi dari `FikomCCTVNightVision`, `CharacterAdded`/`Humanoid.Died`, dan `VoiceNoise` -> `CrowdNoiseHeat`.
+- [x] **Checkpoint 4 QA (`f2173e0`) & Meeting 5 Final `v1.1.0` Sign-Off (`feat/v1.1-pm-signoff`):** `32/32` tes Lune PASS, `bash scripts/ci_verify.sh` Exit Code `0`, total egress 20P `10.16 KB/s`.
+
+### Ide Pengembangan Masa Depan (`v1.2+` Backlog Opsional)
+- [ ] **Roblox Studio Live Team-Playtest & Audio Mastering:** Uji langsung 20 pemain di server Roblox Publish untuk tuning volume DSP `SoundService` dan penempatan kamera sinematik intro.
+- [ ] **Sistem Badge & Leaderboard Publik:** Tambah `BadgeService` untuk pencapaian ekstraksi 20 pemain tanpa korban dan penyelesaian semua 5 *Night Modifiers*.
+- [ ] **Skin Senter & Gelar Mahasiswa (*Title Cosmetics*):** Mengaitkan `unlockedTitles`/`equippedTitle` pada `ProfileService` ke papan nama 3D di lobi.
 
 ---
 

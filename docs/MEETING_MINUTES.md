@@ -104,3 +104,36 @@
 - **5 Night Modifiers (*Jadwal Sidang Acak*):** `NormalLockdown`, `HujanBadaiPetir`, `PemadamanSektorF2`, `PengujiTamu`, `SiaranCepat` locked in `Constants.NightModifiers` & `Constants.NightModifierSpecs`.
 - **Procedural 3D Entity Rigs & `VoiceChatService` Hook:** `EntityRigBuilder.luau` (`Workspace.FikomEntities`, LOS raycast self-exclusion) + optional `pcall`-guarded `VoiceChatService` mic-noise hook (`Constants.VoiceNoise`).
 
+---
+
+## Meeting 5: Wave 4 Verification & `v1.1.0` Production Polish Release Sign-Off
+
+- **Date / Session:** Wave 4 Completion & `v1.1.0` Final Release Sign-Off (`2026-12-29 17:42–17:55 WITA`, post-quota reset at `100%`)
+- **Chair:** `pm` (Product Manager & Chief Architect, `feat/v1.1-pm-signoff`)
+- **Attendees:** `pm` (`#63`), `qa-lead` (`#61`, `#64`), reported to `coordinator` (`#60`, `#62`)
+- **Board Sequence Transcript Citations:**
+  - Quota guard checkpoint at `16%` & clean Wave 4 launch at `100%`: `#50`–`#56` (`90aab28`, `1ffb988`, `a0ba62f`)
+  - Wave 4 branch completions (zero rework): `#57` (`map-builder`, `bfc957a`), `#58` (`net-ui-dev`, `5d79686`), `#59` (`gameplay-dev`, `0fea581`)
+  - Checkpoint 4 & Wave 4 QA Gate (`32/32` PASS): `#60`–`#61` (`main` @ `f2173e0`)
+  - Meeting 5 Final Release Sign-Off: `#62` (`coordinator` directive), `#63` (`pm` formal `v1.1.0` sign-off), `#64` (`qa-lead` sign-off confirmation)
+
+### 1. Wave 4 Integration & CI Audit (`main` @ `f2173e0`, `#61`)
+- **Zero-Conflict `--no-ff` Merges:** `5b46adc` (`feat/v1.1-map-prompts`), `33501b7` (`feat/v1.1-net-ui-polish`), `bea1021` (`feat/v1.1-server-polish`), plus `f2173e0` (32-test Lune suite, `docs/QA_TEST_REPORT.md`, `README.md` — `src/` & `default.project.json` 100% untouched by QA).
+- **6-Stage `bash scripts/ci_verify.sh` Exit Code `0`:**
+  1. `stylua --check src tests` -> **PASS** (`0` diffs)
+  2. `selene src` -> **PASS** (`0` errors, `0` warnings, `0` parse errors)
+  3. `rojo sourcemap` + `luau-analyze --mode=strict` -> **PASS** (`28` embedded scripts)
+  4. `lune run tests/run_all.luau` -> **PASS (`32 PASSED | 0 FAILED`, `0` runtime errors)** — all 22 `v1.0.0` core tests preserved + 5 `v1.1.0 StudioFixes` regression tests (`P0-1`..`P0-4`, `P1-5`..`P1-8`, `101` Indonesian `ProximityPrompt`s, `Workspace.FikomEntities` procedural 3D animated rigs) + 5 `v1.1.0 Features` tests (`VitalsCodec` Luau `buffer`, `ProfileService` DataStore + 12-Tape HUD Gallery, all 5 Night Modifiers, optional `VoiceChatService` mic-noise hook).
+  5. `rojo build` + `python3 tests/verify_rbxlx.py` -> **PASS** (`build/FikomHorror20P.rbxl` `189,731 B`, `build/FikomHorror20P.rbxlx` `1,465,643 B`, `642` BaseParts, `20` `SpawnLocation`s, `44` `SurfaceGui`s / `52` Indonesian signs, `14/14` Tags, `4/4` `Lighting` post-effects, `28` scripts).
+
+### 2. Measured `v1.1.0` Bandwidth Gains (`VitalsCodec` Luau `buffer`)
+| Metric (20 Concurrent Players @ `10 Hz`) | `v1.0.0` | `v1.1.0` | Reduction | Budget Gate |
+| :--- | :---: | :---: | :---: | :---: |
+| **`PlayerVitalsSync` (wire-framed)** | `19.42 KB/s` | **`3.98 KB/s`** (`406 B` payload / `408 B` wire) | **-79.5%** | `< 6.00 KB/s` PASS |
+| **Full Active 20P Match Egress (all 12 remotes)** | `24.48 KB/s` | **`10.16 KB/s`** | **-58.5%** | `< 28.00 KB/s` PASS |
+| **Raw Un-Interned JSON/Buffer Equivalent** | `62.07 KB/s` | **`11.57 KB/s`** | **-81.4%** | `< 50.00 KB/s` PASS |
+
+### 3. Final Release Sign-Off
+- **Release Verdict:** **APPROVED (`v1.1.0` Production Polish)** by `pm` (`#63`) and `qa-lead` (`#61`, `#64`).
+
+
