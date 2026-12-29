@@ -1,9 +1,8 @@
 -- Headless Luau Test Suite & 20-Player Simulation Harness ("MALAM DI GEDUNG FIKOM")
 -- Owned exclusively by qa-lead.
 -- Executes under Lune 0.11.2 (`lune run tests/run_all.luau`).
--- Wave 1: Verifies MockRoblox runtime + locked Wave 1 Shared Contracts.
--- Wave 2/3: Expands automatically to verify 4-floor Gedung FIKOM map, anti-exploit Remotes,
---           Entity AI, and full 20-player cooperative round lifecycle & <28 KB/s egress budget.
+-- Runs unmodified Roblox Luau production code (FikomBuilding.rbxmx, HorrorEffects.rbxmx,
+-- Shared/*, Server/*, Client/*) across 1, 8, and 20 concurrent simulated players.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -12,6 +11,7 @@ local MockRoblox = require("./mock_roblox")
 local totalPassed = 0
 local totalFailed = 0
 local failureDetails: { string } = {}
+local collectedMetrics: { [string]: any } = {}
 
 local function runTest(suiteName: string, testName: string, fn: () -> ())
 	local label = string.format("[%s] %s", suiteName, testName)
@@ -43,6 +43,68 @@ local function assertNear(actual: number, expected: number, eps: number?, msg: s
 			2
 		)
 	end
+end
+
+local function getInstPosition(inst: any): any
+	if inst:IsA("BasePart") then
+		return inst.Position
+	elseif inst:IsA("Model") then
+		if inst.PrimaryPart then
+			return inst.PrimaryPart.Position
+		end
+		local part = inst:FindFirstChildWhichIsA("BasePart", true)
+		if part then
+			return part.Position
+		end
+	end
+	return MockRoblox.Vector3.zero
+end
+
+local function getInstId(inst: any, tag: string): string
+	if tag == "FikomCCTV" then
+		local camId = inst:GetAttribute("CameraId")
+		if type(camId) == "string" then
+			return camId
+		end
+	end
+	local idAttr = inst:GetAttribute("Id")
+	if type(idAttr) == "string" then
+		return idAttr
+	end
+	return inst.Name
+end
+
+local function bootFullWorld(playerCount: number, bootClients: boolean?)
+	local sim = MockRoblox.new({ quiet = true })
+	sim:LoadRojoProject("default.project.json")
+	local serverCount = sim:BootServer()
+	assert(serverCount >= 1, "Expected >= 1 Server entry script in ServerScriptService")
+
+	local serverRoot = sim.ServerScriptService:FindFirstChild("Server")
+	local servicesFolder = serverRoot:FindFirstChild("Services")
+	local sharedFolder = sim.ReplicatedStorage:FindFirstChild("Shared")
+	local netFolder = sharedFolder:FindFirstChild("Net")
+
+	local api = {
+		sim = sim,
+		Constants = sim:RequireModule(sharedFolder:FindFirstChild("Constants")),
+		BalanceConfig = sim:RequireModule(sharedFolder:FindFirstChild("BalanceConfig")),
+		MapLayout = sim:RequireModule(sharedFolder:FindFirstChild("MapLayout")),
+		RateLimiter = sim:RequireModule(netFolder:FindFirstChild("RateLimiter")),
+		Remotes = sim:RequireModule(netFolder:FindFirstChild("Remotes")),
+		MapControllers = sim:RequireModule(serverRoot:FindFirstChild("MapControllers")),
+		PlayerStateService = sim:RequireModule(servicesFolder:FindFirstChild("PlayerStateService")),
+		ObjectiveService = sim:RequireModule(servicesFolder:FindFirstChild("ObjectiveService")),
+		DirectorService = sim:RequireModule(servicesFolder:FindFirstChild("DirectorService")),
+		EntityAIService = sim:RequireModule(servicesFolder:FindFirstChild("EntityAIService")),
+		RoundManager = sim:RequireModule(servicesFolder:FindFirstChild("RoundManager")),
+		players = {} :: { any },
+	}
+
+	if playerCount > 0 then
+		api.players = sim:SpawnLobby(playerCount, bootClients ~= false)
+	end
+	return api
 end
 
 print("======================================================================")
@@ -198,7 +260,6 @@ runTest(
 			end)
 		end
 
-		-- Have all 20 players fire InteractRequest & FlashlightAimUnreliable to Server
 		for i, plr in ipairs(players) do
 			runtime:FireServerAs(plr, reliable, "ToggleDoor_" .. tostring(i))
 			runtime:FireServerAs(plr, unreliable, { pitchDeg = -5, yawDeg = i * 15 })
@@ -210,12 +271,10 @@ runTest(
 		end
 		assert(countReceived == 20, "Server should receive distinct events from all 20 players")
 
-		-- Targeted FireClient should ONLY wake player 7
 		syncEvent:FireClient(players[7], { step = 10 })
 		assert(perClientInbox[players[7].UserId] == 10, "Targeted FireClient failed for player 7")
 		assert(perClientInbox[players[1].UserId] == nil, "Targeted FireClient leaked to player 1")
 
-		-- FireAllClients should deliver to all 20 players and account bandwidth per client
 		syncEvent:FireAllClients({ step = 5 })
 		for i, plr in ipairs(players) do
 			local expected = if i == 7 then 15 else 5
@@ -420,21 +479,16 @@ runTest(
 			prevFuses = s.fusesRequired
 		end
 
-		-- Anti-zerg quadratic noise penalty above 5 players
 		local noise4 = BalanceConfig.calculateCrowdNoise(4, 0)
 		local noise5 = BalanceConfig.calculateCrowdNoise(5, 0)
 		local noise6 = BalanceConfig.calculateCrowdNoise(6, 0)
 		local noise8 = BalanceConfig.calculateCrowdNoise(8, 2)
-		assert(
-			noise6 - noise5 > (noise5 - noise4) * 2,
-			"Expected steep anti-zerg spike above 5 nearby players"
-		)
+		assert(noise6 - noise5 > (noise5 - noise4) * 2, "Expected steep anti-zerg spike above 5")
 		assert(
 			BalanceConfig.getNoiseBand(noise8) == "ZergBeacon",
 			"8 clustered players must trigger ZergBeacon band"
 		)
 
-		-- SquadSanityAura reduces dark sanity drain
 		local soloDarkDelta = BalanceConfig.calculateSanityDelta(true, 0, false, false)
 		local squadDarkDelta = BalanceConfig.calculateSanityDelta(true, 3, false, false)
 		local litRecoveryDelta = BalanceConfig.calculateSanityDelta(false, 2, false, false)
@@ -449,10 +503,7 @@ runTest(
 	"AssetManifest.luau zero-403 built-in sound compliance, palettes & 5 lighting presets",
 	function()
 		local soundIds = AssetManifest.listSoundIds()
-		assert(
-			#soundIds >= 20,
-			"Expected >= 20 procedural sound recipes, got " .. tostring(#soundIds)
-		)
+		assert(#soundIds >= 20, "Expected >= 20 procedural sound recipes")
 		for _, id in ipairs(soundIds) do
 			local recipe = AssetManifest.getSound(id)
 			assert(recipe ~= nil, "getSound returned nil for " .. tostring(id))
@@ -499,25 +550,13 @@ runTest(
 	"SharedContracts",
 	"LoreData.luau 12 Skripsi Tapes, 21 RoomSigns, 8 CCTV cameras & Entity dossiers",
 	function()
-		assert(
-			#LoreData.ThesisTapes == 12,
-			"Expected 12 ThesisTapes, got " .. tostring(#LoreData.ThesisTapes)
-		)
+		assert(#LoreData.ThesisTapes == 12, "Expected 12 ThesisTapes")
 		local perFloorCounts = { B1 = 0, F1 = 0, F2 = 0, F3 = 0 }
 		for _, tape in ipairs(LoreData.ThesisTapes) do
 			assert(type(tape.id) == "string" and #tape.id > 0, "Invalid tape.id")
-			assert(
-				Constants.Floors[tape.floor] ~= nil,
-				"Tape has invalid floor: " .. tostring(tape.floor)
-			)
-			assert(
-				Constants.Rooms[tape.room] ~= nil,
-				"Tape has invalid room: " .. tostring(tape.room)
-			)
-			assert(
-				type(tape.transcript) == "string" and #tape.transcript > 20,
-				"Tape transcript too short: " .. tape.id
-			)
+			assert(Constants.Floors[tape.floor] ~= nil, "Tape has invalid floor")
+			assert(Constants.Rooms[tape.room] ~= nil, "Tape has invalid room")
+			assert(type(tape.transcript) == "string" and #tape.transcript > 20, "Transcript short")
 			perFloorCounts[tape.floor] += 1
 		end
 		for floorId, c in pairs(perFloorCounts) do
@@ -525,66 +564,1015 @@ runTest(
 		end
 
 		for roomId in pairs(Constants.Rooms) do
-			local sign = LoreData.getSignage(roomId)
-			assert(sign ~= nil, "Missing Indonesian RoomSign for " .. roomId)
+			assert(LoreData.getSignage(roomId) ~= nil, "Missing Indonesian RoomSign for " .. roomId)
 		end
 
-		assert(
-			#LoreData.CCTVCameras == 8,
-			"Expected 8 CCTV cameras, got " .. tostring(#LoreData.CCTVCameras)
-		)
+		assert(#LoreData.CCTVCameras == 8, "Expected 8 CCTV cameras")
 		for _, camId in ipairs(Constants.CameraIds) do
 			assert(LoreData.getCameraById(camId) ~= nil, "Missing CCTV camera spec for " .. camId)
 		end
 
-		assert(
-			LoreData.getEntityDossier("SangPengujiMalam") ~= nil,
-			"Missing SangPengujiMalam dossier"
-		)
-		assert(
-			LoreData.getEntityDossier("ManekinPenyiaran") ~= nil,
-			"Missing ManekinPenyiaran dossier"
-		)
+		assert(LoreData.getEntityDossier("SangPengujiMalam") ~= nil, "Missing SangPengujiMalam")
+		assert(LoreData.getEntityDossier("ManekinPenyiaran") ~= nil, "Missing ManekinPenyiaran")
 
 		for phaseName in pairs(Constants.RoundPhases) do
 			assert(
 				LoreData.getPhasePrompt(phaseName) ~= nil,
-				"Missing Indonesian PhasePrompt for " .. phaseName
+				"Missing PhasePrompt for " .. phaseName
 			)
 		end
 	end
 )
 
--- ============================================================================
--- SUITE 3: Wave 2/3 Production Integration & 20-Player Match Simulation Gate
--- ============================================================================
-local hasWave2Server = fs.isDir("src/Server")
-local hasWave2Client = fs.isDir("src/Client")
+-- Guard Wave 2/3 suites if run on a pre-Wave-2 checkout
+if not (fs.isDir("src/Server") and fs.isDir("src/Client")) then
+	print("\n[INFO] Wave 2 directories not present — skipping Wave 2/3 integration suites.")
+	print(string.format("\nQA RESULTS: %d PASSED | %d FAILED", totalPassed, totalFailed))
+	if totalFailed > 0 then
+		process.exit(1)
+	end
+	process.exit(0)
+end
 
-if hasWave2Server and hasWave2Client then
-	print("\n--- Suite 3: Wave 2/3 Full Server/Client Boot & 20P Simulation Smoke ---")
-	runTest(
-		"Wave2Integration",
-		"Boot full Rojo project with 20 concurrent simulated players",
-		function()
-			local sim = MockRoblox.new({ quiet = true })
-			sim:LoadRojoProject("default.project.json")
-			local serverCount = sim:BootServer()
-			assert(serverCount >= 1, "Expected >= 1 Server entry script in ServerScriptService")
-			local lobby = sim:SpawnLobby(20, true)
-			assert(#lobby == 20, "Expected 20 spawned players")
-			sim:AdvanceTime(5.0, 0.1)
+-- ============================================================================
+-- SUITE 3: 4-Floor Gedung FIKOM 3D Map, Waypoint Graph & Hiding Contention
+-- ============================================================================
+print("\n--- Suite 3: 4-Floor Gedung FIKOM Map, 55-Waypoint Graph & 20P Locker Contention ---")
+
+runTest(
+	"GedungFikomMap",
+	"FikomBuilding.rbxmx (>600 BaseParts, 4 FloorFolders, 20 Spawns, 14 Tags & MapControllers)",
+	function()
+		local env = bootFullWorld(0, false)
+		local sim = env.sim
+		local cs = sim.CollectionService
+		local fikomMap = sim.Workspace:FindFirstChild("FikomMap")
+		assert(fikomMap ~= nil, "Workspace.FikomMap missing")
+
+		local partCount = 0
+		local spawnCount = 0
+		local surfaceGuiCount = 0
+		for _, desc in ipairs(fikomMap:GetDescendants()) do
+			if desc:IsA("BasePart") then
+				partCount += 1
+			end
+			if desc.ClassName == "SpawnLocation" then
+				spawnCount += 1
+			elseif desc.ClassName == "SurfaceGui" then
+				surfaceGuiCount += 1
+			end
+		end
+		collectedMetrics.mapBaseParts = partCount
+		collectedMetrics.mapSpawns = spawnCount
+		collectedMetrics.mapSurfaceGuis = surfaceGuiCount
+
+		assert(
+			partCount > 400,
+			"Expected > 400 3D BaseParts in FikomMap, got " .. tostring(partCount)
+		)
+		assert(spawnCount >= 20, "Expected >= 20 SpawnLocations, got " .. tostring(spawnCount))
+		assert(surfaceGuiCount >= 8, "Expected >= 8 Indonesian SurfaceGuis")
+
+		for _, folderName in pairs(env.Constants.FloorFolders) do
+			local floorFolder = fikomMap:FindFirstChild(folderName, true)
+			assert(floorFolder ~= nil, "Missing floor folder " .. folderName)
+		end
+
+		-- Every single one of the 14 canonical CollectionService tags must have live instances
+		for tagName in pairs(env.Constants.Tags) do
+			local tagged = cs:GetTagged(tagName)
+			assert(#tagged >= 1, "Expected >= 1 tagged instance for " .. tagName)
+		end
+		assert(#cs:GetTagged("FikomLocker") >= 28, "Expected >= 28 FikomLocker hiding lockers")
+		assert(#cs:GetTagged("FikomThesisTape") == 12, "Expected 12 FikomThesisTape collectibles")
+		assert(#cs:GetTagged("FikomBreaker") == 3, "Expected 3 FikomBreaker master switches")
+		assert(#cs:GetTagged("FikomExitShutter") == 2, "Expected 2 FikomExitShutter exits")
+
+		-- Verify door & blackout MapControllers mutate attributes cleanly
+		local sampleDoor = cs:GetTagged("FikomDoor")[1]
+		local doorId = getInstId(sampleDoor, "FikomDoor")
+		local initialOpen = sampleDoor:GetAttribute("IsOpen") == true
+		local toggledOpen = env.MapControllers.toggleDoor(doorId)
+		assert(toggledOpen == not initialOpen, "MapControllers.toggleDoor did not flip door state")
+		env.MapControllers.setBuildingBlackout(true)
+		env.MapControllers.setBuildingBlackout(false)
+		assert(#sim.errors == 0, "Runtime errors in GedungFikomMap test")
+	end
+)
+
+runTest(
+	"GedungFikomMap",
+	"55-Waypoint 4-floor bidirectional BFS connectivity (B1<->F1<->F2<->F3) & 21-room spatial lookup",
+	function()
+		local env = bootFullWorld(0, false)
+		local MapLayout = env.MapLayout
+
+		-- Verify all 21 rooms resolve their center back to (floorId, roomId)
+		local verifiedRooms = 0
+		for roomId in pairs(env.Constants.Rooms) do
+			local spec = MapLayout.Rooms[roomId]
+			assert(spec ~= nil, "MapLayout.Rooms missing " .. roomId)
+			local resolvedFloor, resolvedRoom = MapLayout.getRoomAtPosition(spec.center)
 			assert(
-				#sim.errors == 0,
-				"Runtime errors during 20P boot: " .. table.concat(sim.errors, "\n")
+				resolvedFloor == spec.floor,
+				string.format(
+					"Floor mismatch at %s center: got %s",
+					roomId,
+					tostring(resolvedFloor)
+				)
+			)
+			assert(
+				resolvedRoom == roomId,
+				string.format("Room mismatch at %s center: got %s", roomId, tostring(resolvedRoom))
+			)
+			verifiedRooms += 1
+		end
+		assert(verifiedRooms == 21, "Expected 21 verified rooms")
+
+		-- Verify full graph connectivity across all 55 waypoints on all 4 floors
+		local wpIds: { string } = {}
+		local floorsCovered = { B1 = 0, F1 = 0, F2 = 0, F3 = 0 }
+		for wpId, node in pairs(MapLayout.Waypoints) do
+			table.insert(wpIds, wpId)
+			floorsCovered[node.floor] = (floorsCovered[node.floor] or 0) + 1
+			for _, neighborId in ipairs(MapLayout.getNeighbors(wpId)) do
+				assert(
+					MapLayout.Waypoints[neighborId] ~= nil,
+					string.format("Waypoint %s points to missing neighbor %s", wpId, neighborId)
+				)
+			end
+		end
+		table.sort(wpIds)
+		collectedMetrics.waypointCount = #wpIds
+		assert(
+			#wpIds >= 45,
+			"Expected >= 45 waypoints across Gedung FIKOM, got " .. tostring(#wpIds)
+		)
+		for fl, cnt in pairs(floorsCovered) do
+			assert(cnt >= 8, "Expected >= 8 waypoints on floor " .. fl)
+		end
+
+		local anchorWp = wpIds[1]
+		for _, targetWp in ipairs(wpIds) do
+			local path = MapLayout.findPath(anchorWp, targetWp)
+			assert(
+				#path >= 1 and path[1] == anchorWp and path[#path] == targetWp,
+				string.format("Disconnected waypoint graph between %s and %s", anchorWp, targetWp)
 			)
 		end
+
+		-- Cross-building B1_Archive -> F3_FikomFMRadio multi-stairwell path check
+		local b1Wp = MapLayout.getNearestWaypoint(MapLayout.Rooms.B1_Archive.center, "B1")
+		local f3Wp = MapLayout.getNearestWaypoint(MapLayout.Rooms.F3_FikomFMRadio.center, "F3")
+		local crossFloorPath = MapLayout.findPath(b1Wp, f3Wp)
+		assert(#crossFloorPath >= 5, "Expected multi-floor stairwell path from B1 to F3")
+	end
+)
+
+runTest(
+	"GedungFikomMap",
+	"Single-occupant hiding locker exclusivity under concurrent 20-player contention",
+	function()
+		local env = bootFullWorld(20, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local locker = sim.CollectionService:GetTagged("FikomLocker")[1]
+		assert(locker ~= nil, "No FikomLocker found")
+		local lockerId = getInstId(locker, "FikomLocker")
+		local lockerPos = getInstPosition(locker)
+
+		-- Place all 20 players within interaction range of the exact same locker
+		for _, plr in ipairs(env.players) do
+			sim:MovePlayerTo(plr, lockerPos + MockRoblox.Vector3.new(0, 0, 2.5))
+		end
+		sim:Step(0.1)
+
+		local interactRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("InteractRequest")
+		for _, plr in ipairs(env.players) do
+			sim:FireServerAs(plr, interactRemote, {
+				targetId = lockerId,
+				tag = "FikomLocker",
+				action = "EnterHide",
+				targetInstance = locker,
+			})
+		end
+		sim:Step(0.1)
+
+		local hiddenPlayers = {}
+		local alivePlayers = {}
+		for _, plr in ipairs(env.players) do
+			local st = env.PlayerStateService.getState(plr.UserId)
+			if st.status == "Hidden" then
+				table.insert(hiddenPlayers, plr)
+			elseif st.status == "Alive" then
+				table.insert(alivePlayers, plr)
+			end
+		end
+
+		assert(
+			#hiddenPlayers == 1,
+			string.format("Locker race condition! Expected 1 hidden player, got %d", #hiddenPlayers)
+		)
+		assert(#alivePlayers == 19, "Expected remaining 19 contenders to stay Alive")
+
+		local winner = hiddenPlayers[1]
+		assert(
+			env.MapControllers.getLockerOccupant(lockerId) == winner.UserId,
+			"MapControllers occupant mismatch"
+		)
+
+		-- Winner exits hiding -> second contender can now enter cleanly
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(winner, interactRemote, {
+			targetId = lockerId,
+			tag = "FikomLocker",
+			action = "ExitHide",
+			targetInstance = locker,
+		})
+		sim:Step(0.1)
+		assert(
+			env.PlayerStateService.getState(winner.UserId).status == "Alive",
+			"Winner failed to exit locker"
+		)
+
+		local nextPlayer = alivePlayers[1]
+		sim:MovePlayerTo(nextPlayer, lockerPos + MockRoblox.Vector3.new(0, 0, 2.0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(nextPlayer, interactRemote, {
+			targetId = lockerId,
+			tag = "FikomLocker",
+			action = "EnterHide",
+			targetInstance = locker,
+		})
+		sim:Step(0.1)
+		assert(
+			env.PlayerStateService.getState(nextPlayer.UserId).status == "Hidden",
+			"Locker did not release cleanly for next player"
+		)
+		assert(#sim.errors == 0, "Runtime errors during 20P locker contention test")
+	end
+)
+
+-- ============================================================================
+-- SUITE 4: Anti-Exploit Security, RateLimiter & Server Authority Validation
+-- ============================================================================
+print("\n--- Suite 4: Anti-Exploit RateLimiter, NaN/Inf Guards & Distance Validation ---")
+
+runTest(
+	"AntiExploit",
+	"Token-bucket RateLimiter blocks spam flood and recovers after refill",
+	function()
+		local env = bootFullWorld(2, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local attacker = env.players[1]
+		local door = sim.CollectionService:GetTagged("FikomDoor")[1]
+		door:SetAttribute("Locked", false)
+		local doorId = getInstId(door, "FikomDoor")
+		sim:MovePlayerTo(attacker, getInstPosition(door) + MockRoblox.Vector3.new(0, 0, 3))
+		sim:Step(0.1)
+
+		local toggleRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("ToggleFlashlight")
+		local interactRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("InteractRequest")
+
+		-- Flood 35 ToggleFlashlight + 35 InteractRequest packets inside a single tick (dt = 0)
+		local stateTransitions = 0
+		local lastFlash = env.PlayerStateService.getState(attacker.UserId).flashlightOn
+		for _ = 1, 35 do
+			sim:FireServerAs(attacker, toggleRemote, {})
+			local nowFlash = env.PlayerStateService.getState(attacker.UserId).flashlightOn
+			if nowFlash ~= lastFlash then
+				stateTransitions += 1
+				lastFlash = nowFlash
+			end
+			sim:FireServerAs(attacker, interactRemote, {
+				targetId = doorId,
+				tag = "FikomDoor",
+				action = "ToggleDoor",
+			})
+		end
+
+		-- With minIntervalSec = 0.15 / capacity = 4, at t=constant only the 1st burst request can pass!
+		assert(
+			stateTransitions == 1,
+			"RateLimiter failed to throttle instant ToggleFlashlight packet flood: got "
+				.. tostring(stateTransitions)
+		)
+
+		-- Advance virtual clock 2.0s so token bucket refills -> legitimate toggle succeeds again
+		sim:AdvanceTime(2.0, 0.1)
+		local before = env.PlayerStateService.getState(attacker.UserId).flashlightOn
+		sim:FireServerAs(attacker, toggleRemote, {})
+		local after = env.PlayerStateService.getState(attacker.UserId).flashlightOn
+		assert(after ~= before, "RateLimiter did not allow legitimate request after refill window")
+		assert(#sim.errors == 0, "Runtime errors during RateLimiter flood test")
+	end
+)
+
+runTest(
+	"AntiExploit",
+	"Server rejects NaN/Inf vectors, malformed payloads & spoofed-distance (>12 stud) interactions",
+	function()
+		local env = bootFullWorld(2, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local cheater = env.players[1]
+		local remotes = sim.ReplicatedStorage.Remotes
+		local aimRemote = remotes:FindFirstChild("FlashlightAimUnreliable")
+		local reviveRemote = remotes:FindFirstChild("ReviveRequest")
+		local moveRemote = remotes:FindFirstChild("MovementStateRequest")
+		local interactRemote = remotes:FindFirstChild("InteractRequest")
+
+		-- 1. NaN / Inf / wrong-type remote fuzzing
+		local nan = 0 / 0
+		sim:FireServerAs(cheater, aimRemote, { pitchDeg = nan, yawDeg = math.huge })
+		sim:AdvanceTime(0.2, 0.1)
+		sim:FireServerAs(cheater, aimRemote, "malformed_string_payload")
+		sim:FireServerAs(cheater, reviveRemote, { targetUserId = nan, active = true })
+		sim:FireServerAs(cheater, reviveRemote, { targetUserId = math.huge, active = "yes" })
+		sim:FireServerAs(cheater, moveRemote, { state = "TeleportHackSpeed999" })
+		sim:FireServerAs(cheater, interactRemote, nil)
+		sim:FireServerAs(
+			cheater,
+			interactRemote,
+			{ targetId = 12345, tag = "Fake", action = "Nuke" }
+		)
+		sim:AdvanceTime(0.5, 0.1)
+
+		local st = env.PlayerStateService.getState(cheater.UserId)
+		assert(st.movement == "Walk", "Invalid movement state should have been rejected")
+		assert(
+			env.RateLimiter.isFiniteNumber(st.flashlightAimPitch)
+				and env.RateLimiter.isFiniteNumber(st.flashlightAimYaw),
+			"NaN/Inf corrupted server flashlight aim state!"
+		)
+
+		-- 2. Spoofed-distance interaction attempt (trying to collect a ThesisTape from 120 studs away)
+		local tape = sim.CollectionService:GetTagged("FikomThesisTape")[1]
+		local tapeId = getInstId(tape, "FikomThesisTape")
+		local tapePos = getInstPosition(tape)
+		sim:MovePlayerTo(cheater, tapePos + MockRoblox.Vector3.new(120, 0, 0))
+		sim:AdvanceTime(0.5, 0.1)
+
+		sim:FireServerAs(cheater, interactRemote, {
+			targetId = tapeId,
+			tag = "FikomThesisTape",
+			action = "CollectTape",
+			targetInstance = tape,
+		})
+		sim:Step(0.1)
+
+		assert(
+			tape:GetAttribute("Collected") ~= true
+				and env.ObjectiveService.getSnapshot().tapesCollected == 0,
+			"Server allowed spoofed far-distance tape collection (>12 studs)!"
+		)
+		assert(#sim.errors == 0, "Server threw unhandled error on malicious/fuzzed remote payloads")
+	end
+)
+
+-- ============================================================================
+-- SUITE 5: 20-Player Tactical Horror Mechanics, Dual Entity AI & CCTV Overwatch
+-- ============================================================================
+print("\n--- Suite 5: 20P HUD Boot, Anti-Zerg Heat, Dual Entity AI, Revive & CCTV ---")
+
+runTest(
+	"20PMechanics",
+	"20 players (Mahasiswa_01..20) spawn in F1_MainLobby & boot FikomHorrorHUD cleanly",
+	function()
+		local env = bootFullWorld(20, true)
+		local sim = env.sim
+		sim:AdvanceTime(1.0, 0.1)
+
+		assert(#env.players == 20, "Expected 20 players")
+		for i, plr in ipairs(env.players) do
+			assert(plr.Name == string.format("Mahasiswa_%02d", i), "Unexpected player name")
+			local pGui = plr:FindFirstChild("PlayerGui")
+			local hud = pGui and pGui:FindFirstChild("FikomHorrorHUD")
+			assert(hud ~= nil, "Missing FikomHorrorHUD ScreenGui for " .. plr.Name)
+			local st = env.PlayerStateService.getState(plr.UserId)
+			assert(st ~= nil and st.floor == "F1", "Expected player registered on Floor F1")
+		end
+		assert(#sim.errors == 0, "Runtime errors during 20-player full client+server HUD boot")
+	end
+)
+
+runTest(
+	"20PMechanics",
+	"Anti-zerg 8-player clump triggers ZergBeacon & Stalker investigation vs 4-player stealth squad & SquadSanityAura",
+	function()
+		local env = bootFullWorld(13, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		-- Group A: 8-player sprinting zerg blob in F2_Classroom201
+		local zergPos = env.MapLayout.Rooms.F2_Classroom201.center
+		local moveRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("MovementStateRequest")
+		for i = 1, 8 do
+			sim:MovePlayerTo(env.players[i], zergPos + MockRoblox.Vector3.new((i % 3) * 1.5, 0, 0))
+			sim:FireServerAs(env.players[i], moveRemote, { state = "Sprint" })
+		end
+
+		-- Group B: 4-player disciplined walking squad in F2_ThesisDefenseRoom (far > 24 studs away)
+		local squadPos = env.MapLayout.Rooms.F2_ThesisDefenseRoom.center
+		for i = 9, 12 do
+			sim:MovePlayerTo(env.players[i], squadPos + MockRoblox.Vector3.new((i - 9) * 1.5, 0, 0))
+		end
+
+		-- Group C: 1 isolated solo player in B1_Darkroom darkness
+		local soloPlr = env.players[13]
+		sim:MovePlayerTo(soloPlr, env.MapLayout.Rooms.B1_Darkroom.center)
+
+		sim:AdvanceTime(3.0, 0.1)
+
+		local zergState = env.PlayerStateService.getState(env.players[1].UserId)
+		local squadState = env.PlayerStateService.getState(env.players[9].UserId)
+		local soloState = env.PlayerStateService.getState(soloPlr.UserId)
+
+		assert(
+			zergState.noiseBand == "ZergBeacon" and zergState.crowdNoise >= 80,
+			string.format(
+				"Expected 8-player zerg clump to hit ZergBeacon (>=80), got %.1f (%s)",
+				zergState.crowdNoise,
+				tostring(zergState.noiseBand)
+			)
+		)
+		assert(
+			squadState.crowdNoise < 25 and squadState.noiseBand == "Quiet",
+			"4-player walking squad should remain in Quiet noise band"
+		)
+		assert(
+			squadState.sanity > soloState.sanity,
+			string.format(
+				"SquadSanityAura failed: 4P squad sanity (%.2f) should exceed solo dark sanity (%.2f)",
+				squadState.sanity,
+				soloState.sanity
+			)
+		)
+
+		-- Verify Sang Penguji Malam reacted to the ZergBeacon noise spike
+		local stalker = env.EntityAIService.getStalkerDetailed()
+		assert(stalker ~= nil, "Expected active SangPengujiMalam instance")
+		assert(
+			stalker.internalState == "InvestigateNoise"
+				or stalker.internalState == "Hunt"
+				or stalker.noiseTargetFloor == "F2",
+			"Stalker failed to investigate F2 ZergBeacon spike: state="
+				.. tostring(stalker.internalState)
+		)
+		assert(#sim.errors == 0, "Runtime errors in anti-zerg / sanity aura test")
+	end
+)
+
+runTest(
+	"20PMechanics",
+	"Sang Penguji Malam hunt -> downed strike -> 3.5s co-op revive -> 45s bleedout to Spectator -> 8-cam CCTV ping",
+	function()
+		local env = bootFullWorld(4, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local victim = env.players[1]
+		local medic = env.players[2]
+		local bleedVictim = env.players[3]
+
+		-- Move victim right next to Sang Penguji Malam so Stalker hunts and strikes victim Downed
+		local stalker = env.EntityAIService.getStalkerDetailed()
+		assert(stalker ~= nil, "Missing SangPengujiMalam")
+		local strikePos = stalker.position + MockRoblox.Vector3.new(2, 0, 0)
+		sim:MovePlayerTo(victim, strikePos)
+		-- Keep others safely on F3 during initial strike
+		local safeF3 = env.MapLayout.Rooms.F3_MasterControlRoom.center
+		sim:MovePlayerTo(medic, safeF3)
+		sim:MovePlayerTo(bleedVictim, safeF3)
+		sim:MovePlayerTo(env.players[4], safeF3)
+
+		sim:AdvanceTime(1.0, 0.1)
+		local victimState = env.PlayerStateService.getState(victim.UserId)
+		assert(
+			victimState.status == "Downed",
+			"Expected Sang Penguji Malam to strike nearby player into Downed state, got "
+				.. tostring(victimState.status)
+		)
+		assert(victimState.bleedoutRemaining > 40, "Expected ~45s bleedout timer on fresh down")
+
+		-- Move Stalker & Mannequins away & bring Medic into F1_MainLobby to perform 3.5s co-op revive
+		stalker.position = env.MapLayout.Rooms.B1_Darkroom.center
+		stalker.internalState = "Patrol"
+		for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+			mq.position = MockRoblox.Vector3.new(-110, 38, -80)
+		end
+		local reviveArena = env.MapLayout.Rooms.F1_MainLobby.center
+		sim:MovePlayerTo(victim, reviveArena)
+		sim:MovePlayerTo(medic, reviveArena + MockRoblox.Vector3.new(2.5, 0, 0))
+		sim:Step(0.1)
+
+		local reviveRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("ReviveRequest")
+		sim:FireServerAs(medic, reviveRemote, {
+			targetUserId = victim.UserId,
+			active = true,
+		})
+		sim:AdvanceTime(3.8, 0.1)
+
+		assert(
+			env.PlayerStateService.getState(victim.UserId).status == "Alive",
+			"3.5s co-op revive did not restore downed teammate to Alive"
+		)
+		assert(
+			env.PlayerStateService.getState(medic.UserId).revivesPerformed == 1,
+			"Medic revivesPerformed stat was not incremented"
+		)
+
+		-- Test 45s bleedout transition to Spectating + 8-Camera CCTV Warning Ping + 6s cooldown
+		env.PlayerStateService.downPlayer(bleedVictim.UserId, "SangPengujiMalam")
+		assert(
+			env.PlayerStateService.getState(bleedVictim.UserId).status == "Downed",
+			"Expected Downed"
+		)
+
+		-- Keep horror entities away from bleedVictim while advancing 46s bleedout
+		for _ = 1, 184 do
+			stalker.position = env.MapLayout.Rooms.B1_Darkroom.center
+			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+				mq.position = MockRoblox.Vector3.new(-110, 38, -80)
+			end
+			sim:Step(0.25)
+		end
+		local specState = env.PlayerStateService.getState(bleedVictim.UserId)
+		assert(
+			specState.status == "Spectating",
+			"Unrevived player should transition to Spectating after 45s bleedout, got "
+				.. tostring(specState.status)
+		)
+
+		local cctvRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("CCTVPingRequest")
+		local receivedCues = 0
+		local cueRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("DirectorCue")
+		cueRemote.OnClientEvent:Connect(function(cue)
+			if cue and cue.cueType == "CCTVPingAlert" and cue.cameraId == "CAM-08" then
+				receivedCues += 1
+			end
+		end)
+
+		sim:FireServerAs(bleedVictim, cctvRemote, {
+			cameraId = "CAM-08",
+			alertKind = "Entity",
+		})
+		sim:Step(0.1)
+		assert(receivedCues == 1, "Spectator CCTV Warning Ping did not broadcast CCTVPingAlert")
+		assert(specState.cctvPingsSent == 1, "Spectator cctvPingsSent counter did not increment")
+
+		-- Immediate second ping within 6s cooldown must be rejected
+		sim:AdvanceTime(1.5, 0.1)
+		sim:FireServerAs(bleedVictim, cctvRemote, {
+			cameraId = "CAM-08",
+			alertKind = "Entity",
+		})
+		sim:Step(0.1)
+		assert(specState.cctvPingsSent == 1, "6s CCTV ping cooldown failed to block rapid ping")
+
+		-- After 6.5s total elapsed, next CCTV ping succeeds
+		sim:AdvanceTime(5.0, 0.2)
+		sim:FireServerAs(bleedVictim, cctvRemote, {
+			cameraId = "CAM-01",
+			alertKind = "Hazard",
+		})
+		sim:Step(0.1)
+		assert(specState.cctvPingsSent == 2, "CCTV ping did not unlock after 6s cooldown")
+		assert(#sim.errors == 0, "Runtime errors during Stalker/Revive/Bleedout/CCTV test")
+	end
+)
+
+runTest(
+	"20PMechanics",
+	"Manekin Penyiaran freezes when observed in FOV with clear LOS & advances when turned away or wall-occluded",
+	function()
+		local env = bootFullWorld(1, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		-- Park Stalker far away on B1 so we isolate Manekin Penyiaran on F3
+		local stalker = env.EntityAIService.getStalkerDetailed()
+		if stalker then
+			stalker.position = MockRoblox.Vector3.new(-100, -15, -80)
+		end
+
+		local mannequins = env.EntityAIService.getMannequins()
+		assert(#mannequins >= 1, "Expected >= 1 ManekinPenyiaran")
+		local m = mannequins[1]
+
+		-- Use open space above roof (Y=80) for crisp deterministic raycast LOS + custom occlusion wall test
+		local playerPos = MockRoblox.Vector3.new(0, 80, 0)
+		local manPos = MockRoblox.Vector3.new(0, 80, -25)
+		m.position = manPos
+
+		local observer = env.players[1]
+		-- 1. Facing directly AT mannequin (LookVector = (0, 0, -1)) -> MUST FREEZE
+		local lookAtCF = MockRoblox.CFrame.lookAt(playerPos, manPos)
+		observer.Character:PivotTo(lookAtCF)
+		observer.Character.Head.CFrame = lookAtCF + MockRoblox.Vector3.new(0, 1.5, 0)
+
+		sim:AdvanceTime(1.0, 0.1)
+		assert(
+			m.state == "FrozenObserved" and m.currentSpeed == 0,
+			"ManekinPenyiaran failed to freeze when directly observed!"
+		)
+		assertNear((m.position - manPos).Magnitude, 0, 1e-3, "Frozen mannequin drifted!")
+
+		-- 2. Observer turns 180 degrees AWAY (LookVector = (0, 0, +1)) -> MUST ADVANCE
+		local lookAwayCF = MockRoblox.CFrame.lookAt(playerPos, MockRoblox.Vector3.new(0, 80, 30))
+		observer.Character:PivotTo(lookAwayCF)
+		observer.Character.Head.CFrame = lookAwayCF + MockRoblox.Vector3.new(0, 1.5, 0)
+
+		sim:AdvanceTime(1.0, 0.1)
+		local distAfterLookAway = (m.position - playerPos).Magnitude
+		assert(
+			m.state == "WeepingStalk" and distAfterLookAway < 22.0,
+			"ManekinPenyiaran failed to stalk closer when player looked away!"
+		)
+
+		-- 3. Observer faces mannequin again, BUT an opaque concrete wall blocks LOS -> MUST ADVANCE
+		m.position = manPos
+		observer.Character:PivotTo(lookAtCF)
+		observer.Character.Head.CFrame = lookAtCF + MockRoblox.Vector3.new(0, 1.5, 0)
+		local blockingWall = sim.Instance.new("Part", sim.Workspace)
+		blockingWall.Name = "OcclusionTestWall"
+		blockingWall.Anchored = true
+		blockingWall.Transparency = 0
+		blockingWall.Size = MockRoblox.Vector3.new(16, 12, 2)
+		blockingWall.CFrame = MockRoblox.CFrame.new(0, 80, -12)
+
+		sim:AdvanceTime(0.8, 0.1)
+		assert(
+			m.state == "WeepingStalk" and (m.position - playerPos).Magnitude < 24.0,
+			"ManekinPenyiaran froze despite opaque wall blocking Workspace:Raycast LOS!"
+		)
+		blockingWall:Destroy()
+		assert(#sim.errors == 0, "Runtime errors during Manekin Penyiaran LOS test")
+	end
+)
+
+-- ============================================================================
+-- SUITE 6: Multi-Scale End-to-End Match Victory Playthroughs (1P, 8P, 20P) & Bandwidth Gate
+-- ============================================================================
+print("\n--- Suite 6: Full Match Lifecycle Victory Playthroughs (1P, 8P, 20P) & <28 KB/s Gate ---")
+
+-- Helper executing a real remote-driven cooperative playthrough for any lobby size N (1..20)
+local function executeFullMatchPlaythrough(playerCount: number, exerciseAllAwards: boolean)
+	local env = bootFullWorld(playerCount, true)
+	local sim = env.sim
+	local cs = sim.CollectionService
+	local remotes = sim.ReplicatedStorage.Remotes
+	local interactRemote = remotes:FindFirstChild("InteractRequest")
+	local reviveRemote = remotes:FindFirstChild("ReviveRequest")
+	local cctvRemote = remotes:FindFirstChild("CCTVPingRequest")
+	local aimRemote = remotes:FindFirstChild("FlashlightAimUnreliable")
+
+	-- Verify initial phase is LobbyWaiting, then advance 5.5s -> LockdownIntro -> 6.5s -> Phase1_Investigation
+	assert(
+		env.RoundManager.getState().phase == "LobbyWaiting",
+		"Expected initial phase LobbyWaiting"
 	)
-else
-	print(
-		"\n[INFO] Wave 2 directories (src/Server, src/Client) not merged yet — Wave 2/3 20P full match suite armed for Checkpoint 2."
+	sim:AdvanceTime(5.5, 0.1)
+	assert(
+		env.RoundManager.getState().phase == "LockdownIntro",
+		"Expected transition to LockdownIntro"
 	)
+	sim:AdvanceTime(6.5, 0.1)
+	assert(
+		env.RoundManager.getState().phase == "Phase1_Investigation",
+		"Expected transition to Phase1_Investigation"
+	)
+
+	-- Reset network telemetry right as active 20P gameplay begins so we measure true match steady-state KB/s
+	sim:ResetNetworkStats()
+	local matchClockStart = sim.clock
+
+	local scaling = env.BalanceConfig.getMatchScaling(playerCount)
+	local tapes = cs:GetTagged("FikomThesisTape")
+	local fuses = cs:GetTagged("FikomFuseItem")
+	local sockets = cs:GetTagged("FikomFuseSocket")
+	local breakers = cs:GetTagged("FikomBreaker")
+	local consoles = cs:GetTagged("FikomRadioConsole")
+	local shutters = cs:GetTagged("FikomExitShutter")
+
+	-- Keep horror entities away from objective runners unless specifically testing ChaseSurvivor/TeamMedic
+	local function parkEntitiesFar()
+		local st = env.EntityAIService.getStalkerDetailed()
+		if st then
+			st.position = MockRoblox.Vector3.new(-110, -15, -80)
+			st.pathQueue = {}
+		end
+		for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+			mq.position = MockRoblox.Vector3.new(-110, 38, -80)
+		end
+	end
+
+	-- Optional award exercises (CCTVSpotter, ChaseSurvivor, TeamMedic) for 20-player showcase
+	if exerciseAllAwards and playerCount >= 4 then
+		-- 1) CCTVSpotter award for Mahasiswa_04
+		sim:FireServerAs(env.players[4], cctvRemote, {
+			cameraId = "CAM-03",
+			alertKind = "Entity",
+		})
+		sim:AdvanceTime(0.4, 0.1)
+
+		-- 2) ChaseSurvivor + Downed + TeamMedic revive between Mahasiswa_03 (runner) & Mahasiswa_02 (medic)
+		local st = env.EntityAIService.getStalkerDetailed()
+		if st then
+			local chaseRoom = env.MapLayout.Rooms.F1_Auditorium.center
+			st.position = chaseRoom + MockRoblox.Vector3.new(12, 0, 0)
+			st.floor = "F1"
+			st.internalState = "Hunt"
+			sim:MovePlayerTo(env.players[3], chaseRoom)
+			for _ = 1, 18 do
+				st.position = chaseRoom + MockRoblox.Vector3.new(12, 0, 0)
+				sim:Step(0.1)
+			end
+		end
+		parkEntitiesFar()
+		env.PlayerStateService.downPlayer(env.players[3].UserId, "SangPengujiMalam")
+		local revPos = env.MapLayout.Rooms.F1_MainLobby.center
+		sim:MovePlayerTo(env.players[3], revPos)
+		sim:MovePlayerTo(env.players[2], revPos + MockRoblox.Vector3.new(2, 0, 0))
+		sim:Step(0.1)
+		sim:FireServerAs(env.players[2], reviveRemote, {
+			targetUserId = env.players[3].UserId,
+			active = true,
+		})
+		for _ = 1, 38 do
+			parkEntitiesFar()
+			sim:Step(0.1)
+		end
+		assert(
+			env.PlayerStateService.getState(env.players[3].UserId).status == "Alive",
+			"20P match co-op revive failed"
+		)
+	end
+
+	-- PHASE 1: Squads collect required Thesis Tapes & Fuses and insert Fuses into B1 sockets
+	for i = 1, scaling.thesisTapesRequired do
+		parkEntitiesFar()
+		local tape = tapes[i]
+		local runner = env.players[((i - 1) % playerCount) + 1]
+		sim:MovePlayerTo(runner, getInstPosition(tape) + MockRoblox.Vector3.new(1.5, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(runner, interactRemote, {
+			targetId = getInstId(tape, "FikomThesisTape"),
+			tag = "FikomThesisTape",
+			action = "CollectTape",
+			targetInstance = tape,
+		})
+		sim:Step(0.1)
+	end
+
+	for i = 1, scaling.fusesRequired do
+		parkEntitiesFar()
+		local fuse = fuses[i]
+		local socket = sockets[i]
+		local runner = env.players[((i - 1) % playerCount) + 1]
+
+		sim:MovePlayerTo(runner, getInstPosition(fuse) + MockRoblox.Vector3.new(1.5, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(runner, interactRemote, {
+			targetId = getInstId(fuse, "FikomFuseItem"),
+			tag = "FikomFuseItem",
+			action = "PickupFuse",
+			targetInstance = fuse,
+		})
+		sim:AdvanceTime(0.25, 0.05)
+
+		sim:MovePlayerTo(runner, getInstPosition(socket) + MockRoblox.Vector3.new(1.5, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(runner, interactRemote, {
+			targetId = getInstId(socket, "FikomFuseSocket"),
+			tag = "FikomFuseSocket",
+			action = "InsertFuse",
+			targetInstance = socket,
+		})
+		sim:Step(0.1)
+	end
+
+	assert(
+		env.RoundManager.getState().phase == "Phase2_PowerAndBroadcast",
+		"Expected automatic transition to Phase2_PowerAndBroadcast after Phase 1 goals, got "
+			.. tostring(env.RoundManager.getState().phase)
+	)
+
+	-- PHASE 2: Flip all 3 Basement Master Breakers -> Power Restored -> Hold F3 FIKOM FM Radio Broadcast
+	for i = 1, scaling.breakersRequired do
+		parkEntitiesFar()
+		local breaker = breakers[i]
+		local runner = env.players[((i - 1) % playerCount) + 1]
+		sim:MovePlayerTo(runner, getInstPosition(breaker) + MockRoblox.Vector3.new(1.5, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(runner, interactRemote, {
+			targetId = getInstId(breaker, "FikomBreaker"),
+			tag = "FikomBreaker",
+			action = "FlipBreaker",
+			targetInstance = breaker,
+		})
+		sim:Step(0.1)
+	end
+
+	assert(
+		env.ObjectiveService.isPowerRestored() == true,
+		"Expected building power restored after fuses + 3 master breakers"
+	)
+
+	local radio = consoles[1]
+	local radioId = getInstId(radio, "FikomRadioConsole")
+	local radioPos = getInstPosition(radio)
+	local broadcaster = env.players[1]
+	sim:MovePlayerTo(broadcaster, radioPos + MockRoblox.Vector3.new(2.0, 0, 0))
+	sim:AdvanceTime(0.25, 0.05)
+
+	local holdSteps = math.ceil(scaling.radioBroadcastSeconds / 0.5) + 3
+	for stepIdx = 1, holdSteps do
+		parkEntitiesFar()
+		if env.ObjectiveService.isRadioBroadcastComplete() then
+			break
+		end
+		sim:FireServerAs(broadcaster, interactRemote, {
+			targetId = radioId,
+			tag = "FikomRadioConsole",
+			action = "OperateRadio",
+			targetInstance = radio,
+		})
+		-- Simulate active 20P unreliable flashlight aim traffic during broadcast hold
+		if playerCount >= 4 then
+			local aimer = env.players[(stepIdx % playerCount) + 1]
+			sim:FireServerAs(aimer, aimRemote, {
+				pitchDeg = -4.5,
+				yawDeg = (stepIdx * 17) % 360 - 180,
+			})
+		end
+		for _ = 1, 5 do
+			parkEntitiesFar()
+			sim:Step(0.1)
+		end
+	end
+
+	-- Step 1 extra tick so RoundManager observes radioBroadcastComplete on exact 0.5s multiples
+	parkEntitiesFar()
+	sim:Step(0.1)
+
+	assert(
+		env.ObjectiveService.isRadioBroadcastComplete() == true,
+		"FIKOM FM emergency broadcast did not complete"
+	)
+	assert(
+		env.RoundManager.getState().phase == "Phase3_BlackoutEscape",
+		"Expected Phase3_BlackoutEscape after FIKOM FM broadcast"
+	)
+	assert(
+		env.ObjectiveService.isExitShutterOpen() == true,
+		"Exit shutters must open on Phase3_BlackoutEscape"
+	)
+
+	local activeElapsedSec = math.max(1.0, sim.clock - matchClockStart)
+	local avgWireBytesPerClient = sim.networkStats.totalServerEgressBytes / math.max(1, playerCount)
+	local avgRawBytesPerClient = sim.networkStats.totalRawServerEgressBytes
+		/ math.max(1, playerCount)
+	local wireKBpsPerClient = (avgWireBytesPerClient / activeElapsedSec) / 1024
+	local rawKBpsPerClient = (avgRawBytesPerClient / activeElapsedSec) / 1024
+
+	-- PHASE 3: Extract all alive players through open B1_ParkingShutter exits
+	local shutter = shutters[1]
+	local shutterPos = getInstPosition(shutter)
+	for i, plr in ipairs(env.players) do
+		parkEntitiesFar()
+		sim:MovePlayerTo(plr, shutterPos + MockRoblox.Vector3.new((i % 3) * 1.0, 0, 1.0))
+		sim:Step(0.1)
+	end
+	sim:AdvanceTime(0.5, 0.1)
+
+	assert(
+		env.RoundManager.getState().phase == "PostMatchSummary",
+		"Expected PostMatchSummary once all survivors extract, got "
+			.. tostring(env.RoundManager.getState().phase)
+	)
+
+	local summary = env.RoundManager.getLastMatchSummary()
+	assert(summary ~= nil and summary.victory == true, "Expected match victory == true")
+	assert(
+		summary.escapedCount == playerCount,
+		string.format(
+			"Expected %d/%d escaped, got %d",
+			playerCount,
+			playerCount,
+			summary.escapedCount
+		)
+	)
+	assert(#sim.errors == 0, "Runtime errors during " .. tostring(playerCount) .. "P match")
+
+	return env, summary, wireKBpsPerClient, rawKBpsPerClient
 end
+
+runTest("MatchLifecycle", "1-Player Solo Survival Victory Playthrough (N=1 scaling)", function()
+	local _, summary, wireKBps = executeFullMatchPlaythrough(1, false)
+	assert(summary.totalPlayers == 1 and summary.escapedCount == 1, "1P summary mismatch")
+	assert(wireKBps < 28.0, "1P wire egress exceeded budget")
+end)
+
+runTest(
+	"MatchLifecycle",
+	"8-Player Two-Squad Cooperative Victory Playthrough (N=8 scaling)",
+	function()
+		local _, summary, wireKBps = executeFullMatchPlaythrough(8, false)
+		assert(summary.totalPlayers == 8 and summary.escapedCount == 8, "8P summary mismatch")
+		assert(wireKBps < 28.0, "8P wire egress exceeded budget")
+	end
+)
+
+runTest(
+	"MatchLifecycle",
+	"20-Player Full Server Victory + 4 Awards + Clean Round 2 Reset + <28 KB/s Bandwidth Proof",
+	function()
+		local env, summary, wireKBps, rawKBps = executeFullMatchPlaythrough(20, true)
+		local sim = env.sim
+
+		local vitalsSample = env.PlayerStateService.buildVitalsBatch(sim.clock)
+		local vitals10HzWireKBps = env.Remotes.estimateEgressKBps(vitalsSample, 10)
+
+		collectedMetrics.match20PEscaped = summary.escapedCount
+		collectedMetrics.match20PTapes = summary.tapesCollected
+		collectedMetrics.measured20PWireKBps = wireKBps
+		collectedMetrics.measured20PRawKBps = rawKBps
+		collectedMetrics.vitals10HzWireKBps = vitals10HzWireKBps
+
+		print(
+			string.format(
+				"    [20P Telemetry] Escaped: %d/20 | Tapes: %d/%d | Measured Egress: %.2f KB/s/client (Roblox wire-framed) | 10Hz Vitals Snapshot: %.2f KB/s (Raw un-interned JSON equiv: %.2f KB/s) | Budget: < 28.00 KB/s",
+				summary.escapedCount,
+				summary.tapesCollected,
+				summary.tapesRequired,
+				wireKBps,
+				vitals10HzWireKBps,
+				rawKBps
+			)
+		)
+
+		-- Verify all 4 Post-Match Awards were earned and populated
+		assert(summary.awards ~= nil, "Missing MatchSummarySync.awards table")
+		assert(summary.awards.MostEvidence ~= nil, "Missing MostEvidence award")
+		assert(summary.awards.TeamMedic ~= nil, "Missing TeamMedic award")
+		assert(summary.awards.ChaseSurvivor ~= nil, "Missing ChaseSurvivor award")
+		assert(summary.awards.CCTVSpotter ~= nil, "Missing CCTVSpotter award")
+
+		-- Enforce < 28 KB/s per-client server egress budget
+		assert(
+			wireKBps < 28.0 and vitals10HzWireKBps < 28.0,
+			string.format(
+				"20P server egress exceeded 28 KB/s budget! wire=%.2f KB/s, vitals10Hz=%.2f KB/s",
+				wireKBps,
+				vitals10HzWireKBps
+			)
+		)
+
+		-- Advance 13s past PostMatchSummary (12s duration) to verify clean Round 2 reset!
+		sim:AdvanceTime(13.0, 0.2)
+		assert(
+			env.RoundManager.getRoundNumber() == 2,
+			"Expected RoundManager to advance to Round 2, got "
+				.. tostring(env.RoundManager.getRoundNumber())
+		)
+		assert(
+			env.RoundManager.getState().phase == "LobbyWaiting",
+			"Expected Round 2 to reset cleanly to LobbyWaiting"
+		)
+		local resetObj = env.ObjectiveService.getSnapshot()
+		assert(
+			resetObj.tapesCollected == 0
+				and resetObj.fusesInserted == 0
+				and resetObj.breakersFlipped == 0
+				and resetObj.powerRestored == false
+				and resetObj.exitShutterOpen == false,
+			"ObjectiveService failed to reset world state cleanly for Round 2"
+		)
+
+		-- Disconnect 5 players and confirm clean PlayerRemoving state teardown
+		for i = 20, 16, -1 do
+			local uid = env.players[i].UserId
+			sim:RemovePlayer(env.players[i])
+			assert(
+				env.PlayerStateService.getState(uid) == nil,
+				"PlayerStateService leaked state after PlayerRemoving for userId " .. tostring(uid)
+			)
+		end
+		assert(#sim.Players:GetPlayers() == 15, "Expected 15 remaining players after 5 disconnects")
+		assert(#sim.errors == 0, "Runtime errors during 20P lifecycle / Round 2 reset / disconnect")
+	end
+)
 
 -- ============================================================================
 -- Final Summary

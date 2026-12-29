@@ -201,9 +201,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
     notes.append(f"XML .rbxlx parsed cleanly: {rbxlx_path} ({xml_size:,} bytes)")
 
     # 3. Verify ReplicatedStorage.Shared scripts
-    rep_storage = find_child_item(root, class_name="ReplicatedStorage") or find_child_item(
-        root, name="ReplicatedStorage"
-    )
+    rep_storage = find_child_item(root, class_name="ReplicatedStorage")
+    if rep_storage is None:
+        rep_storage = find_child_item(root, name="ReplicatedStorage")
     if rep_storage is None:
         errors.append("Missing ReplicatedStorage service in DataModel")
     else:
@@ -227,7 +227,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
             notes.append(f"ReplicatedStorage.Shared scripts found: {len(shared_scripts)}")
 
     # 4. Verify Lighting horror settings
-    lighting = find_child_item(root, class_name="Lighting") or find_child_item(root, name="Lighting")
+    lighting = find_child_item(root, class_name="Lighting")
+    if lighting is None:
+        lighting = find_child_item(root, name="Lighting")
     if lighting is None:
         errors.append("Missing Lighting service in DataModel")
     else:
@@ -270,9 +272,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
         return 0
 
     # 5. Wave 2+ Full Game Verification: Server & Client Scripts
-    sss = find_child_item(root, class_name="ServerScriptService") or find_child_item(
-        root, name="ServerScriptService"
-    )
+    sss = find_child_item(root, class_name="ServerScriptService")
+    if sss is None:
+        sss = find_child_item(root, name="ServerScriptService")
     if sss is None:
         errors.append("Missing ServerScriptService in DataModel")
     else:
@@ -290,9 +292,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
         else:
             notes.append(f"ServerScriptService scripts verified: {len(server_scripts)}")
 
-    starter_player = find_child_item(root, class_name="StarterPlayer") or find_child_item(
-        root, name="StarterPlayer"
-    )
+    starter_player = find_child_item(root, class_name="StarterPlayer")
+    if starter_player is None:
+        starter_player = find_child_item(root, name="StarterPlayer")
     if starter_player is None:
         errors.append("Missing StarterPlayer in DataModel")
     else:
@@ -311,9 +313,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
             notes.append(f"StarterPlayer client scripts verified: {len(client_scripts)}")
 
     # 6. Wave 2+ Full 3D Gedung FIKOM Map Verification
-    workspace = find_child_item(root, class_name="Workspace") or find_child_item(
-        root, name="Workspace"
-    )
+    workspace = find_child_item(root, class_name="Workspace")
+    if workspace is None:
+        workspace = find_child_item(root, name="Workspace")
     if workspace is None:
         errors.append("Missing Workspace in DataModel")
     else:
@@ -324,9 +326,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
             total_parts = 0
             floor_part_counts: dict[str, int] = {}
             for floor_folder_name in EXPECTED_FLOOR_FOLDERS:
-                floor_node = find_child_item(fikom_map, name=floor_folder_name) or find_descendant_item(
-                    fikom_map, name=floor_folder_name
-                )
+                floor_node = find_child_item(fikom_map, name=floor_folder_name)
+                if floor_node is None:
+                    floor_node = find_descendant_item(fikom_map, name=floor_folder_name)
                 if floor_node is None:
                     errors.append(f"Missing floor folder Workspace.FikomMap.{floor_folder_name}")
                     floor_part_counts[floor_folder_name] = 0

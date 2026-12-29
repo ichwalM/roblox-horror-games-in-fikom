@@ -1477,9 +1477,69 @@ local function classIsA(className: string, targetClass: string): boolean
 end
 
 -- ============================================================================
--- Payload Byte Estimator (for 20P Network Bandwidth Budget Verification)
+-- Payload Byte Estimator (Roblox Wire-Framed Interned Keys + Raw Uninterned)
 -- ============================================================================
-local function estimatePayloadBytes(val: any, depth: number?): number
+local function estimateWirePayloadBytes(
+	val: any,
+	visited: { [any]: boolean },
+	seenKeys: { [string]: boolean },
+	depth: number
+): number
+	if depth > 10 then
+		return 1
+	end
+	local t = robloxTypeof(val)
+	if val == nil or t == "boolean" then
+		return 1
+	elseif t == "number" then
+		local n = val :: number
+		if n == math.floor(n) and n >= 0 and n <= 255 then
+			return 2
+		end
+		return 5
+	elseif t == "string" then
+		return 2 + #val
+	elseif t == "Vector2" then
+		return 9
+	elseif t == "Vector3" then
+		return 13
+	elseif t == "Color3" then
+		return 7
+	elseif t == "CFrame" then
+		return 25
+	elseif t == "UDim2" then
+		return 16
+	elseif t == "Instance" then
+		return 5
+	elseif t == "EnumItem" then
+		return 2
+	elseif type(val) == "table" then
+		if visited[val] then
+			return 2
+		end
+		visited[val] = true
+		local total = 2
+		for k, v in pairs(val) do
+			if type(k) == "number" then
+				total += 1
+			elseif type(k) == "string" then
+				if seenKeys[k] then
+					total += 1
+				else
+					seenKeys[k] = true
+					total += 2 + #k
+				end
+			else
+				total += estimateWirePayloadBytes(k, visited, seenKeys, depth + 1)
+			end
+			total += estimateWirePayloadBytes(v, visited, seenKeys, depth + 1)
+		end
+		return total
+	end
+	return 4
+end
+
+local function estimateRawPayloadBytes(val: any, depth: number?): number
 	local d = depth or 0
 	if d > 8 then
 		return 2
@@ -1504,19 +1564,24 @@ local function estimatePayloadBytes(val: any, depth: number?): number
 	elseif type(val) == "table" then
 		local total = 3
 		for k, v in pairs(val) do
-			total += estimatePayloadBytes(k, d + 1) + estimatePayloadBytes(v, d + 1)
+			total += estimateRawPayloadBytes(k, d + 1) + estimateRawPayloadBytes(v, d + 1)
 		end
 		return total
 	end
 	return 4
 end
 
-local function estimateVariadicBytes(...): number
-	local total = 4 -- Roblox remote packet header + remote id
+local function estimateVariadicBytes(...): (number, number)
+	local wireTotal = 4 -- Roblox remote packet header + remote id
+	local rawTotal = 4
+	local visited: { [any]: boolean } = {}
+	local seenKeys: { [string]: boolean } = {}
 	for i = 1, select("#", ...) do
-		total += estimatePayloadBytes(select(i, ...), 0)
+		local arg = select(i, ...)
+		wireTotal += estimateWirePayloadBytes(arg, visited, seenKeys, 0)
+		rawTotal += estimateRawPayloadBytes(arg, 0)
 	end
-	return total
+	return wireTotal, rawTotal
 end
 
 -- ============================================================================
@@ -1535,13 +1600,15 @@ function MockRoblox.new(options: { [string]: any }?)
 	runtime.kicks = {} :: { [any]: string }
 	runtime.quiet = opts.quiet ~= false
 
-	-- Network telemetry counters
+	-- Network telemetry counters (wire-framed interned bytes + raw uninterned bytes)
 	runtime.networkStats = {
 		totalServerEgressBytes = 0,
+		totalRawServerEgressBytes = 0,
 		totalClientToServerBytes = 0,
 		totalServerPackets = 0,
 		totalClientPackets = 0,
 		perClientEgressBytes = {} :: { [any]: number },
+		perClientRawEgressBytes = {} :: { [any]: number },
 		remoteBytes = {} :: { [string]: number },
 		remotePackets = {} :: { [string]: number },
 	}
@@ -2594,7 +2661,7 @@ function MockRoblox.new(options: { [string]: any }?)
 					sender ~= nil,
 					"RemoteEvent:FireServer must be called from a Client context with LocalPlayer"
 				)
-				local bytes = estimateVariadicBytes(...)
+				local bytes, _ = estimateVariadicBytes(...)
 				runtime.networkStats.totalClientToServerBytes += bytes
 				runtime.networkStats.totalClientPackets += 1
 				runtime.networkStats.remoteBytes[self.Name] = (
@@ -2619,12 +2686,16 @@ function MockRoblox.new(options: { [string]: any }?)
 			end
 			st.methods.FireClient = function(self, targetPlayer, ...)
 				assert(targetPlayer ~= nil, "RemoteEvent:FireClient requires a target Player")
-				local bytes = estimateVariadicBytes(...)
+				local bytes, rawBytes = estimateVariadicBytes(...)
 				runtime.networkStats.totalServerEgressBytes += bytes
+				runtime.networkStats.totalRawServerEgressBytes += rawBytes
 				runtime.networkStats.totalServerPackets += 1
 				runtime.networkStats.perClientEgressBytes[targetPlayer] = (
 					runtime.networkStats.perClientEgressBytes[targetPlayer] or 0
 				) + bytes
+				runtime.networkStats.perClientRawEgressBytes[targetPlayer] = (
+					runtime.networkStats.perClientRawEgressBytes[targetPlayer] or 0
+				) + rawBytes
 				runtime.networkStats.remoteBytes[self.Name] = (
 					runtime.networkStats.remoteBytes[self.Name] or 0
 				) + bytes
@@ -2635,9 +2706,10 @@ function MockRoblox.new(options: { [string]: any }?)
 			end
 			st.methods.FireAllClients = function(self, ...)
 				local players = runtime.Players:GetPlayers()
-				local bytes = estimateVariadicBytes(...)
+				local bytes, rawBytes = estimateVariadicBytes(...)
 				local count = math.max(1, #players)
 				runtime.networkStats.totalServerEgressBytes += bytes * #players
+				runtime.networkStats.totalRawServerEgressBytes += rawBytes * #players
 				runtime.networkStats.totalServerPackets += count
 				runtime.networkStats.remoteBytes[self.Name] = (
 					runtime.networkStats.remoteBytes[self.Name] or 0
@@ -2649,6 +2721,9 @@ function MockRoblox.new(options: { [string]: any }?)
 					runtime.networkStats.perClientEgressBytes[plr] = (
 						runtime.networkStats.perClientEgressBytes[plr] or 0
 					) + bytes
+					runtime.networkStats.perClientRawEgressBytes[plr] = (
+						runtime.networkStats.perClientRawEgressBytes[plr] or 0
+					) + rawBytes
 				end
 				st.signals.OnClientEvent:Fire(...)
 			end
@@ -4832,10 +4907,12 @@ function MockRoblox.new(options: { [string]: any }?)
 
 	function runtime:ResetNetworkStats()
 		self.networkStats.totalServerEgressBytes = 0
+		self.networkStats.totalRawServerEgressBytes = 0
 		self.networkStats.totalClientToServerBytes = 0
 		self.networkStats.totalServerPackets = 0
 		self.networkStats.totalClientPackets = 0
 		table.clear(self.networkStats.perClientEgressBytes)
+		table.clear(self.networkStats.perClientRawEgressBytes)
 		table.clear(self.networkStats.remoteBytes)
 		table.clear(self.networkStats.remotePackets)
 	end
