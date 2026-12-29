@@ -261,7 +261,7 @@ function PlayerStateService.registerPlayer(player: Player): PlayerRuntimeState
 	local root = getCharacterRoot(player)
 	local startPos = if root then root.Position else Vector3.new(0, 4, 0)
 	local startFloor: Types.FloorId = Constants.Floors.F1
-	local startRoom: Types.RoomId? = Constants.Rooms.F1_MainLobby
+	local startRoom: Types.RoomId? = Constants.Rooms.F1_WS_WorkingSpace
 	if DEPS.mapLayout and typeof(DEPS.mapLayout.getRoomAtPosition) == "function" then
 		local f, r = DEPS.mapLayout.getRoomAtPosition(startPos)
 		if f then
@@ -415,7 +415,7 @@ function PlayerStateService.resetAllForNewRound(spawnPositions: { Vector3 }?)
 			local spawnPos = spawnPositions[((index - 1) % #spawnPositions) + 1]
 			state.position = spawnPos
 			state.floor = Constants.Floors.F1
-			state.room = Constants.Rooms.F1_MainLobby
+			state.room = Constants.Rooms.F1_WS_WorkingSpace
 			local root = getCharacterRoot(state.player)
 			if root then
 				root.CFrame = CFrame.new(spawnPos)
@@ -1017,11 +1017,18 @@ function PlayerStateService.step(dt: number, ctx: StepContext?): NoiseHotspot?
 			end
 		end
 
-		-- Darkness determination (light recovers in lit lobby/powered areas or with flashlight)
-		local inSafeLitRoom = state.room == Constants.Rooms.F1_MainLobby and not blackoutActive
+		-- Darkness determination (light recovers in lit Working Space / powered areas or with flashlight)
+		local inSafeLitRoom = (
+			state.room == Constants.Rooms.F1_WS_WorkingSpace
+			or state.room == Constants.Rooms.F1_PR_Musholla
+		) and not blackoutActive
 		local hasEffectiveLight = state.flashlightOn or (powerRestored and not blackoutActive)
 		local inDarkness = blackoutActive or (not inSafeLitRoom and not hasEffectiveLight)
-		if state.room == Constants.Rooms.B1_Darkroom then
+		if
+			state.room == Constants.Rooms.F1_ER2_Archive
+			or state.room == Constants.Rooms.F1_AR_ArchiveEast
+			or state.room == Constants.Rooms.F1_AR_ArchiveMid
+		then
 			inDarkness = true
 		end
 
@@ -1256,10 +1263,10 @@ end
 
 function PlayerStateService.getFloorOccupancy(): { [Types.FloorId]: number }
 	local occ: { [Types.FloorId]: number } = {
-		B1 = 0,
 		F1 = 0,
 		F2 = 0,
 		F3 = 0,
+		F4 = 0,
 	}
 	for _, state in pairs(STATES) do
 		if
