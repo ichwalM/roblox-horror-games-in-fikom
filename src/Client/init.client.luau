@@ -27,6 +27,7 @@ local FlashlightController = require(Controllers:WaitForChild("FlashlightControl
 local HorrorAtmosphereController = require(Controllers:WaitForChild("HorrorAtmosphereController"))
 local CCTVAndSpectatorController = require(Controllers:WaitForChild("CCTVAndSpectatorController"))
 local HudBuilder = require(script:WaitForChild("UI"):WaitForChild("HudBuilder"))
+local CodingTerminalUI = require(script:WaitForChild("UI"):WaitForChild("CodingTerminalUI"))
 
 local localPlayer = Players.LocalPlayer
 local localUserId = if localPlayer then localPlayer.UserId else 0
@@ -54,6 +55,8 @@ local cctvPingEvent = Remotes.waitForRemote(Constants.Remotes.CCTVPingRequest) :
 local directorCueEvent = Remotes.waitForRemote(Constants.Remotes.DirectorCue) :: RemoteEvent
 local matchSummaryEvent = Remotes.waitForRemote(Constants.Remotes.MatchSummarySync) :: RemoteEvent
 local profileSyncEvent = Remotes.waitForRemote(Constants.Remotes.ProfileSync) :: RemoteEvent
+local codingSyncEvent = Remotes.waitForRemote(Constants.Remotes.CodingPuzzleSync) :: RemoteEvent
+local codingSubmitEvent = Remotes.waitForRemote(Constants.Remotes.CodingPuzzleSubmit) :: RemoteEvent
 local aimUnreliableEvent =
 	Remotes.waitForRemote(Constants.Remotes.FlashlightAimUnreliable) :: UnreliableRemoteEvent
 
@@ -107,6 +110,24 @@ local hud = HudBuilder.build({
 	end,
 })
 
+local codingUI = CodingTerminalUI.build(hud.screenGui, {
+	onSubmit = function(terminalId: string, answers: { string })
+		local payload: Types.CodingPuzzleSubmitPayload = {
+			action = "Submit",
+			terminalId = terminalId,
+			answers = answers,
+		}
+		codingSubmitEvent:FireServer(payload)
+	end,
+	onClose = function()
+		movement:setInputLocked(false)
+		codingSubmitEvent:FireServer({ action = "Close" })
+	end,
+	onClickSound = function()
+		atmosphere:playSoundKey("UIClick", 0.85)
+	end,
+})
+
 local INTERACT_ACTION_BY_TAG: { [Types.FikomTag]: Types.InteractAction } = {
 	FikomDoor = Constants.InteractActions.ToggleDoor,
 	FikomLocker = Constants.InteractActions.EnterHide,
@@ -118,6 +139,8 @@ local INTERACT_ACTION_BY_TAG: { [Types.FikomTag]: Types.InteractAction } = {
 	FikomRadioConsole = Constants.InteractActions.OperateRadio,
 	FikomCCTV = Constants.InteractActions.AccessCCTV,
 	FikomExitShutter = Constants.InteractActions.TriggerExit,
+	FikomCodeTerminal = Constants.InteractActions.OpenTerminal,
+	FikomClueBoard = Constants.InteractActions.ReadClueBoard,
 }
 
 local localStatus: Types.PlayerStatus = Constants.PlayerStatuses.Alive
@@ -364,6 +387,13 @@ atmosphere:setCallbacks({
 	onBlackoutChanged = function(active: boolean)
 		flashlight:setBlackoutActive(active)
 	end,
+	onJumpscare = function(message: string, durationSec: number)
+		hud:triggerJumpscare(message, durationSec)
+		localThreatIntensity = 1.0
+	end,
+	onExorcismPurge = function(message: string, durationSec: number)
+		hud:triggerExorcismPurge(message, durationSec)
+	end,
 })
 
 cctv:setCallbacks({
@@ -493,6 +523,26 @@ table.insert(
 
 table.insert(
 	connections,
+	codingSyncEvent.OnClientEvent:Connect(function(payload: Types.CodingPuzzleSyncPayload)
+		hud:updateCodingProgress(payload)
+		codingUI:updateState(payload)
+		if codingUI:isOpen() then
+			movement:setInputLocked(true)
+		end
+	end)
+)
+
+table.insert(
+	connections,
+	UserInputService.InputBegan:Connect(function(input: InputObject, _gameProcessed: boolean)
+		if input.KeyCode == Enum.KeyCode.Escape and codingUI:isOpen() then
+			codingUI:close()
+		end
+	end)
+)
+
+table.insert(
+	connections,
 	UserInputService.InputEnded:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.E and reviveStartedByKeyHold then
 			cancelActiveRevive(true)
@@ -584,6 +634,8 @@ table.insert(
 		end
 
 		hud:step(dt)
+		codingUI:setThreatIntensity(localThreatIntensity)
+		codingUI:step(dt)
 
 		-- Combine smooth head-bob + camera trauma shake on Humanoid.CameraOffset
 		if currentHumanoid and not cctv:isInCCTV() then
@@ -603,5 +655,6 @@ script.Destroying:Connect(function()
 	flashlight:destroy()
 	atmosphere:destroy()
 	cctv:destroy()
+	codingUI:destroy()
 	hud:destroy()
 end)

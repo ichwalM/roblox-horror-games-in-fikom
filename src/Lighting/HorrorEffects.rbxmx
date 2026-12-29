@@ -7,32 +7,32 @@
     <Item class="Atmosphere" referent="RBX000002">
       <Properties>
         <string name="Name">FikomAtmosphere</string>
-        <float name="Density">0.4200</float>
-        <float name="Offset">0.1500</float>
+        <float name="Density">0.6200</float>
+        <float name="Offset">0.0600</float>
         <Color3 name="Color">
-          <R>0.0941</R>
-          <G>0.1176</G>
-          <B>0.1490</B>
+          <R>0.0471</R>
+          <G>0.0627</G>
+          <B>0.0941</B>
         </Color3>
         <Color3 name="Decay">
-          <R>0.0392</R>
-          <G>0.0471</G>
-          <B>0.0706</B>
+          <R>0.0157</R>
+          <G>0.0196</G>
+          <B>0.0392</B>
         </Color3>
-        <float name="Glare">0.0500</float>
-        <float name="Haze">2.2000</float>
+        <float name="Glare">0.0000</float>
+        <float name="Haze">3.8000</float>
       </Properties>
     </Item>
     <Item class="ColorCorrectionEffect" referent="RBX000003">
       <Properties>
         <string name="Name">FikomColorCorrection</string>
-        <float name="Brightness">-0.0400</float>
-        <float name="Contrast">0.1500</float>
-        <float name="Saturation">-0.2500</float>
+        <float name="Brightness">-0.1000</float>
+        <float name="Contrast">0.3400</float>
+        <float name="Saturation">-0.4400</float>
         <Color3 name="TintColor">
-          <R>0.8471</R>
-          <G>0.8863</G>
-          <B>0.9098</B>
+          <R>0.7686</R>
+          <G>0.8078</G>
+          <B>0.8706</B>
         </Color3>
         <bool name="Enabled">true</bool>
       </Properties>

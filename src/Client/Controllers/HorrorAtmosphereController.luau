@@ -32,6 +32,8 @@ export type Callbacks = {
 	onLoreUnlocked: ((loreId: string) -> ())?,
 	onCrowdNoiseWarning: ((message: string, intensity: number) -> ())?,
 	onBlackoutChanged: ((active: boolean) -> ())?,
+	onJumpscare: ((message: string, durationSec: number) -> ())?,
+	onExorcismPurge: ((message: string, durationSec: number) -> ())?,
 }
 
 export type Controller = {
@@ -419,6 +421,28 @@ function HorrorAtmosphereController.handleDirectorCue(self: any, payload: Types.
 		end
 		if payload.message and self._callbacks.onSystemToast then
 			self._callbacks.onSystemToast("PENGUMUMAN GEDUNG", payload.message, intensity >= 0.75)
+		end
+	elseif cueType == Constants.DirectorCueTypes.Jumpscare then
+		local key = payload.soundKey or "JumpscareScreech"
+		self:playSoundKey(key, 1.0, nil)
+		self:addTrauma(1.0)
+		self:triggerFlickerPulse(payload.durationSec or 1.25, 1.0)
+		if self._callbacks.onJumpscare then
+			self._callbacks.onJumpscare(
+				payload.message or "COMPILE ERROR // DIA DI BELAKANGMU!",
+				payload.durationSec or 1.15
+			)
+		end
+	elseif cueType == Constants.DirectorCueTypes.ExorcismPurge then
+		local key = payload.soundKey or "ExorcismPurgeBoom"
+		self:playSoundKey(key, 1.0, nil)
+		self:addTrauma(0.85)
+		self:applyLightingPreset(Constants.LightingPresets.RadioClimax)
+		if self._callbacks.onExorcismPurge then
+			self._callbacks.onExorcismPurge(
+				payload.message or "EXORCISM BERHASIL! GERBANG EVAKUASI TERBUKA!",
+				payload.durationSec or 4.0
+			)
 		end
 	end
 end

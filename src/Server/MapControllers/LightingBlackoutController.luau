@@ -165,6 +165,15 @@ function LightingBlackoutController.setRoomsPower(roomIds: { Types.RoomId }, pow
 	end
 end
 
+function LightingBlackoutController.setAllInteriorRoomsDark()
+	buildingBlackout = false
+	for _, rec in ipairs(fixtures) do
+		rec.powered = false
+		applyFixtureVisual(rec, false, 1.0)
+	end
+	LightingBlackoutController.setLightingPreset("LockdownAmbient")
+end
+
 function LightingBlackoutController.setBuildingBlackout(blackout: boolean)
 	buildingBlackout = blackout
 	refreshAllFixtures()

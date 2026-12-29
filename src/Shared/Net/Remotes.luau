@@ -35,6 +35,8 @@ local ORDERED_REMOTE_NAMES: { Types.RemoteName } = {
 	Constants.Remotes.DirectorCue,
 	Constants.Remotes.MatchSummarySync,
 	Constants.Remotes.ProfileSync,
+	Constants.Remotes.CodingPuzzleSync,
+	Constants.Remotes.CodingPuzzleSubmit,
 	Constants.Remotes.FlashlightAimUnreliable,
 }
 

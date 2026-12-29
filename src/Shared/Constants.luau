@@ -56,6 +56,8 @@ Constants.Remotes = table.freeze({
 	DirectorCue = "DirectorCue",
 	MatchSummarySync = "MatchSummarySync",
 	ProfileSync = "ProfileSync",
+	CodingPuzzleSync = "CodingPuzzleSync",
+	CodingPuzzleSubmit = "CodingPuzzleSubmit",
 	FlashlightAimUnreliable = "FlashlightAimUnreliable",
 })
 
@@ -79,6 +81,8 @@ Constants.Tags = table.freeze({
 	FikomWaypoint = "FikomWaypoint",
 	FikomSafeZone = "FikomSafeZone",
 	FikomLightFixture = "FikomLightFixture",
+	FikomCodeTerminal = "FikomCodeTerminal",
+	FikomClueBoard = "FikomClueBoard",
 })
 
 -- Canonical 4 Floors of Gedung FIKOM UMI Makassar (v1.2.0-F1 active: F1; F2..F4 hooks ready)
@@ -251,6 +255,8 @@ Constants.InteractActions = table.freeze({
 	OperateRadio = "OperateRadio",
 	AccessCCTV = "AccessCCTV",
 	TriggerExit = "TriggerExit",
+	OpenTerminal = "OpenTerminal",
+	ReadClueBoard = "ReadClueBoard",
 })
 
 -- Entities & AI States
@@ -287,6 +293,8 @@ Constants.DirectorCueTypes = table.freeze({
 	CCTVPingAlert = "CCTVPingAlert",
 	LoreUnlocked = "LoreUnlocked",
 	SystemToast = "SystemToast",
+	Jumpscare = "Jumpscare",
+	ExorcismPurge = "ExorcismPurge",
 })
 
 Constants.NoiseBands = table.freeze({

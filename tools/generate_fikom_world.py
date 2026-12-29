@@ -1002,6 +1002,37 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     for eid, _, ex, ez, ew, eh, rot_deg in EXIT_SHUTTERS:
         sh = part(f1, refs, st, eid, (ex, eh / 2.0, ez), (ew, eh, 1.8), HAZARD_RED, "CorrodedMetal", rot=rot_y(rot_deg), tags=["FikomExitShutter"])
         sign_gui(sh, refs, st, "Front" if rot_deg == 0 else "Right", f"GERBANG KELUAR // {eid}", "EVAKUASI FIKOM UMI", (56, 16, 16), (255, 240, 210), UMI_GOLD)
+
+    # v1.3.0: 5 Glowing CRT Coding Terminals (FikomCodeTerminal) — visible beacons in pitch-black horror!
+    coding_terminals = [
+        ("TERM-L1-WS", 38.0, -48.0, "Back", "TERMINAL LV.1 (MUDAH)", "NYALAKAN LAMPU WS • TEKAN E", (32, 230, 118)),
+        ("TERM-L1-DEAN", -42.0, -34.0, "Back", "TERMINAL LV.1 (MUDAH)", "RELAY DEKANAT • TEKAN E", (32, 230, 118)),
+        ("TERM-L2-PRODI", 108.0, -48.0, "Back", "TERMINAL LV.2 (C++)", "FIREWALL PRODI • BUTUH CLUE MR", (240, 180, 48)),
+        ("TERM-L2-ER1", 60.0, -6.0, "Back", "TERMINAL LV.2 (PYTHON)", "GENSET ER1 • BUTUH CLUE LR", (240, 180, 48)),
+        ("TERM-L3-KILLSWITCH", 88.0, -4.0, "Back", "KILL-SWITCH EXORCISM", "LEVEL 3 FINAL • MUSNAHKAN SETAN!", (235, 42, 48)),
+    ]
+    for tid, tx, tz, tface, ttitle, tsub, glow_rgb in coding_terminals:
+        part(f1, refs, st, f"{tid}_Desk", (tx, 1.4, tz), (4.6, 2.8, 2.4), STEEL_BLACK, "Metal", shadow=False)
+        term = part(f1, refs, st, tid, (tx, 3.8, tz), (4.0, 2.6, 1.2), (14, 24, 20), "SmoothPlastic", shadow=False, tags=["FikomCodeTerminal"])
+        sign_gui(term, refs, st, tface, ttitle, tsub, (8, 18, 14), glow_rgb, UMI_GOLD)
+        crt_bar = part(f1, refs, st, f"{tid}_Glow", (tx, 5.25, tz), (3.8, 0.25, 0.4), glow_rgb, "Neon", collide=False, shadow=False)
+        point_light(crt_bar, refs, st, glow_rgb, 0.85, 13.0, shadows=False)
+
+    # v1.3.0: 3 Asymmetric Co-op Clue Whiteboards (FikomClueBoard)
+    clue_boards = [
+        ("CLUE-MR", 6.0, -50.0, "Left", "CLUE PRODI TI (MR)", "int PIN_PRODI = 404;"),
+        ("CLUE-LR", 124.0, 26.0, "Back", "CLUE GENSET ER1 (LR)", "PORT_GENSET = 8080"),
+        ("CLUE-PRODI", 128.0, -62.0, "Back", "CLUE KILL-SWITCH (SI)", 'KEY_PURGE = "UMI_0xDEAD"'),
+    ]
+    for cid, cx, cz, cface, ctitle, cval in clue_boards:
+        crot = rot_y(90 if cface in ("Left", "Right") else 0)
+        cb = part(f1, refs, st, cid, (cx, 5.2, cz), (6.4, 3.6, 0.4), (228, 232, 230), "SmoothPlastic", rot=crot, collide=False, shadow=False, tags=["FikomClueBoard"])
+        sign_gui(cb, refs, st, cface, ctitle, cval, (20, 28, 36), (255, 224, 110), (118, 255, 152))
+
+    # v1.3.0: 6 Faint Crimson Emergency Corridor Beacons (ominous horror depth when main lights are OFF)
+    for ei, (ex, ez) in enumerate([(28.0, -64.0), (-42.0, -6.0), (48.0, -24.0), (102.0, -22.0), (76.0, 12.0), (124.0, 48.0)]):
+        eb = part(f1, refs, st, f"EmergRed_{ei}", (ex, 11.4, ez), (1.8, 0.45, 0.5), (186, 18, 22), "Neon", collide=False, shadow=False)
+        point_light(eb, refs, st, (190, 20, 24), 0.55, 16.0, shadows=False)
     # Safe Zones
     for szid, _, _, sx, sz, w, d in SAFE_ZONES:
         part(f1, refs, st, szid, (sx, 5.0, sz), (w, 10.0, d), UMI_EMERALD, "SmoothPlastic", collide=False, shadow=False, trans=0.92, tags=["FikomSafeZone"])
@@ -1130,13 +1161,13 @@ def generate_lighting_rbxmx(out_path: pathlib.Path) -> None:
 
     at = ET.SubElement(fx, "Item", {"class": "Atmosphere", "referent": refs.next()})
     ap = ET.SubElement(at, "Properties")
-    p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.42); p_flt(ap, "Offset", 0.15)
-    p_col3(ap, "Color", 24, 30, 38); p_col3(ap, "Decay", 10, 12, 18); p_flt(ap, "Glare", 0.05); p_flt(ap, "Haze", 2.2)
+    p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.62); p_flt(ap, "Offset", 0.06)
+    p_col3(ap, "Color", 12, 16, 24); p_col3(ap, "Decay", 4, 5, 10); p_flt(ap, "Glare", 0.0); p_flt(ap, "Haze", 3.8)
 
     cc = ET.SubElement(fx, "Item", {"class": "ColorCorrectionEffect", "referent": refs.next()})
     cp = ET.SubElement(cc, "Properties")
-    p_str(cp, "Name", "FikomColorCorrection"); p_flt(cp, "Brightness", -0.04); p_flt(cp, "Contrast", 0.15)
-    p_flt(cp, "Saturation", -0.25); p_col3(cp, "TintColor", 216, 226, 232); p_bool(cp, "Enabled", True)
+    p_str(cp, "Name", "FikomColorCorrection"); p_flt(cp, "Brightness", -0.10); p_flt(cp, "Contrast", 0.34)
+    p_flt(cp, "Saturation", -0.44); p_col3(cp, "TintColor", 196, 206, 222); p_bool(cp, "Enabled", True)
 
     bl = ET.SubElement(fx, "Item", {"class": "BloomEffect", "referent": refs.next()})
     bp = ET.SubElement(bl, "Properties")

@@ -81,6 +81,7 @@ local LAST_CLOCK_SEC = 0.0
 local STALKER_SPEED_MULTIPLIER = 1.0
 local MANNEQUIN_MULTIPLIER = 1.0
 local MAX_MANNEQUINS = 2
+local BANISH_REMAINING_SEC = 0.0
 
 local CATCH_DIST_STALKER = 5.5
 local CATCH_DIST_MANNEQUIN = 4.8
@@ -548,6 +549,7 @@ end
 function EntityAIService.stopAll()
 	ACTIVE = false
 	ENRAGED_BLACKOUT = false
+	BANISH_REMAINING_SEC = 0
 	if STALKER then
 		STALKER.currentSpeed = 0
 		table.clear(STALKER.pathQueue)
@@ -557,6 +559,27 @@ function EntityAIService.stopAll()
 		m.state = "FrozenObserved"
 	end
 	EntityRigBuilder.destroyAll()
+end
+
+function EntityAIService.banishAll(durationSec: number?)
+	local dur = durationSec or 60.0
+	BANISH_REMAINING_SEC = math.max(BANISH_REMAINING_SEC, dur)
+	ENRAGED_BLACKOUT = false
+	if STALKER then
+		STALKER.currentSpeed = 0
+		STALKER.targetUserId = nil
+		table.clear(STALKER.pathQueue)
+	end
+	for _, m in ipairs(MANNEQUINS) do
+		m.currentSpeed = 0
+		m.targetUserId = nil
+		m.state = "FrozenObserved"
+	end
+	EntityRigBuilder.destroyAll()
+end
+
+function EntityAIService.isBanished(): boolean
+	return BANISH_REMAINING_SEC > 0
 end
 
 function EntityAIService.setEnragedBlackout(enabled: boolean)
@@ -743,6 +766,16 @@ local function stepStalker(stalker: StalkerAgent, dt: number, nowSec: number)
 				stalker.internalState = "SearchLocker"
 				stalker.stateTimer = 0
 				emitCue({
+					cueType = Constants.DirectorCueTypes.Jumpscare,
+					soundKey = "JumpscareScreech",
+					floor = stalker.floor,
+					room = stalker.room,
+					worldPosition = stalker.position,
+					message = "SANG PENGUJI MALAM MENANGKAPMU!",
+					intensity = 1.0,
+					durationSec = 1.15,
+				}, bestTarget.player)
+				emitCue({
 					cueType = Constants.DirectorCueTypes.SoundStinger,
 					soundKey = "FootstepEntityHeavy",
 					floor = stalker.floor,
@@ -839,6 +872,16 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 			if downed then
 				mannequin.attackCooldown = ATTACK_COOLDOWN_SEC + 1.0
 				emitCue({
+					cueType = Constants.DirectorCueTypes.Jumpscare,
+					soundKey = "JumpscareScreech",
+					floor = mannequin.floor,
+					room = mannequin.room,
+					worldPosition = mannequin.position,
+					message = "MANEKIN PENYIARAN MENYERGAPMU!",
+					intensity = 1.0,
+					durationSec = 1.1,
+				}, nearestState.player)
+				emitCue({
 					cueType = Constants.DirectorCueTypes.SoundStinger,
 					soundKey = "FootstepMannequinScrape",
 					floor = mannequin.floor,
@@ -852,6 +895,10 @@ end
 
 function EntityAIService.step(dt: number, nowSec: number?)
 	if not ACTIVE or dt <= 0 then
+		return
+	end
+	if BANISH_REMAINING_SEC > 0 then
+		BANISH_REMAINING_SEC = math.max(0, BANISH_REMAINING_SEC - dt)
 		return
 	end
 	local clockNow = nowSec or (LAST_CLOCK_SEC + dt)

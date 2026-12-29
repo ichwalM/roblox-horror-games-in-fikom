@@ -59,6 +59,8 @@ export type FikomTag =
 	| "FikomWaypoint"
 	| "FikomSafeZone"
 	| "FikomLightFixture"
+	| "FikomCodeTerminal"
+	| "FikomClueBoard"
 
 export type RemoteName =
 	"RoundStateSync"
@@ -72,6 +74,8 @@ export type RemoteName =
 	| "DirectorCue"
 	| "MatchSummarySync"
 	| "ProfileSync"
+	| "CodingPuzzleSync"
+	| "CodingPuzzleSubmit"
 	| "FlashlightAimUnreliable"
 
 export type RoundPhase =
@@ -97,6 +101,8 @@ export type InteractAction =
 	| "OperateRadio"
 	| "AccessCCTV"
 	| "TriggerExit"
+	| "OpenTerminal"
+	| "ReadClueBoard"
 
 export type EntityType = "SangPengujiMalam" | "ManekinPenyiaran"
 
@@ -125,6 +131,8 @@ export type DirectorCueType =
 	| "CCTVPingAlert"
 	| "LoreUnlocked"
 	| "SystemToast"
+	| "Jumpscare"
+	| "ExorcismPurge"
 
 export type NightModifierId =
 	"NormalLockdown"
@@ -453,6 +461,67 @@ export type EntityRuntimeSnapshot = {
 	currentSpeed: number,
 	rigName: string?,
 	isObserved: boolean?,
+}
+
+-- 13 & 14. CodingPuzzleSync / CodingPuzzleSubmit (v1.3.0 Compile Against Darkness)
+export type CodingDifficulty = "Easy" | "Medium" | "Hard"
+
+export type CodingSlotSpec = {
+	slotIndex: number,
+	placeholder: string,
+	options: { string },
+	correctOption: string,
+}
+
+export type CodingTerminalSpec = {
+	id: string,
+	title: string,
+	subtitle: string,
+	language: string,
+	difficulty: CodingDifficulty,
+	tierNumber: number,
+	room: RoomId,
+	floor: FloorId,
+	position: Vector3,
+	codeLines: { string },
+	slots: { CodingSlotSpec },
+	rewardRooms: { RoomId },
+	clueId: string?,
+	isKillSwitch: boolean,
+	minPredecessors: number,
+	hintText: string,
+}
+
+export type ClueBoardSpec = {
+	id: string,
+	title: string,
+	room: RoomId,
+	floor: FloorId,
+	position: Vector3,
+	clueKey: string,
+	clueValue: string,
+	targetTerminalId: string,
+	displayText: string,
+}
+
+export type CodingPuzzleSyncPayload = {
+	solvedTerminalIds: { string },
+	discoveredClueIds: { string },
+	killSwitchProgress: number,
+	exorcismCompleted: boolean,
+	totalTerminals: number,
+	openTerminalId: string?,
+	feedbackTerminalId: string?,
+	feedbackOk: boolean?,
+	feedbackMessage: string?,
+	cooldownRemainingSec: number?,
+}
+
+export type CodingPuzzleSubmitPayload = {
+	action: "Open" | "Close" | "Submit" | "ReadClue",
+	terminalId: string?,
+	clueId: string?,
+	answers: { string }?,
 }
 
 local Types = {}

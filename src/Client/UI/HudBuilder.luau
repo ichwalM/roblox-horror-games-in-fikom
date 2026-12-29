@@ -98,6 +98,9 @@ export type HudHandle = {
 	isArchiveOpen: (self: HudHandle) -> boolean,
 	showMatchSummary: (self: HudHandle, payload: ExtendedMatchSummary) -> (),
 	hideMatchSummary: (self: HudHandle) -> (),
+	updateCodingProgress: (self: HudHandle, payload: Types.CodingPuzzleSyncPayload) -> (),
+	triggerJumpscare: (self: HudHandle, message: string?, durationSec: number?) -> (),
+	triggerExorcismPurge: (self: HudHandle, message: string?, durationSec: number?) -> (),
 	setMobileControlsVisible: (self: HudHandle, visible: boolean) -> (),
 	step: (self: HudHandle, dt: number) -> (),
 	destroy: (self: HudHandle) -> (),
@@ -490,16 +493,140 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		C.AccentDanger
 	)
 
+	local codingProgressLbl = makeLabel(
+		"CodingProgress",
+		objPanel,
+		"[ ] Terminal Kode: 0/5 • Kill-Switch 0%",
+		UDim2.new(1, -20, 0, 18),
+		UDim2.fromOffset(10, 162),
+		F.Mono,
+		11,
+		C.CCTVPhosphor
+	)
+
 	local modifierBadgeLbl = makeLabel(
 		"ModifierBadge",
 		objPanel,
 		"MODIFIER: LOCKDOWN REGULER FIKOM UMI",
-		UDim2.new(1, -20, 0, 20),
-		UDim2.fromOffset(10, 166),
+		UDim2.new(1, -20, 0, 18),
+		UDim2.fromOffset(10, 180),
 		F.Mono,
-		11,
+		10,
 		C.AccentAmber
 	)
+
+	objPanel.Size = UDim2.fromOffset(332, 206)
+
+	-- ========================================================================
+	-- 2b. Full-Screen Procedural Horror Jumpscare & Exorcism Flash Overlays
+	--     (Zero-403: 100% procedural high-contrast Roblox UI horror visage!)
+	-- ========================================================================
+	local jumpscareFrame = Instance.new("Frame")
+	jumpscareFrame.Name = "JumpscareOverlay"
+	jumpscareFrame.Size = UDim2.fromScale(1, 1)
+	jumpscareFrame.BackgroundColor3 = Color3.fromRGB(6, 0, 0)
+	jumpscareFrame.BackgroundTransparency = 0
+	jumpscareFrame.BorderSizePixel = 0
+	jumpscareFrame.Visible = false
+	jumpscareFrame.ZIndex = 120
+	jumpscareFrame.Parent = screenGui
+
+	local scareFace = Instance.new("Frame")
+	scareFace.Name = "HorrorVisage"
+	scareFace.Size = UDim2.fromOffset(420, 540)
+	scareFace.Position = UDim2.fromScale(0.5, 0.48)
+	scareFace.AnchorPoint = Vector2.new(0.5, 0.5)
+	scareFace.BackgroundColor3 = Color3.fromRGB(224, 218, 206)
+	scareFace.BorderSizePixel = 0
+	scareFace.ZIndex = 122
+	scareFace.Parent = jumpscareFrame
+	makeCorner(scareFace, 160)
+	makeStroke(scareFace, Color3.fromRGB(168, 12, 16), 8, 0.05)
+
+	-- Hollow Black Eye Sockets + Piercing Crimson Pupils
+	for idx, ex in ipairs({ 0.28, 0.72 }) do
+		local socket = Instance.new("Frame")
+		socket.Name = "EyeSocket_" .. tostring(idx)
+		socket.Size = UDim2.fromOffset(108, 134)
+		socket.Position = UDim2.fromScale(ex, 0.36)
+		socket.AnchorPoint = Vector2.new(0.5, 0.5)
+		socket.BackgroundColor3 = Color3.fromRGB(2, 0, 2)
+		socket.BorderSizePixel = 0
+		socket.ZIndex = 123
+		socket.Parent = scareFace
+		makeCorner(socket, 54)
+
+		local pupil = Instance.new("Frame")
+		pupil.Name = "CrimsonPupil_" .. tostring(idx)
+		pupil.Size = UDim2.fromOffset(22, 22)
+		pupil.Position = UDim2.fromScale(0.5, 0.5)
+		pupil.AnchorPoint = Vector2.new(0.5, 0.5)
+		pupil.BackgroundColor3 = Color3.fromRGB(255, 24, 24)
+		pupil.BorderSizePixel = 0
+		pupil.ZIndex = 124
+		pupil.Parent = socket
+		makeCorner(pupil, 11)
+	end
+
+	-- Gaping Screaming Jaw + Jagged Teeth
+	local mouth = Instance.new("Frame")
+	mouth.Name = "ScreamingMouth"
+	mouth.Size = UDim2.fromOffset(196, 178)
+	mouth.Position = UDim2.fromScale(0.5, 0.74)
+	mouth.AnchorPoint = Vector2.new(0.5, 0.5)
+	mouth.BackgroundColor3 = Color3.fromRGB(4, 0, 2)
+	mouth.BorderSizePixel = 0
+	mouth.ZIndex = 123
+	mouth.Parent = scareFace
+	makeCorner(mouth, 68)
+	makeStroke(mouth, Color3.fromRGB(120, 8, 12), 4, 0.1)
+
+	for ti = 1, 6 do
+		local toothTop = Instance.new("Frame")
+		toothTop.Name = "ToothTop_" .. tostring(ti)
+		toothTop.Size = UDim2.fromOffset(18, 28)
+		toothTop.Position = UDim2.new(0.12 + (ti - 1) * 0.145, 0, 0, 2)
+		toothTop.BackgroundColor3 = Color3.fromRGB(214, 202, 184)
+		toothTop.BorderSizePixel = 0
+		toothTop.ZIndex = 124
+		toothTop.Parent = mouth
+
+		local toothBot = Instance.new("Frame")
+		toothBot.Name = "ToothBot_" .. tostring(ti)
+		toothBot.Size = UDim2.fromOffset(16, 24)
+		toothBot.Position = UDim2.new(0.14 + (ti - 1) * 0.145, 0, 1, -26)
+		toothBot.BackgroundColor3 = Color3.fromRGB(204, 192, 172)
+		toothBot.BorderSizePixel = 0
+		toothBot.ZIndex = 124
+		toothBot.Parent = mouth
+	end
+
+	local jumpscareMsgLbl = makeLabel(
+		"JumpscareMessage",
+		jumpscareFrame,
+		"COMPILE ERROR // DIA DI BELAKANGMU!",
+		UDim2.new(1, -40, 0, 56),
+		UDim2.new(0, 20, 0.86, 0),
+		F.Header,
+		34,
+		Color3.fromRGB(255, 48, 48),
+		Enum.TextXAlignment.Center
+	)
+	jumpscareMsgLbl.ZIndex = 126
+
+	local exorcismFlash = Instance.new("Frame")
+	exorcismFlash.Name = "ExorcismPurgeFlash"
+	exorcismFlash.Size = UDim2.fromScale(1, 1)
+	exorcismFlash.BackgroundColor3 = Color3.fromRGB(36, 224, 128)
+	exorcismFlash.BackgroundTransparency = 1
+	exorcismFlash.BorderSizePixel = 0
+	exorcismFlash.Visible = false
+	exorcismFlash.ZIndex = 115
+	exorcismFlash.Parent = screenGui
+
+	local jumpscareTimer = 0.0
+	local jumpscareClock = 0.0
+	local exorcismTimer = 0.0
 
 	local btnLoreArchive = makeButton(
 		"BtnLoreArchive",
@@ -1725,6 +1852,48 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		summaryModal.Visible = false
 	end
 
+	function handle.updateCodingProgress(_self: any, payload: Types.CodingPuzzleSyncPayload)
+		if type(payload) ~= "table" then
+			return
+		end
+		local solvedCount = if type(payload.solvedTerminalIds) == "table"
+			then #payload.solvedTerminalIds
+			else 0
+		local total = payload.totalTerminals or 5
+		local pct = payload.killSwitchProgress or 0
+		if payload.exorcismCompleted then
+			codingProgressLbl.Text = "[X] KILL-SWITCH 100% • ENTITAS DIMUSNAHKAN!"
+			codingProgressLbl.TextColor3 = C.CCTVPhosphor
+		else
+			codingProgressLbl.Text = string.format(
+				"[%s] Terminal Kode: %d/%d • Kill-Switch %d%%",
+				if solvedCount >= 2 then "+" else " ",
+				solvedCount,
+				total,
+				pct
+			)
+			codingProgressLbl.TextColor3 = if solvedCount > 0 then C.CCTVPhosphor else C.AccentAmber
+		end
+	end
+
+	function handle.triggerJumpscare(_self: any, message: string?, durationSec: number?)
+		jumpscareTimer = math.clamp(durationSec or 1.15, 0.4, 2.5)
+		jumpscareClock = 0
+		jumpscareMsgLbl.Text = message or "COMPILE ERROR // DIA DI BELAKANGMU!"
+		jumpscareFrame.Visible = true
+	end
+
+	function handle.triggerExorcismPurge(_self: any, message: string?, durationSec: number?)
+		exorcismTimer = math.clamp(durationSec or 2.8, 0.8, 5.0)
+		exorcismFlash.Visible = true
+		exorcismFlash.BackgroundTransparency = 0.15
+		handle:showToast(
+			"EXORCISM PURGE!",
+			message or "KILL-SWITCH SUKSES! Gerbang Evakuasi terbuka!",
+			true
+		)
+	end
+
 	function handle.setMobileControlsVisible(_self: any, visible: boolean)
 		mobileFrame.Visible = visible
 	end
@@ -1732,6 +1901,31 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	function handle.step(_self: any, dt: number)
 		if dt <= 0 or dt ~= dt then
 			return
+		end
+		if jumpscareTimer > 0 then
+			jumpscareTimer = math.max(0, jumpscareTimer - dt)
+			jumpscareClock += dt
+			local strobeRed = math.sin(jumpscareClock * 58.0) > 0
+			jumpscareFrame.BackgroundColor3 = if strobeRed
+				then Color3.fromRGB(112, 4, 8)
+				else Color3.fromRGB(4, 0, 2)
+			local jitterX = math.sin(jumpscareClock * 92.0) * 34
+			local jitterY = math.cos(jumpscareClock * 84.0) * 26
+			local pulseScale = 1.0 + math.abs(math.sin(jumpscareClock * 24.0)) * 0.22
+			scareFace.Size =
+				UDim2.fromOffset(math.floor(420 * pulseScale), math.floor(540 * pulseScale))
+			scareFace.Position = UDim2.new(0.5, math.floor(jitterX), 0.48, math.floor(jitterY))
+			if jumpscareTimer <= 0 then
+				jumpscareFrame.Visible = false
+			end
+		end
+		if exorcismTimer > 0 then
+			exorcismTimer = math.max(0, exorcismTimer - dt)
+			exorcismFlash.BackgroundTransparency =
+				math.clamp(1.0 - (exorcismTimer / 2.8) * 0.85, 0.15, 1.0)
+			if exorcismTimer <= 0 then
+				exorcismFlash.Visible = false
+			end
 		end
 		if toastTimer > 0 then
 			toastTimer = math.max(0, toastTimer - dt)

@@ -853,6 +853,20 @@ function PlayerStateService.addChaseSurvivalTime(userId: number, dt: number)
 	end
 end
 
+function PlayerStateService.applySanityShock(userId: number, penalty: number): number
+	local state = STATES[userId]
+	if not state then
+		return 0
+	end
+	local amt = math.max(0, penalty)
+	state.sanity = math.clamp(state.sanity - amt, 0, BalanceConfig.MAX_SANITY)
+	state.crowdNoise = math.clamp(state.crowdNoise + math.min(45, amt * 3.5), 0, 100)
+	if state.crowdNoise > state.peakCrowdNoise then
+		state.peakCrowdNoise = state.crowdNoise
+	end
+	return state.sanity
+end
+
 function PlayerStateService.getLastHotspot(): NoiseHotspot?
 	return LAST_HOTSPOT
 end

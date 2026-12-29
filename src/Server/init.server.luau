@@ -41,6 +41,7 @@ local DirectorService = require(Services:WaitForChild("DirectorService"))
 local EntityAIService = require(Services:WaitForChild("EntityAIService"))
 local EntityRigBuilder = require(Services:WaitForChild("EntityRigBuilder"))
 local ProfileService = require(Services:WaitForChild("ProfileService"))
+local CodingPuzzleService = require(Services:WaitForChild("CodingPuzzleService"))
 local RoundManager = require(Services:WaitForChild("RoundManager"))
 
 local function isFiniteNumber(value: any): boolean
@@ -72,6 +73,8 @@ do
 		ProfileSync = evt
 	end
 end
+local CodingPuzzleSync: RemoteEvent = Remotes.getEvent(Constants.Remotes.CodingPuzzleSync)
+local CodingPuzzleSubmit: RemoteEvent = Remotes.getEvent(Constants.Remotes.CodingPuzzleSubmit)
 local FlashlightAimUnreliable: UnreliableRemoteEvent =
 	Remotes.getUnreliableEvent(Constants.Remotes.FlashlightAimUnreliable)
 
@@ -85,6 +88,7 @@ local limiter = RateLimiter.new({
 	MovementStateRequest = { capacity = 8, refillPerSec = 5, minIntervalSec = 0.08 },
 	ReviveRequest = { capacity = 4, refillPerSec = 2, minIntervalSec = 0.15 },
 	CCTVPingRequest = { capacity = 2, refillPerSec = 0.25, minIntervalSec = 1.0 },
+	CodingPuzzleSubmit = { capacity = 5, refillPerSec = 2, minIntervalSec = 0.2 },
 	FlashlightAimUnreliable = { capacity = 15, refillPerSec = 12, minIntervalSec = 0.05 },
 })
 
@@ -156,12 +160,28 @@ EntityAIService.init({
 	onCue = sendCueOptional,
 })
 
+CodingPuzzleService.init({
+	playerStateService = PlayerStateService,
+	objectiveService = ObjectiveService,
+	entityAIService = EntityAIService,
+	mapControllers = MapControllers,
+	onCue = sendCueOptional,
+	onPuzzleSync = function(payload, targetPlayer)
+		if targetPlayer then
+			CodingPuzzleSync:FireClient(targetPlayer, payload)
+		else
+			CodingPuzzleSync:FireAllClients(payload)
+		end
+	end,
+})
+
 RoundManager.init({
 	playerStateService = PlayerStateService,
 	objectiveService = ObjectiveService,
 	directorService = DirectorService,
 	entityAIService = EntityAIService,
 	profileService = ProfileService,
+	codingPuzzleService = CodingPuzzleService,
 	mapControllers = MapControllers,
 	mapLayout = MapLayout,
 	onRoundStateChanged = function(payload)
@@ -172,8 +192,9 @@ RoundManager.init({
 	end,
 })
 
--- Initial scaling configuration
+-- Initial scaling configuration & dark-mode coding terminals bootstrap
 ObjectiveService.configureForLobby(BalanceConfig.getMatchScaling(1))
+CodingPuzzleService.resetForNewRound()
 
 -- RemoteEvent handlers (server-authoritative, type/finite-number/rate validated)
 local PLAYER_CONNECTIONS: { [number]: { RBXScriptConnection } } = {}
@@ -243,6 +264,7 @@ local function bindPlayer(player: Player)
 		if player.Parent == Players then
 			RoundStateSync:FireClient(player, RoundManager.getState())
 			ObjectiveSync:FireClient(player, ObjectiveService.getSnapshot())
+			CodingPuzzleSync:FireClient(player, CodingPuzzleService.buildSnapshot(nil))
 		end
 	end)
 end
@@ -256,6 +278,7 @@ local function unbindPlayer(player: Player)
 		limiter:resetPlayer(userId)
 	end
 	ProfileService.removePlayer(userId)
+	CodingPuzzleService.removePlayer(userId)
 	RoundManager.removePlayer(userId)
 	PlayerStateService.unregisterPlayer(player)
 end
@@ -267,6 +290,17 @@ InteractRequest.OnServerEvent:Connect(function(player: Player, payload: any)
 		return
 	end
 	if typeof(payload) ~= "table" then
+		return
+	end
+	if payload.action == Constants.InteractActions.OpenTerminal then
+		if typeof(payload.targetId) == "string" then
+			CodingPuzzleService.openTerminal(player, payload.targetId)
+		end
+		return
+	elseif payload.action == Constants.InteractActions.ReadClueBoard then
+		if typeof(payload.targetId) == "string" then
+			CodingPuzzleService.readClueBoard(player, payload.targetId)
+		end
 		return
 	end
 	local ok, errCode = ObjectiveService.handleInteract(player, payload, serverTimeSec)
@@ -349,6 +383,13 @@ CCTVPingRequest.OnServerEvent:Connect(function(player: Player, payload: any)
 	RoundManager.handleCCTVPing(player, payload, serverTimeSec)
 end)
 
+CodingPuzzleSubmit.OnServerEvent:Connect(function(player: Player, payload: any)
+	if not limiter:allow(player.UserId, Constants.Remotes.CodingPuzzleSubmit, serverTimeSec) then
+		return
+	end
+	CodingPuzzleService.handleSubmit(player, payload, serverTimeSec)
+end)
+
 FlashlightAimUnreliable.OnServerEvent:Connect(function(player: Player, payload: any)
 	if
 		not limiter:allow(player.UserId, Constants.Remotes.FlashlightAimUnreliable, serverTimeSec)
@@ -382,6 +423,21 @@ pcall(function()
 						serverTimeSec
 					)
 				then
+					return
+				end
+				local pAction = prompt:GetAttribute("Action")
+				local pId = prompt:GetAttribute("Id")
+				if
+					pAction == Constants.InteractActions.OpenTerminal
+					and typeof(pId) == "string"
+				then
+					CodingPuzzleService.openTerminal(player, pId)
+					return
+				elseif
+					pAction == Constants.InteractActions.ReadClueBoard
+					and typeof(pId) == "string"
+				then
+					CodingPuzzleService.readClueBoard(player, pId)
 					return
 				end
 				ObjectiveService.handlePromptTriggered(prompt, player, serverTimeSec)
@@ -480,6 +536,7 @@ return {
 		EntityAIService = EntityAIService,
 		EntityRigBuilder = EntityRigBuilder,
 		ProfileService = ProfileService,
+		CodingPuzzleService = CodingPuzzleService,
 		RoundManager = RoundManager,
 	},
 	MapControllers = MapControllers,

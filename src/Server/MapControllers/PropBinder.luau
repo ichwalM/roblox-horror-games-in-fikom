@@ -10,6 +10,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CodingPuzzleData = require(Shared:WaitForChild("CodingPuzzleData"))
 local Constants = require(Shared:WaitForChild("Constants"))
 local MapLayout = require(Shared:WaitForChild("MapLayout"))
 local Types = require(Shared:WaitForChild("Types"))
@@ -553,6 +554,106 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 				Vector3.new(1.6, 1.6, 1.6),
 				Constants.Tags.FikomWaypoint,
 				attrs
+			)
+		end
+	end
+
+	-- Bind v1.3.0 Coding Terminals & Clue Boards (FikomCodeTerminal, FikomClueBoard)
+	for _, term in ipairs(CodingPuzzleData.Terminals) do
+		local found = mapRoot:FindFirstChild(term.id, true)
+		local attrs: { [string]: any } = {
+			Id = term.id,
+			Floor = term.floor,
+			Room = term.room,
+			Difficulty = term.difficulty,
+			Tier = term.tierNumber,
+		}
+		local part: BasePart? = nil
+		if found and found:IsA("BasePart") then
+			ensureTag(found, Constants.Tags.FikomCodeTerminal)
+			for k, v in pairs(attrs) do
+				found:SetAttribute(k, v)
+			end
+			interactivesById[term.id] = found
+			part = found
+		elseif allowFallbackCreate then
+			local ff = getOrCreateFloorFolder(mapRoot, term.floor)
+			local created = makeMarker(
+				ff,
+				term.id,
+				term.position,
+				Vector3.new(4.2, 4.4, 2.2),
+				Constants.Tags.FikomCodeTerminal,
+				attrs
+			)
+			interactivesById[term.id] = created
+			part = created
+		end
+		if part then
+			recordBaseline(part)
+			ensureProximityPrompt(
+				part,
+				term.id,
+				Constants.Tags.FikomCodeTerminal,
+				term.floor,
+				term.room,
+				{
+					actionText = string.format("Buka Kode (Lv.%d)", term.tierNumber),
+					objectText = term.title,
+					holdDuration = 0,
+					maxDistance = 10,
+					requiresLineOfSight = false,
+					action = Constants.InteractActions.OpenTerminal,
+				}
+			)
+		end
+	end
+
+	for _, clue in ipairs(CodingPuzzleData.ClueBoards) do
+		local found = mapRoot:FindFirstChild(clue.id, true)
+		local attrs: { [string]: any } = {
+			Id = clue.id,
+			Floor = clue.floor,
+			Room = clue.room,
+			TargetTerminalId = clue.targetTerminalId,
+		}
+		local part: BasePart? = nil
+		if found and found:IsA("BasePart") then
+			ensureTag(found, Constants.Tags.FikomClueBoard)
+			for k, v in pairs(attrs) do
+				found:SetAttribute(k, v)
+			end
+			interactivesById[clue.id] = found
+			part = found
+		elseif allowFallbackCreate then
+			local ff = getOrCreateFloorFolder(mapRoot, clue.floor)
+			local created = makeMarker(
+				ff,
+				clue.id,
+				clue.position,
+				Vector3.new(6.0, 3.6, 0.5),
+				Constants.Tags.FikomClueBoard,
+				attrs
+			)
+			interactivesById[clue.id] = created
+			part = created
+		end
+		if part then
+			recordBaseline(part)
+			ensureProximityPrompt(
+				part,
+				clue.id,
+				Constants.Tags.FikomClueBoard,
+				clue.floor,
+				clue.room,
+				{
+					actionText = "Catat Clue Kode",
+					objectText = clue.title,
+					holdDuration = 0,
+					maxDistance = 10,
+					requiresLineOfSight = false,
+					action = Constants.InteractActions.ReadClueBoard,
+				}
 			)
 		end
 	end

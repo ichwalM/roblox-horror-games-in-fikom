@@ -100,6 +100,9 @@ local function bootFullWorld(playerCount: number, bootClients: boolean?)
 		EntityAIService = sim:RequireModule(servicesFolder:FindFirstChild("EntityAIService")),
 		EntityRigBuilder = sim:RequireModule(servicesFolder:FindFirstChild("EntityRigBuilder")),
 		ProfileService = sim:RequireModule(servicesFolder:FindFirstChild("ProfileService")),
+		CodingPuzzleService = sim:RequireModule(
+			servicesFolder:FindFirstChild("CodingPuzzleService")
+		),
 		RoundManager = sim:RequireModule(servicesFolder:FindFirstChild("RoundManager")),
 		players = {} :: { any },
 	}
@@ -428,8 +431,8 @@ runTest(
 			tagCount += 1
 		end
 		assert(
-			tagCount == 14,
-			"Expected 14 canonical CollectionService tags, got " .. tostring(tagCount)
+			tagCount == 16,
+			"Expected 16 canonical CollectionService tags, got " .. tostring(tagCount)
 		)
 
 		local remoteCount = 0
@@ -437,8 +440,9 @@ runTest(
 			remoteCount += 1
 		end
 		assert(
-			remoteCount == 12,
-			"Expected 12 canonical Remotes (incl. ProfileSync), got " .. tostring(remoteCount)
+			remoteCount == 14,
+			"Expected 14 canonical Remotes (incl. ProfileSync & CodingPuzzle), got "
+				.. tostring(remoteCount)
 		)
 		assert(Constants.Remotes.ProfileSync == "ProfileSync", "Missing ProfileSync remote")
 		assert(
@@ -1878,8 +1882,8 @@ runTest(
 		end
 		collectedMetrics.proximityPromptCount = promptCount
 		assert(
-			promptCount == 101,
-			"P0-4 regression: Expected 101 Indonesian ProximityPrompts, got "
+			promptCount == 109,
+			"P0-4 regression: Expected 109 Indonesian ProximityPrompts (incl. 5 Coding Terminals & 3 Clue Boards), got "
 				.. tostring(promptCount)
 		)
 
@@ -2413,6 +2417,144 @@ runTest(
 				.. tostring(plr:GetAttribute("VoiceNoise"))
 		)
 		assert(#sim.errors == 0, "Runtime errors in VoiceChatService mic-noise test")
+	end
+)
+
+-- ============================================================================
+-- Suite 9: v1.3.0 Compile Against Darkness (Coding Exorcism & Jumpscare)
+-- ============================================================================
+print("\n--- Suite 9: v1.3.0 Coding Exorcism, Pitch-Black Lights & Compile-Error Jumpscare ---")
+
+runTest(
+	"v1.3.0 CodingHorror",
+	"Wrong code compile triggers personal Jumpscare cue, -10 Sanity shock, cooldown & summons Sang Penguji Malam",
+	function()
+		local env = bootFullWorld(2, true)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local plr = env.players[1]
+		local CodingPuzzleData =
+			sim:RequireModule(sim.ReplicatedStorage.Shared:FindFirstChild("CodingPuzzleData"))
+		local term1 = CodingPuzzleData.getTerminal("TERM-L1-WS")
+		assert(term1 ~= nil, "Missing TERM-L1-WS spec")
+
+		-- Move player right next to Working Space Level 1 terminal
+		plr.Character:PivotTo(MockRoblox.CFrame.new(term1.position.X, 3.0, term1.position.Z + 2.0))
+		sim:Step(0.1)
+
+		local beforeSanity = env.PlayerStateService.getState(plr.UserId).sanity
+		local jumpscareReceived = false
+		local cueRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("DirectorCue")
+		cueRemote.OnClientEvent:Connect(function(payload)
+			if type(payload) == "table" and payload.cueType == "Jumpscare" then
+				jumpscareReceived = true
+			end
+		end)
+
+		local submitRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("CodingPuzzleSubmit")
+		sim:FireServerAs(plr, submitRemote, {
+			action = "Submit",
+			terminalId = "TERM-L1-WS",
+			answers = { "false", "!=" }, -- intentionally WRONG code!
+		})
+		sim:Step(0.1)
+
+		local afterSanity = env.PlayerStateService.getState(plr.UserId).sanity
+		assert(jumpscareReceived, "Compile error did NOT trigger Jumpscare DirectorCue!")
+		assert(
+			afterSanity <= beforeSanity - 9.0,
+			string.format(
+				"Expected >=10 sanity shock (before=%.1f after=%.1f)",
+				beforeSanity,
+				afterSanity
+			)
+		)
+
+		-- Verify immediate retry during 3s cooldown is rejected cleanly
+		local okCooldown, errCode = env.CodingPuzzleService.handleSubmit(plr, {
+			action = "Submit",
+			terminalId = "TERM-L1-WS",
+			answers = { "true", "==" },
+		}, sim.Time)
+		assert(not okCooldown and errCode == "OnCooldown", "Expected OnCooldown rejection")
+		assert(#sim.errors == 0, "Runtime errors during Compile-Error Jumpscare test")
+	end
+)
+
+runTest(
+	"v1.3.0 CodingHorror",
+	"Level 1 Logic Terminal powers ON sector lights + Clue Board records asymmetric clue + Level 3 Kill-Switch banishes entities",
+	function()
+		local env = bootFullWorld(2, true)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local CodingPuzzleData =
+			sim:RequireModule(sim.ReplicatedStorage.Shared:FindFirstChild("CodingPuzzleData"))
+		local CodingService = env.CodingPuzzleService
+		local plr = env.players[1]
+		local submitRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("CodingPuzzleSubmit")
+
+		-- 1. Solve Level 1 Working Space terminal -> unlocks lights & +20% Kill-Switch
+		local t1 = CodingPuzzleData.getTerminal("TERM-L1-WS")
+		plr.Character:PivotTo(MockRoblox.CFrame.new(t1.position.X, 3.0, t1.position.Z + 2.0))
+		sim:Step(0.1)
+		sim:FireServerAs(plr, submitRemote, {
+			action = "Submit",
+			terminalId = "TERM-L1-WS",
+			answers = { "true", "==" },
+		})
+		sim:Step(0.1)
+		assert(CodingService.isTerminalSolved("TERM-L1-WS"), "TERM-L1-WS did not mark solved!")
+
+		-- 2. Read Clue Board CLUE-MR in Meeting Room
+		local clueMR = CodingPuzzleData.getClue("CLUE-MR")
+		plr.Character:PivotTo(
+			MockRoblox.CFrame.new(clueMR.position.X, 3.0, clueMR.position.Z + 2.0)
+		)
+		sim:AdvanceTime(0.35, 0.1)
+		sim:FireServerAs(plr, submitRemote, {
+			action = "ReadClue",
+			clueId = "CLUE-MR",
+		})
+		sim:Step(0.1)
+		assert(CodingService.isClueDiscovered("CLUE-MR"), "CLUE-MR not recorded!")
+
+		-- 3. Solve Level 2 Prodi terminal using Clue 404
+		local t2 = CodingPuzzleData.getTerminal("TERM-L2-PRODI")
+		plr.Character:PivotTo(MockRoblox.CFrame.new(t2.position.X, 3.0, t2.position.Z + 2.0))
+		sim:AdvanceTime(0.35, 0.1)
+		sim:FireServerAs(plr, submitRemote, {
+			action = "Submit",
+			terminalId = "TERM-L2-PRODI",
+			answers = { "404", "i++" },
+		})
+		sim:Step(0.1)
+		assert(
+			CodingService.isTerminalSolved("TERM-L2-PRODI"),
+			"TERM-L2-PRODI did not mark solved!"
+		)
+
+		-- 4. Execute Level 3 Kill-Switch Exorcism in ER2 Archive -> banishes entities & opens exits!
+		local t3 = CodingPuzzleData.getTerminal("TERM-L3-KILLSWITCH")
+		plr.Character:PivotTo(MockRoblox.CFrame.new(t3.position.X, 3.0, t3.position.Z + 2.0))
+		sim:AdvanceTime(0.35, 0.1)
+		sim:FireServerAs(plr, submitRemote, {
+			action = "Submit",
+			terminalId = "TERM-L3-KILLSWITCH",
+			answers = { '"UMI_0xDEAD"', "purgeEntity", "true" },
+		})
+		sim:Step(0.1)
+		assert(CodingService.isExorcismCompleted(), "Kill-Switch Exorcism did not complete!")
+		assert(env.EntityAIService.isBanished(), "Entities were not banished by Kill-Switch!")
+		assert(
+			env.ObjectiveService.getSnapshot().exitShutterOpen == true,
+			"Exit shutters did not open after Kill-Switch Exorcism!"
+		)
+		assert(#sim.errors == 0, "Runtime errors during 3-Tier Kill-Switch Exorcism test")
 	end
 )
 

@@ -42,12 +42,12 @@
       "$ignoreUnknownInstances": true,
       "$path": "src/Lighting",
       "$properties": {
-        "Ambient": [0.02, 0.025, 0.035],
-        "OutdoorAmbient": [0.03, 0.035, 0.05],
-        "Brightness": 0.35,
-        "ClockTime": 23.75,
-        "FogEnd": 150.0,
-        "FogColor": [0.01, 0.01, 0.015],
+        "Ambient": [0.012, 0.015, 0.025],
+        "OutdoorAmbient": [0.02, 0.03, 0.055],
+        "Brightness": 0.09,
+        "ClockTime": 23.85,
+        "FogEnd": 62.0,
+        "FogColor": [0.015, 0.02, 0.035],
         "GlobalShadows": true
       }
     },

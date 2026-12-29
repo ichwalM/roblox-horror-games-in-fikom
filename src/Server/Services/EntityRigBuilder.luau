@@ -25,6 +25,8 @@ export type RigParts = {
 	rightArm: BasePart,
 	leftLeg: BasePart,
 	rightLeg: BasePart,
+	leftEye: BasePart?,
+	rightEye: BasePart?,
 	accent: BasePart?,
 	cloak: BasePart?,
 	light: PointLight?,
@@ -139,21 +141,35 @@ function EntityRigBuilder.createRig(
 		local head = createPart(
 			model,
 			"Head",
-			Vector3.new(1.5, 1.6, 1.5),
-			Color3.fromRGB(28, 22, 24),
+			Vector3.new(1.5, 1.85, 1.5),
+			Color3.fromRGB(16, 12, 16),
 			Enum.Material.Slate
+		)
+		local leftEye = createPart(
+			model,
+			"LeftEye",
+			Vector3.new(0.28, 0.16, 0.16),
+			Color3.fromRGB(255, 42, 42),
+			Enum.Material.Neon
+		)
+		local rightEye = createPart(
+			model,
+			"RightEye",
+			Vector3.new(0.28, 0.16, 0.16),
+			Color3.fromRGB(255, 42, 42),
+			Enum.Material.Neon
 		)
 		local accent = createPart(
 			model,
 			"ProjectorLantern",
-			Vector3.new(0.8, 0.8, 0.6),
-			Color3.fromRGB(225, 92, 42),
+			Vector3.new(0.65, 0.65, 0.5),
+			Color3.fromRGB(190, 26, 26),
 			Enum.Material.Neon
 		)
 		local light = Instance.new("PointLight")
 		light.Name = "LanternGlow"
-		light.Color = Color3.fromRGB(235, 110, 48)
-		light.Brightness = 1.6
+		light.Color = Color3.fromRGB(210, 32, 28)
+		light.Brightness = 1.45
 		light.Range = 18
 		light.Shadows = false
 		light.Parent = accent
@@ -196,6 +212,8 @@ function EntityRigBuilder.createRig(
 			rightArm = rightArm,
 			leftLeg = leftLeg,
 			rightLeg = rightLeg,
+			leftEye = leftEye,
+			rightEye = rightEye,
 			accent = accent,
 			cloak = cloak,
 			light = light,
@@ -221,8 +239,22 @@ function EntityRigBuilder.createRig(
 		local head = createPart(
 			model,
 			"Head",
-			Vector3.new(1.15, 1.25, 1.15),
-			Color3.fromRGB(224, 218, 206),
+			Vector3.new(1.15, 1.35, 1.15),
+			Color3.fromRGB(216, 210, 198),
+			Enum.Material.SmoothPlastic
+		)
+		local leftEye = createPart(
+			model,
+			"LeftEye",
+			Vector3.new(0.24, 0.28, 0.14),
+			Color3.fromRGB(12, 8, 10),
+			Enum.Material.SmoothPlastic
+		)
+		local rightEye = createPart(
+			model,
+			"RightEye",
+			Vector3.new(0.24, 0.28, 0.14),
+			Color3.fromRGB(12, 8, 10),
 			Enum.Material.SmoothPlastic
 		)
 		local accent = createPart(
@@ -278,6 +310,8 @@ function EntityRigBuilder.createRig(
 			rightArm = rightArm,
 			leftLeg = leftLeg,
 			rightLeg = rightLeg,
+			leftEye = leftEye,
+			rightEye = rightEye,
 			accent = accent,
 			cloak = nil,
 			light = light,
@@ -335,9 +369,19 @@ function EntityRigBuilder.updateRigPose(
 				* CFrame.new(0, 0.35, 0.18)
 				* CFrame.Angles(lean * 0.6, 0, 0)
 		end
-		parts.head.CFrame = baseCF * CFrame.new(0, 3.65, -0.15) * CFrame.Angles(lean * 0.5, 0, 0)
+		local headTwitch = math.sin(parts.animPhase * 3.7) * math.rad(11)
+		local headCF = baseCF
+			* CFrame.new(0, 3.85, -0.15)
+			* CFrame.Angles(lean * 0.5, 0, headTwitch)
+		parts.head.CFrame = headCF
+		if parts.leftEye then
+			parts.leftEye.CFrame = headCF * CFrame.new(-0.34, 0.14, -0.76)
+		end
+		if parts.rightEye then
+			parts.rightEye.CFrame = headCF * CFrame.new(0.34, 0.14, -0.76)
+		end
 		if parts.accent then
-			parts.accent.CFrame = baseCF * CFrame.new(0, 3.65, -0.95)
+			parts.accent.CFrame = headCF * CFrame.new(0, -0.35, -0.78)
 		end
 		if parts.light then
 			if state == "EnragedBlackout" then
@@ -375,7 +419,14 @@ function EntityRigBuilder.updateRigPose(
 		local armPitch = if observed then math.rad(-18) else math.rad(-75)
 		local headTilt = if observed then math.rad(14) else math.rad(-8)
 		parts.torso.CFrame = baseCF * CFrame.new(0, 1.05, 0)
-		parts.head.CFrame = baseCF * CFrame.new(0, 2.95, 0) * CFrame.Angles(0, 0, headTilt)
+		local headCF = baseCF * CFrame.new(0, 2.95, 0) * CFrame.Angles(0, 0, headTilt)
+		parts.head.CFrame = headCF
+		if parts.leftEye then
+			parts.leftEye.CFrame = headCF * CFrame.new(-0.26, 0.12, -0.58)
+		end
+		if parts.rightEye then
+			parts.rightEye.CFrame = headCF * CFrame.new(0.26, 0.12, -0.58)
+		end
 		if parts.accent then
 			parts.accent.CFrame = baseCF * CFrame.new(0, 3.65, -0.25)
 			parts.accent.Color = if observed

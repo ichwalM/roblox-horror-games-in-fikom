@@ -61,12 +61,12 @@ FlashlightController.__index = FlashlightController
 
 local AIM_SEND_INTERVAL_SEC = 1 / BalanceConfig.FLASHLIGHT_AIM_HZ -- 0.125s (8Hz <= 10Hz cap)
 local AIM_MIN_DELTA_DEG = 0.5
-local LOCAL_BASE_BRIGHTNESS = 2.65
-local LOCAL_RANGE_STUDS = 48
-local LOCAL_ANGLE_DEG = 56
-local REMOTE_BASE_BRIGHTNESS = 1.65
-local REMOTE_RANGE_STUDS = 36
-local REMOTE_ANGLE_DEG = 48
+local LOCAL_BASE_BRIGHTNESS = 3.6
+local LOCAL_RANGE_STUDS = 58
+local LOCAL_ANGLE_DEG = 40
+local REMOTE_BASE_BRIGHTNESS = 2.1
+local REMOTE_RANGE_STUDS = 42
+local REMOTE_ANGLE_DEG = 38
 local BEAM_COLOR = Color3.fromRGB(238, 244, 224)
 
 local function clampPitch(deg: number): number
