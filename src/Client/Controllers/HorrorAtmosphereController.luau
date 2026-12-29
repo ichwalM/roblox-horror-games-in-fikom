@@ -118,15 +118,20 @@ local function buildSoundFromRecipe(
 end
 
 local function findOrCreatePostEffect(className: string, name: string): Instance?
-	local existing = Lighting:FindFirstChildOfClass(className)
-	if existing then
+	-- Always resolve directly under Lighting by explicit canonical name
+	-- so FikomCCTVNightVision is NEVER clobbered.
+	local existing = Lighting:FindFirstChild(name)
+	if existing and existing.ClassName == className then
 		return existing
 	end
 	local horrorEffects = Lighting:FindFirstChild("HorrorEffects")
 	if horrorEffects then
-		local nested = horrorEffects:FindFirstChildOfClass(className)
-		if nested then
-			return nested
+		local template = horrorEffects:FindFirstChildOfClass(className)
+		if template then
+			local cloned = template:Clone()
+			cloned.Name = name
+			cloned.Parent = Lighting
+			return cloned
 		end
 	end
 	local ok, created = pcall(function()
@@ -272,19 +277,23 @@ function HorrorAtmosphereController.applyLightingPreset(
 		end)
 	end
 
-	local atmo = findOrCreatePostEffect("Atmosphere", "FikomAtmosphere")
+	local atmo = findOrCreatePostEffect("Atmosphere", Constants.LightingEffectNames.Atmosphere)
 	if atmo and preset.atmosphere then
 		applyEffectProperties(atmo, preset.atmosphere)
 	end
-	local cc = findOrCreatePostEffect("ColorCorrectionEffect", "FikomColorCorrection")
+	local cc = findOrCreatePostEffect(
+		"ColorCorrectionEffect",
+		Constants.LightingEffectNames.ColorCorrection
+	)
 	if cc and preset.colorCorrection then
 		applyEffectProperties(cc, preset.colorCorrection)
 	end
-	local bloom = findOrCreatePostEffect("BloomEffect", "FikomBloom")
+	local bloom = findOrCreatePostEffect("BloomEffect", Constants.LightingEffectNames.Bloom)
 	if bloom and preset.bloom then
 		applyEffectProperties(bloom, preset.bloom)
 	end
-	local dof = findOrCreatePostEffect("DepthOfFieldEffect", "FikomDepthOfField")
+	local dof =
+		findOrCreatePostEffect("DepthOfFieldEffect", Constants.LightingEffectNames.DepthOfField)
 	if dof and preset.depthOfField then
 		applyEffectProperties(dof, preset.depthOfField)
 	end

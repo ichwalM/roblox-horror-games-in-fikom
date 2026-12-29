@@ -113,8 +113,8 @@ function FlashlightController.new(callbacks: Callbacks?): Controller
 		_connections = {} :: { RBXScriptConnection },
 		_started = false,
 
-		_predictedOn = true,
-		_serverOn = true,
+		_predictedOn = false,
+		_serverOn = false,
 		_battery = BalanceConfig.MAX_FLASHLIGHT_BATTERY,
 		_localStatus = Constants.PlayerStatuses.Alive :: Types.PlayerStatus,
 		_threatIntensity = 0,

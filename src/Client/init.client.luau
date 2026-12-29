@@ -11,10 +11,14 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BalanceConfig = require(Shared:WaitForChild("BalanceConfig"))
 local Constants = require(Shared:WaitForChild("Constants"))
-local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
+local Net = Shared:WaitForChild("Net")
+local Remotes = require(Net:WaitForChild("Remotes"))
+local VitalsCodec = require(Net:WaitForChild("VitalsCodec"))
 local Types = require(Shared:WaitForChild("Types"))
 
 local Controllers = script:WaitForChild("Controllers")
@@ -49,6 +53,7 @@ local reviveEvent = Remotes.waitForRemote(Constants.Remotes.ReviveRequest) :: Re
 local cctvPingEvent = Remotes.waitForRemote(Constants.Remotes.CCTVPingRequest) :: RemoteEvent
 local directorCueEvent = Remotes.waitForRemote(Constants.Remotes.DirectorCue) :: RemoteEvent
 local matchSummaryEvent = Remotes.waitForRemote(Constants.Remotes.MatchSummarySync) :: RemoteEvent
+local profileSyncEvent = Remotes.waitForRemote(Constants.Remotes.ProfileSync) :: RemoteEvent
 local aimUnreliableEvent =
 	Remotes.waitForRemote(Constants.Remotes.FlashlightAimUnreliable) :: UnreliableRemoteEvent
 
@@ -121,6 +126,43 @@ local localCrowdNoise = 0
 local localThreatIntensity = 0
 local currentHumanoid: Humanoid? = nil
 local currentReviveTargetUserId: number? = nil
+local currentReviveTargetName: string? = nil
+local currentReviveElapsedSec = 0
+local reviveStartedByKeyHold = false
+local activeHidingSpotId: string? = nil
+local activeHidingTag: Types.FikomTag? = nil
+local rosterByUserId: { [number]: Types.PlayerVitalRecord } = {}
+
+local function lookupPlayerName(userId: number): string
+	local plr = Players:GetPlayerByUserId(userId)
+	if plr then
+		return plr.Name
+	end
+	local cached = rosterByUserId[userId]
+	if cached and type(cached.name) == "string" then
+		return cached.name
+	end
+	return "Mahasiswa_" .. tostring(userId)
+end
+
+local function cancelActiveRevive(sendToServer: boolean)
+	if currentReviveTargetUserId == nil then
+		return
+	end
+	local targetUid = currentReviveTargetUserId
+	currentReviveTargetUserId = nil
+	currentReviveTargetName = nil
+	currentReviveElapsedSec = 0
+	reviveStartedByKeyHold = false
+	hud:showReviveProgress(0, nil)
+	if sendToServer then
+		local payload: Types.ReviveRequestPayload = {
+			targetUserId = targetUid,
+			active = false,
+		}
+		reviveEvent:FireServer(payload)
+	end
+end
 
 local function getInstancePosition(inst: Instance): Vector3?
 	if inst:IsA("BasePart") then
@@ -186,10 +228,11 @@ local function findNearestDownedTeammate(): (number?, string?)
 			local otherRoot = plr.Character:FindFirstChild("HumanoidRootPart")
 			if otherRoot and otherRoot:IsA("BasePart") then
 				local dist = (otherRoot.Position - origin).Magnitude
-				if
-					dist <= bestDist
-					and plr:GetAttribute("Status") == Constants.PlayerStatuses.Downed
-				then
+				local attrStatus = plr:GetAttribute(Constants.PlayerAttributes.Status)
+				local rec = rosterByUserId[plr.UserId]
+				local isDowned = attrStatus == Constants.PlayerStatuses.Downed
+					or (rec ~= nil and rec.status == Constants.PlayerStatuses.Downed)
+				if dist <= bestDist and isDowned then
 					bestDist = dist
 					bestUid = plr.UserId
 					bestName = plr.Name
@@ -201,11 +244,24 @@ local function findNearestDownedTeammate(): (number?, string?)
 end
 
 local function dispatchInteract()
-	-- If hidden, request ExitHide immediately.
+	-- If hidden, request ExitHide with cached spot ID/tag (also resolved authoritatively on server).
 	if localStatus == Constants.PlayerStatuses.Hidden then
+		local attrSpotId = if localPlayer
+			then localPlayer:GetAttribute(Constants.PlayerAttributes.HidingSpotId)
+			else nil
+		local attrTag = if localPlayer
+			then localPlayer:GetAttribute(Constants.PlayerAttributes.HidingTag)
+			else nil
+		local resolvedId = if type(attrSpotId) == "string" and #attrSpotId > 0
+			then attrSpotId
+			else (activeHidingSpotId or "")
+		local resolvedTag: Types.FikomTag = if attrTag == Constants.Tags.FikomUnderDesk
+				or attrTag == Constants.Tags.FikomLocker
+			then attrTag :: Types.FikomTag
+			else (activeHidingTag or Constants.Tags.FikomLocker)
 		local payload: Types.InteractRequestPayload = {
-			targetId = "",
-			tag = Constants.Tags.FikomLocker,
+			targetId = resolvedId,
+			tag = resolvedTag,
 			action = Constants.InteractActions.ExitHide,
 			targetInstance = nil,
 		}
@@ -221,8 +277,11 @@ local function dispatchInteract()
 			active = true,
 		}
 		currentReviveTargetUserId = downedUid
+		currentReviveTargetName = downedName
+		currentReviveElapsedSec = 0
+		reviveStartedByKeyHold = UserInputService:IsKeyDown(Enum.KeyCode.E)
 		reviveEvent:FireServer(payload)
-		hud:showReviveProgress(0.1, downedName)
+		hud:showReviveProgress(0.05, downedName)
 		return
 	end
 
@@ -238,6 +297,10 @@ local function dispatchInteract()
 
 	local action = INTERACT_ACTION_BY_TAG[tag]
 	if action then
+		if action == Constants.InteractActions.EnterHide then
+			activeHidingSpotId = targetId
+			activeHidingTag = tag
+		end
 		local payload: Types.InteractRequestPayload = {
 			targetId = targetId,
 			tag = tag,
@@ -342,10 +405,16 @@ table.insert(
 
 table.insert(
 	connections,
-	vitalsSyncEvent.OnClientEvent:Connect(function(batch: Types.PlayerVitalsBatchPayload)
+	vitalsSyncEvent.OnClientEvent:Connect(function(packet: Types.VitalsWirePacket)
+		local batch = VitalsCodec.decodeBatch(packet, lookupPlayerName)
 		if type(batch) ~= "table" or type(batch.players) ~= "table" then
 			return
 		end
+		table.clear(rosterByUserId)
+		for _, rec in ipairs(batch.players) do
+			rosterByUserId[rec.userId] = rec
+		end
+
 		hud:updateVitalsBatch(batch.players, localUserId)
 		flashlight:syncTeammateVitals(batch.players)
 		cctv:updateRoster(batch.players)
@@ -359,9 +428,23 @@ table.insert(
 				movement:setLocalVitals(rec.stamina, rec.sanity, rec.crowdNoise, rec.movement)
 				flashlight:setLocalState(rec.flashlightOn, rec.battery, rec.status)
 				cctv:setLocalStatus(rec.status)
-				if currentReviveTargetUserId and rec.status ~= Constants.PlayerStatuses.Alive then
-					currentReviveTargetUserId = nil
-					hud:showReviveProgress(0, nil)
+
+				if rec.status ~= Constants.PlayerStatuses.Hidden then
+					activeHidingSpotId = nil
+					activeHidingTag = nil
+				end
+
+				if currentReviveTargetUserId ~= nil then
+					local targetRec = rosterByUserId[currentReviveTargetUserId]
+					local targetStillDowned = targetRec ~= nil
+						and targetRec.status == Constants.PlayerStatuses.Downed
+					if rec.status ~= Constants.PlayerStatuses.Alive then
+						cancelActiveRevive(true)
+					elseif not targetStillDowned then
+						cancelActiveRevive(false)
+					elseif type(rec.reviveProgress) == "number" and rec.reviveProgress > 0 then
+						hud:showReviveProgress(rec.reviveProgress, currentReviveTargetName)
+					end
 				end
 				break
 			end
@@ -391,13 +474,36 @@ table.insert(
 table.insert(
 	connections,
 	matchSummaryEvent.OnClientEvent:Connect(function(payload: Types.MatchSummaryPayload)
+		cancelActiveRevive(false)
 		hud:showMatchSummary(payload :: any)
+	end)
+)
+
+table.insert(
+	connections,
+	profileSyncEvent.OnClientEvent:Connect(function(payload: Types.ProfileSyncPayload)
+		hud:updateProfile(payload)
+		if type(payload) == "table" and type(payload.newlyUnlockedTapeId) == "string" then
+			hud:showToast("ARSIP TERBUKA", "Rekaman skripsi baru ditambahkan ke Arsip Anda!", false)
+		end
+	end)
+)
+
+table.insert(
+	connections,
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.KeyCode == Enum.KeyCode.E and reviveStartedByKeyHold then
+			cancelActiveRevive(true)
+		end
 	end)
 )
 
 -- Character Respawn & Player Removal Cleanup
 local function bindCharacter(character: Model)
 	currentHumanoid = character:FindFirstChildOfClass("Humanoid")
+	cancelActiveRevive(false)
+	activeHidingSpotId = nil
+	activeHidingTag = nil
 	movement:onCharacterAdded(character)
 	flashlight:onCharacterAdded(character)
 	if cctv:isInCCTV() then
@@ -414,6 +520,10 @@ if localPlayer then
 		connections,
 		Players.PlayerRemoving:Connect(function(player: Player)
 			flashlight:removePlayer(player.UserId)
+			rosterByUserId[player.UserId] = nil
+			if currentReviveTargetUserId == player.UserId then
+				cancelActiveRevive(false)
+			end
 		end)
 	)
 end
@@ -449,6 +559,28 @@ table.insert(
 			atmoFrame.vhsScanlineAlpha,
 			atmoFrame.dangerPulseAlpha
 		)
+		-- Smoothly animate active co-op revive progress ring from attribute/record/elapsed timer
+		if currentReviveTargetUserId ~= nil then
+			currentReviveElapsedSec += math.min(dt, 0.1)
+			local attrProg = if localPlayer
+				then localPlayer:GetAttribute(Constants.PlayerAttributes.ReviveProgress)
+				else nil
+			local rec = rosterByUserId[localUserId]
+			local progress = if type(attrProg) == "number" and attrProg > 0
+				then math.clamp(if attrProg > 1 then attrProg / 100 else attrProg, 0, 1)
+				elseif
+					rec
+					and type(rec.reviveProgress) == "number"
+					and rec.reviveProgress > 0
+				then math.clamp(rec.reviveProgress, 0, 1)
+				else math.clamp(
+					currentReviveElapsedSec / BalanceConfig.REVIVE_DURATION_SEC,
+					0,
+					1
+				)
+			hud:showReviveProgress(progress, currentReviveTargetName)
+		end
+
 		hud:step(dt)
 
 		-- Combine smooth head-bob + camera trauma shake on Humanoid.CameraOffset

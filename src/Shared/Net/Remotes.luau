@@ -34,6 +34,7 @@ local ORDERED_REMOTE_NAMES: { Types.RemoteName } = {
 	Constants.Remotes.CCTVPingRequest,
 	Constants.Remotes.DirectorCue,
 	Constants.Remotes.MatchSummarySync,
+	Constants.Remotes.ProfileSync,
 	Constants.Remotes.FlashlightAimUnreliable,
 }
 
@@ -183,6 +184,8 @@ local function estimateValueBytes(
 		return 5
 	elseif t == "string" then
 		return 2 + #(value :: string)
+	elseif t == "buffer" then
+		return 2 + buffer.len(value :: buffer)
 	elseif t == "Vector3" then
 		return 13
 	elseif t == "Vector2" then
