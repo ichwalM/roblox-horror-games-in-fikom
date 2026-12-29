@@ -1602,6 +1602,17 @@ runTest(
 		local sim = env.sim
 		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
 		sim:Step(0.1)
+		local function parkEntitiesFar()
+			local st = env.EntityAIService.getStalkerDetailed()
+			if st then
+				st.position = MockRoblox.Vector3.new(110, 38, 80)
+				st.pathQueue = {}
+			end
+			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+				mq.position = MockRoblox.Vector3.new(110, 38, 80)
+			end
+		end
+		parkEntitiesFar()
 
 		local plr = env.players[1]
 		local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
@@ -1650,6 +1661,7 @@ runTest(
 		assert(hrp.Anchored == false, "P1-5 regression: HRP remained Anchored after ExitHide!")
 
 		-- 2) FikomUnderDesk enter -> Anchored == true -> ExitHide with empty targetId & Locker tag -> works!
+		parkEntitiesFar()
 		local desk = sim.CollectionService:GetTagged("FikomUnderDesk")[1]
 		local deskId = getInstId(desk, "FikomUnderDesk")
 		sim:MovePlayerTo(plr, getInstPosition(desk) + MockRoblox.Vector3.new(0, 0, 2.5))
@@ -1865,6 +1877,17 @@ runTest(
 		)
 
 		local plr = env.players[1]
+		local function parkEntitiesFar()
+			local st = env.EntityAIService.getStalkerDetailed()
+			if st then
+				st.position = MockRoblox.Vector3.new(110, 38, 80)
+				st.pathQueue = {}
+			end
+			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+				mq.position = MockRoblox.Vector3.new(110, 38, 80)
+			end
+		end
+		parkEntitiesFar()
 		-- Trigger ThesisTape via ProximityPrompt -> collected + Transparency == 1 + prompt disabled
 		local tape = sim.CollectionService:GetTagged("FikomThesisTape")[1]
 		local tapePrompt = tape:FindFirstChild("FikomPrompt")
@@ -2155,9 +2178,20 @@ runTest(
 			lastPayload = payload
 		end)
 
-		-- Collect 3 thesis tapes -> ProfileService unlocks all 3 & fires ProfileSync
+		-- Collect 3 thesis tapes deterministically (sorted by Name, keeping horror entities away)
 		local tapes = sim.CollectionService:GetTagged("FikomThesisTape")
+		table.sort(tapes, function(a, b)
+			return a.Name < b.Name
+		end)
 		for i = 1, 3 do
+			local st = env.EntityAIService.getStalkerDetailed()
+			if st then
+				st.position = MockRoblox.Vector3.new(-110, -15, -80)
+				st.pathQueue = {}
+			end
+			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+				mq.position = MockRoblox.Vector3.new(-110, 38, -80)
+			end
 			sim:MovePlayerTo(plr, getInstPosition(tapes[i]) + MockRoblox.Vector3.new(1.5, 0, 0))
 			sim:AdvanceTime(0.25, 0.05)
 			sim:TriggerPrompt(tapes[i]:FindFirstChild("FikomPrompt"), plr)

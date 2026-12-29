@@ -3386,6 +3386,9 @@ function MockRoblox.new(options: { [string]: any }?)
 				table.insert(list, inst)
 			end
 		end
+		table.sort(list, function(a, b)
+			return a.Name < b.Name
+		end)
 		return list
 	end
 	csSt.methods.GetInstanceAddedSignal = function(_, tag: string)
