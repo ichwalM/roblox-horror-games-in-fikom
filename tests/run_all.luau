@@ -92,11 +92,14 @@ local function bootFullWorld(playerCount: number, bootClients: boolean?)
 		MapLayout = sim:RequireModule(sharedFolder:FindFirstChild("MapLayout")),
 		RateLimiter = sim:RequireModule(netFolder:FindFirstChild("RateLimiter")),
 		Remotes = sim:RequireModule(netFolder:FindFirstChild("Remotes")),
+		VitalsCodec = sim:RequireModule(netFolder:FindFirstChild("VitalsCodec")),
 		MapControllers = sim:RequireModule(serverRoot:FindFirstChild("MapControllers")),
 		PlayerStateService = sim:RequireModule(servicesFolder:FindFirstChild("PlayerStateService")),
 		ObjectiveService = sim:RequireModule(servicesFolder:FindFirstChild("ObjectiveService")),
 		DirectorService = sim:RequireModule(servicesFolder:FindFirstChild("DirectorService")),
 		EntityAIService = sim:RequireModule(servicesFolder:FindFirstChild("EntityAIService")),
+		EntityRigBuilder = sim:RequireModule(servicesFolder:FindFirstChild("EntityRigBuilder")),
+		ProfileService = sim:RequireModule(servicesFolder:FindFirstChild("ProfileService")),
 		RoundManager = sim:RequireModule(servicesFolder:FindFirstChild("RoundManager")),
 		players = {} :: { any },
 	}
@@ -1512,7 +1515,8 @@ runTest(
 		local sim = env.sim
 
 		local vitalsSample = env.PlayerStateService.buildVitalsBatch(sim.clock)
-		local vitals10HzWireKBps = env.Remotes.estimateEgressKBps(vitalsSample, 10)
+		local vitalsBuf = env.VitalsCodec.encodeBatch(vitalsSample)
+		local vitals10HzWireKBps = env.Remotes.estimateEgressKBps(vitalsBuf, 10)
 
 		collectedMetrics.match20PEscaped = summary.escapedCount
 		collectedMetrics.match20PTapes = summary.tapesCollected
@@ -1522,12 +1526,13 @@ runTest(
 
 		print(
 			string.format(
-				"    [20P Telemetry] Escaped: %d/20 | Tapes: %d/%d | Measured Egress: %.2f KB/s/client (Roblox wire-framed) | 10Hz Vitals Snapshot: %.2f KB/s (Raw un-interned JSON equiv: %.2f KB/s) | Budget: < 28.00 KB/s",
+				"    [20P Telemetry] Escaped: %d/20 | Tapes: %d/%d | Total Active Egress: %.2f KB/s/client (< 28 KB/s) | 10Hz VitalsCodec Buffer: %.2f KB/s (%d B/tick, < 6.00 KB/s) | Raw Equiv: %.2f KB/s",
 				summary.escapedCount,
 				summary.tapesCollected,
 				summary.tapesRequired,
 				wireKBps,
 				vitals10HzWireKBps,
+				buffer.len(vitalsBuf),
 				rawKBps
 			)
 		)
@@ -1539,11 +1544,11 @@ runTest(
 		assert(summary.awards.ChaseSurvivor ~= nil, "Missing ChaseSurvivor award")
 		assert(summary.awards.CCTVSpotter ~= nil, "Missing CCTVSpotter award")
 
-		-- Enforce < 28 KB/s per-client server egress budget
+		-- Enforce < 28 KB/s total server egress AND < 6.00 KB/s binary VitalsCodec budget
 		assert(
-			wireKBps < 28.0 and vitals10HzWireKBps < 28.0,
+			wireKBps < 28.0 and vitals10HzWireKBps < 6.0,
 			string.format(
-				"20P server egress exceeded 28 KB/s budget! wire=%.2f KB/s, vitals10Hz=%.2f KB/s",
+				"20P server egress exceeded budget! total=%.2f KB/s (<28), vitalsBuf=%.2f KB/s (<6)",
 				wireKBps,
 				vitals10HzWireKBps
 			)
@@ -1581,6 +1586,788 @@ runTest(
 		end
 		assert(#sim.Players:GetPlayers() == 15, "Expected 15 remaining players after 5 disconnects")
 		assert(#sim.errors == 0, "Runtime errors during 20P lifecycle / Round 2 reset / disconnect")
+	end
+)
+
+-- ============================================================================
+-- SUITE 7: v1.1.0 Live-Studio P0 & P1 Regression Verification
+-- ============================================================================
+print("\n--- Suite 7: v1.1.0 Live-Studio P0 & P1 Regression Gate ---")
+
+runTest(
+	"v1.1.0 StudioFixes",
+	"P0-1 & P1-5: ExitHide with empty targetId (Locker & UnderDesk) + HumanoidRootPart.Anchored safety",
+	function()
+		local env = bootFullWorld(2, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local plr = env.players[1]
+		local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+		local interactRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("InteractRequest")
+
+		-- 1) FikomLocker enter -> Anchored == true -> ExitHide with empty targetId -> Anchored == false
+		local locker = sim.CollectionService:GetTagged("FikomLocker")[1]
+		local lockerId = getInstId(locker, "FikomLocker")
+		sim:MovePlayerTo(plr, getInstPosition(locker) + MockRoblox.Vector3.new(0, 0, 2.5))
+		sim:AdvanceTime(0.25, 0.05)
+
+		sim:FireServerAs(plr, interactRemote, {
+			targetId = lockerId,
+			tag = "FikomLocker",
+			action = "EnterHide",
+			targetInstance = locker,
+		})
+		sim:Step(0.1)
+		assert(
+			env.PlayerStateService.getState(plr.UserId).status == "Hidden",
+			"Failed to enter FikomLocker"
+		)
+		assert(
+			hrp.Anchored == true,
+			"P1-5 regression: HRP must be Anchored=true while hidden in Locker"
+		)
+		assert(plr:GetAttribute("Status") == "Hidden", "P0-2 regression: Status attr not Hidden")
+		assert(
+			plr:GetAttribute("HidingSpotId") == lockerId,
+			"P0-2 regression: HidingSpotId attr mismatch"
+		)
+
+		-- Reproduce v1.0.0 Studio bug payload: empty targetId "" on ExitHide
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(plr, interactRemote, {
+			targetId = "",
+			tag = "FikomLocker",
+			action = "ExitHide",
+			targetInstance = nil,
+		})
+		sim:Step(0.1)
+		assert(
+			env.PlayerStateService.getState(plr.UserId).status == "Alive",
+			"P0-1 regression: ExitHide with empty targetId failed for FikomLocker!"
+		)
+		assert(hrp.Anchored == false, "P1-5 regression: HRP remained Anchored after ExitHide!")
+
+		-- 2) FikomUnderDesk enter -> Anchored == true -> ExitHide with empty targetId & Locker tag -> works!
+		local desk = sim.CollectionService:GetTagged("FikomUnderDesk")[1]
+		local deskId = getInstId(desk, "FikomUnderDesk")
+		sim:MovePlayerTo(plr, getInstPosition(desk) + MockRoblox.Vector3.new(0, 0, 2.5))
+		sim:AdvanceTime(0.25, 0.05)
+
+		sim:FireServerAs(plr, interactRemote, {
+			targetId = deskId,
+			tag = "FikomUnderDesk",
+			action = "EnterHide",
+			targetInstance = desk,
+		})
+		sim:Step(0.1)
+		assert(
+			env.PlayerStateService.getState(plr.UserId).status == "Hidden" and hrp.Anchored == true,
+			"Failed to enter FikomUnderDesk with Anchored=true"
+		)
+		assert(
+			plr:GetAttribute("HidingTag") == "FikomUnderDesk",
+			"HidingTag attr mismatch for UnderDesk"
+		)
+
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(plr, interactRemote, {
+			targetId = "",
+			tag = "FikomLocker",
+			action = "ExitHide",
+			targetInstance = nil,
+		})
+		sim:Step(0.1)
+		assert(
+			env.PlayerStateService.getState(plr.UserId).status == "Alive" and hrp.Anchored == false,
+			"P0-1 regression: ExitHide with empty targetId failed for FikomUnderDesk!"
+		)
+
+		-- 3) Downed while hidden must also restore Anchored == false
+		sim:AdvanceTime(0.25, 0.05)
+		sim:FireServerAs(plr, interactRemote, {
+			targetId = deskId,
+			tag = "FikomUnderDesk",
+			action = "EnterHide",
+			targetInstance = desk,
+		})
+		sim:Step(0.1)
+		assert(hrp.Anchored == true, "Expected Anchored=true before downPlayer")
+		env.PlayerStateService.downPlayer(plr.UserId, "SangPengujiMalam")
+		assert(hrp.Anchored == false, "P1-5 regression: downPlayer while Hidden left HRP Anchored!")
+		assert(#sim.errors == 0, "Runtime errors in P0-1/P1-5 test")
+	end
+)
+
+runTest(
+	"v1.1.0 StudioFixes",
+	"P0-2: PlayerAttributes sync (Status/ReviveProgress) + 3.5s Co-op Revive progress & cancel",
+	function()
+		local env = bootFullWorld(2, true)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local victim = env.players[1]
+		local medic = env.players[2]
+		local arena = env.MapLayout.Rooms.F1_MainLobby.center
+		sim:MovePlayerTo(victim, arena)
+		sim:MovePlayerTo(medic, arena + MockRoblox.Vector3.new(2.0, 0, 0))
+
+		local function keepEntitiesFar()
+			local st = env.EntityAIService.getStalkerDetailed()
+			if st then
+				st.position = MockRoblox.Vector3.new(-110, -15, -80)
+			end
+			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+				mq.position = MockRoblox.Vector3.new(-110, 38, -80)
+			end
+		end
+
+		env.PlayerStateService.downPlayer(victim.UserId, "SangPengujiMalam")
+		assert(
+			victim:GetAttribute("Status") == "Downed",
+			"P0-2 regression: victim Status attr not Downed"
+		)
+
+		local reviveRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("ReviveRequest")
+		sim:FireServerAs(medic, reviveRemote, { targetUserId = victim.UserId, active = true })
+		for _ = 1, 15 do
+			keepEntitiesFar()
+			sim:Step(0.1)
+		end
+
+		local midProgress = victim:GetAttribute("ReviveProgress")
+		assert(
+			type(midProgress) == "number" and midProgress >= 30 and midProgress < 100,
+			"P0-2 regression: ReviveProgress attribute did not advance mid-revive, got "
+				.. tostring(midProgress)
+		)
+		assert(
+			medic:GetAttribute("ReviveTargetUserId") == victim.UserId,
+			"P0-2 regression: medic ReviveTargetUserId attr mismatch"
+		)
+
+		-- Cancel mid-revive -> progress decays and target clears
+		sim:FireServerAs(medic, reviveRemote, { targetUserId = victim.UserId, active = false })
+		for _ = 1, 5 do
+			keepEntitiesFar()
+			sim:Step(0.1)
+		end
+		assert(
+			(medic:GetAttribute("ReviveTargetUserId") or 0) == 0,
+			"Revive cancel did not clear ReviveTargetUserId"
+		)
+
+		-- Resume & complete 3.5s revive
+		sim:FireServerAs(medic, reviveRemote, { targetUserId = victim.UserId, active = true })
+		for _ = 1, 40 do
+			keepEntitiesFar()
+			sim:Step(0.1)
+		end
+		assert(
+			victim:GetAttribute("Status") == "Alive",
+			"Completed revive did not set Status=Alive attr"
+		)
+		assert(
+			(victim:GetAttribute("ReviveProgress") or 0) == 0,
+			"Completed revive did not reset ReviveProgress attr to 0"
+		)
+		assert(#sim.errors == 0, "Runtime errors in P0-2 revive attribute test")
+	end
+)
+
+runTest(
+	"v1.1.0 StudioFixes",
+	"P0-3: Procedural 3D Entity Rigs in Workspace.FikomEntities, keyframe animation & LOS self-exclusion",
+	function()
+		local env = bootFullWorld(1, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local entitiesRoot = sim.Workspace:FindFirstChild(env.Constants.ENTITIES_ROOT_NAME)
+		assert(entitiesRoot ~= nil, "P0-3 regression: Workspace.FikomEntities folder missing!")
+
+		local stalkerRig = entitiesRoot:FindFirstChild("SangPengujiMalam_1")
+		assert(
+			stalkerRig ~= nil and stalkerRig:IsA("Model"),
+			"P0-3 regression: SangPengujiMalam_1 3D Model rig missing!"
+		)
+		assert(stalkerRig:FindFirstChild("Torso") ~= nil, "Stalker rig missing Torso")
+		assert(stalkerRig:FindFirstChild("TogaCloak") ~= nil, "Stalker rig missing TogaCloak")
+		assert(
+			stalkerRig:FindFirstChild("ProjectorLantern") ~= nil,
+			"Stalker rig missing ProjectorLantern"
+		)
+
+		local manRig = entitiesRoot:FindFirstChild("ManekinPenyiaran_1")
+		assert(
+			manRig ~= nil and manRig:IsA("Model"),
+			"P0-3 regression: ManekinPenyiaran_1 3D Model rig missing!"
+		)
+		assert(manRig:FindFirstChild("TallyLight") ~= nil, "Mannequin rig missing TallyLight")
+
+		local initialArmCF = stalkerRig:FindFirstChild("LeftArm").CFrame
+		sim:AdvanceTime(1.0, 0.1)
+		local movedArmCF = stalkerRig:FindFirstChild("LeftArm").CFrame
+		assert(
+			(movedArmCF.Position - initialArmCF.Position).Magnitude > 0.05,
+			"P0-3 regression: Stalker 3D rig parts did not move/animate during step(dt)!"
+		)
+
+		-- Verify ManekinPenyiaran LOS raycast excludes its own 3D rig (still freezes when directly observed!)
+		local observer = env.players[1]
+		local m = env.EntityAIService.getMannequins()[1]
+		local pPos = MockRoblox.Vector3.new(0, 80, 0)
+		local mPos = MockRoblox.Vector3.new(0, 80, -20)
+		m.position = mPos
+		local lookAtCF = MockRoblox.CFrame.lookAt(pPos, mPos)
+		observer.Character:PivotTo(lookAtCF)
+		observer.Character.Head.CFrame = lookAtCF + MockRoblox.Vector3.new(0, 1.5, 0)
+
+		sim:AdvanceTime(0.6, 0.1)
+		assert(
+			m.state == "FrozenObserved" and manRig:GetAttribute("IsObserved") == true,
+			"P0-3 regression: ManekinPenyiaran 3D rig blocked its own LOS raycast!"
+		)
+		assert(#sim.errors == 0, "Runtime errors in P0-3 3D entity rig test")
+	end
+)
+
+runTest(
+	"v1.1.0 StudioFixes",
+	"P0-4: 101 Indonesian ProximityPrompts, PromptTriggered interact, prop hiding & continuous radio latch",
+	function()
+		local env = bootFullWorld(2, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local fikomMap = sim.Workspace:FindFirstChild("FikomMap")
+		local promptCount = 0
+		for _, desc in ipairs(fikomMap:GetDescendants()) do
+			if desc.ClassName == "ProximityPrompt" and desc.Name == "FikomPrompt" then
+				promptCount += 1
+				assert(
+					desc.MaxActivationDistance <= 10.5,
+					"Prompt MaxActivationDistance too large: "
+						.. tostring(desc.MaxActivationDistance)
+				)
+			end
+		end
+		collectedMetrics.proximityPromptCount = promptCount
+		assert(
+			promptCount == 101,
+			"P0-4 regression: Expected 101 Indonesian ProximityPrompts, got "
+				.. tostring(promptCount)
+		)
+
+		local plr = env.players[1]
+		-- Trigger ThesisTape via ProximityPrompt -> collected + Transparency == 1 + prompt disabled
+		local tape = sim.CollectionService:GetTagged("FikomThesisTape")[1]
+		local tapePrompt = tape:FindFirstChild("FikomPrompt")
+		assert(
+			tapePrompt ~= nil and tapePrompt.Enabled == true,
+			"Missing enabled FikomPrompt on tape"
+		)
+		sim:MovePlayerTo(plr, getInstPosition(tape) + MockRoblox.Vector3.new(1.5, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:TriggerPrompt(tapePrompt, plr)
+		sim:Step(0.1)
+
+		assert(tape:GetAttribute("Collected") == true, "PromptTriggered failed to collect tape")
+		assert(tape.Transparency == 1, "P0-4 regression: Collected tape Transparency must be 1")
+		assert(
+			tapePrompt.Enabled == false,
+			"P0-4 regression: Collected tape prompt must be disabled"
+		)
+
+		-- Trigger FuseItem via ProximityPrompt -> hidden & disabled
+		local fuse = sim.CollectionService:GetTagged("FikomFuseItem")[1]
+		local fusePrompt = fuse:FindFirstChild("FikomPrompt")
+		sim:MovePlayerTo(plr, getInstPosition(fuse) + MockRoblox.Vector3.new(1.5, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:TriggerPrompt(fusePrompt, plr)
+		sim:Step(0.1)
+		assert(fuse:GetAttribute("PickedUp") == true, "PromptTriggered failed to pick up fuse")
+		assert(
+			fuse.Transparency == 1 and fusePrompt.Enabled == false,
+			"Collected fuse not hidden/disabled"
+		)
+
+		-- Restore power via socket + 3 breakers, then trigger FikomRadioConsole ONCE -> advances continuously!
+		local socket = sim.CollectionService:GetTagged("FikomFuseSocket")[1]
+		sim:MovePlayerTo(plr, getInstPosition(socket) + MockRoblox.Vector3.new(1.5, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:TriggerPrompt(socket:FindFirstChild("FikomPrompt"), plr)
+		sim:AdvanceTime(0.25, 0.05)
+
+		-- Add remaining fuses if scaling > 1
+		local scaling = env.BalanceConfig.getMatchScaling(2)
+		local fuses = sim.CollectionService:GetTagged("FikomFuseItem")
+		local sockets = sim.CollectionService:GetTagged("FikomFuseSocket")
+		for i = 2, scaling.fusesRequired do
+			sim:MovePlayerTo(plr, getInstPosition(fuses[i]) + MockRoblox.Vector3.new(1.5, 0, 0))
+			sim:AdvanceTime(0.25, 0.05)
+			sim:TriggerPrompt(fuses[i]:FindFirstChild("FikomPrompt"), plr)
+			sim:MovePlayerTo(plr, getInstPosition(sockets[i]) + MockRoblox.Vector3.new(1.5, 0, 0))
+			sim:AdvanceTime(0.25, 0.05)
+			sim:TriggerPrompt(sockets[i]:FindFirstChild("FikomPrompt"), plr)
+		end
+
+		for _, breaker in ipairs(sim.CollectionService:GetTagged("FikomBreaker")) do
+			sim:MovePlayerTo(plr, getInstPosition(breaker) + MockRoblox.Vector3.new(1.5, 0, 0))
+			sim:AdvanceTime(0.25, 0.05)
+			sim:TriggerPrompt(breaker:FindFirstChild("FikomPrompt"), plr)
+		end
+		assert(env.ObjectiveService.isPowerRestored() == true, "Power not restored via prompts")
+
+		local radio = sim.CollectionService:GetTagged("FikomRadioConsole")[1]
+		sim:MovePlayerTo(plr, getInstPosition(radio) + MockRoblox.Vector3.new(2.0, 0, 0))
+		sim:AdvanceTime(0.25, 0.05)
+		sim:TriggerPrompt(radio:FindFirstChild("FikomPrompt"), plr)
+		-- Advance 5.0s WITHOUT spamming E again -> radio latches continuously!
+		for _ = 1, 50 do
+			local st = env.EntityAIService.getStalkerDetailed()
+			if st then
+				st.position = MockRoblox.Vector3.new(-110, -15, -80)
+			end
+			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+				mq.position = MockRoblox.Vector3.new(-110, 38, -80)
+			end
+			sim:Step(0.1)
+		end
+		assert(
+			env.ObjectiveService.getSnapshot().radioProgressSec >= 4.5,
+			"P0-4 regression: Radio console stalled instead of latching continuously, progress="
+				.. tostring(env.ObjectiveService.getSnapshot().radioProgressSec)
+		)
+
+		-- Reset round restores tape & fuse visibility + prompts
+		env.MapControllers.resetForNewRound()
+		assert(
+			tape.Transparency == 0 and tapePrompt.Enabled == true,
+			"P0-4 regression: resetForNewRound did not restore tape visibility/prompt"
+		)
+		assert(#sim.errors == 0, "Runtime errors in P0-4 ProximityPrompt test")
+	end
+)
+
+runTest(
+	"v1.1.0 StudioFixes",
+	"P1-6, P1-7 & P1-8: LightingEffectNames + DepthOfField + CCTV isolation, CharacterAdded WalkSpeed=12 & Flashlight false",
+	function()
+		local env = bootFullWorld(1, true)
+		local sim = env.sim
+
+		-- P1-6: Direct Lighting post-effects + DepthOfField update + FikomCCTVNightVision isolation
+		local nv = sim.Instance.new("ColorCorrectionEffect", sim.Lighting)
+		nv.Name = env.Constants.LightingEffectNames.CCTVNightVision
+		local expectedGreen = MockRoblox.Color3.fromRGB(142, 255, 168)
+		nv.TintColor = expectedGreen
+
+		env.MapControllers.setLightingPreset("BlackoutHunt")
+		local names = env.Constants.LightingEffectNames
+		assert(
+			sim.Lighting:FindFirstChild(names.Atmosphere) ~= nil,
+			"Missing direct Lighting.FikomAtmosphere"
+		)
+		assert(
+			sim.Lighting:FindFirstChild(names.ColorCorrection) ~= nil,
+			"Missing direct Lighting.FikomColorCorrection"
+		)
+		assert(
+			sim.Lighting:FindFirstChild(names.Bloom) ~= nil,
+			"Missing direct Lighting.FikomBloom"
+		)
+		local dof = sim.Lighting:FindFirstChild(names.DepthOfField)
+		assert(dof ~= nil, "P1-6 regression: Missing direct Lighting.FikomDepthOfField")
+		assertNear(
+			dof.FocusDistance,
+			18,
+			1e-2,
+			"P1-6 regression: BlackoutHunt DepthOfField FocusDistance"
+		)
+		assert(
+			nv.TintColor == expectedGreen,
+			"P1-6 regression: LightingBlackoutController clobbered FikomCCTVNightVision!"
+		)
+
+		-- P1-7: CharacterAdded applies WalkSpeed = 12 & Humanoid.Died -> Spectating
+		local plr = env.players[1]
+		plr:LoadCharacter()
+		sim:Step(0.1)
+		local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+		assert(
+			hum.WalkSpeed == env.BalanceConfig.PLAYER_WALK_SPEED,
+			"P1-7 regression: CharacterAdded WalkSpeed should be 12, got "
+				.. tostring(hum.WalkSpeed)
+		)
+		hum.Health = 0
+		sim:Step(0.1)
+		assert(
+			env.PlayerStateService.getState(plr.UserId).status == "Spectating",
+			"P1-7 regression: Humanoid.Died did not transition player to Spectating"
+		)
+
+		-- P1-8: FlashlightController defaults to false matching server
+		local clientControllers = sim.StarterPlayer.StarterPlayerScripts.Client.Controllers
+		local FlashlightController =
+			sim:RequireModule(clientControllers:FindFirstChild("FlashlightController"), plr)
+		local fc = FlashlightController.new()
+		assert(
+			fc:isEnabled() == false,
+			"P1-8 regression: FlashlightController.new() must default to false!"
+		)
+		assert(#sim.errors == 0, "Runtime errors in P1-6/P1-7/P1-8 test")
+	end
+)
+
+-- ============================================================================
+-- SUITE 8: v1.1.0 Features — VitalsCodec Buffer, ProfileService, 5 Night Modifiers & VoiceChat
+-- ============================================================================
+print(
+	"\n--- Suite 8: v1.1.0 VitalsCodec Buffer (<6 KB/s), ProfileService, Night Modifiers & Voice ---"
+)
+
+runTest(
+	"v1.1.0 Features",
+	"VitalsCodec Luau buffer bit-exact 20P round-trip & < 6.00 KB/s @ 10Hz live remote proof",
+	function()
+		local env = bootFullWorld(20, true)
+		local sim = env.sim
+		local VitalsCodec = env.VitalsCodec
+		local Constants = env.Constants
+
+		-- 1) Bit-exact 20P encode/decode round-trip across all enums & fields
+		local syntheticPlayers = {}
+		local nameByUid: { [number]: string } = {}
+		for i = 1, 20 do
+			local uid = 90000000000 + i
+			nameByUid[uid] = string.format("Mahasiswa_%02d", i)
+			local status = Constants.PlayerStatusOrder[((i - 1) % #Constants.PlayerStatusOrder) + 1]
+			local move = Constants.MovementStateOrder[((i - 1) % #Constants.MovementStateOrder) + 1]
+			local floor = Constants.FloorOrder[((i - 1) % #Constants.FloorOrder) + 1]
+			local room = if i == 20
+				then nil
+				else Constants.RoomOrder[((i - 1) % #Constants.RoomOrder) + 1]
+			table.insert(syntheticPlayers, {
+				userId = uid,
+				name = nameByUid[uid],
+				status = status,
+				movement = move,
+				floor = floor,
+				room = room,
+				health = (i * 5) % 101,
+				stamina = 100 - i * 3,
+				sanity = 95 - i * 2,
+				battery = 100 - i * 4,
+				crowdNoise = (i * 7) % 101,
+				flashlightOn = (i % 2 == 0),
+				bleedoutRemaining = if status == "Downed" then 34.5 else 0,
+				carryingFuse = (i % 3 == 0),
+				tapesCollected = i % 6,
+				reviveProgress = if status == "Downed" then 0.65 else 0,
+				voiceActive = (i % 4 == 0),
+				voiceNoise = if i % 4 == 0 then 72 else 0,
+			})
+		end
+
+		local buf = VitalsCodec.encodeBatch({
+			serverTime = 123.5,
+			players = syntheticPlayers,
+		})
+		assert(VitalsCodec.isBufferPacket(buf) == true, "Expected Luau buffer packet")
+		assert(
+			buffer.len(buf) == 406,
+			"Expected exact 406 B for 20P buffer, got " .. buffer.len(buf)
+		)
+
+		local wireBytes = env.Remotes.estimatePayloadBytes(buf)
+		local egressKBps = env.Remotes.estimateEgressKBps(buf, 10)
+		collectedMetrics.vitalsCodecPayloadBytes = buffer.len(buf)
+		collectedMetrics.vitalsCodecWireKBps = egressKBps
+		assert(wireBytes == 408, "Expected 408 wire bytes (2 + 406), got " .. tostring(wireBytes))
+		assert(
+			egressKBps < 6.0,
+			string.format("VitalsCodec 10Hz egress exceeded 6.00 KB/s: %.2f KB/s", egressKBps)
+		)
+
+		local decoded = VitalsCodec.decodeBatch(buf, function(uid)
+			return nameByUid[uid] or "Unknown"
+		end)
+		assertNear(decoded.serverTime, 123.5, 1e-2, "Decoded serverTime")
+		assert(#decoded.players == 20, "Decoded player count mismatch")
+		for i = 1, 20 do
+			local orig = syntheticPlayers[i]
+			local dec = decoded.players[i]
+			assert(dec.userId == orig.userId, "userId mismatch")
+			assert(dec.status == orig.status, "status mismatch")
+			assert(dec.movement == orig.movement, "movement mismatch")
+			assert(dec.floor == orig.floor, "floor mismatch")
+			assert(dec.room == orig.room, "room mismatch")
+			assert(dec.flashlightOn == orig.flashlightOn, "flashlightOn mismatch")
+			assert(dec.carryingFuse == orig.carryingFuse, "carryingFuse mismatch")
+			assert(dec.health == orig.health, "health mismatch")
+			assert(dec.stamina == orig.stamina, "stamina mismatch")
+			assert(dec.sanity == orig.sanity, "sanity mismatch")
+			assert(dec.battery == orig.battery, "battery mismatch")
+			assert(dec.crowdNoise == orig.crowdNoise, "crowdNoise mismatch")
+			assert(dec.tapesCollected == orig.tapesCollected, "tapesCollected mismatch")
+			assertNear(dec.bleedoutRemaining, orig.bleedoutRemaining, 0.11, "bleedoutRemaining")
+			assertNear(dec.reviveProgress or 0, orig.reviveProgress, 0.011, "reviveProgress")
+			assert(dec.voiceActive == orig.voiceActive, "voiceActive mismatch")
+			assert(dec.voiceNoise == orig.voiceNoise, "voiceNoise mismatch")
+		end
+
+		-- 2) Verify live server PlayerVitalsSync actually transmits a Luau buffer packet on 10Hz ticks
+		local sawBufferOnWire = false
+		local vitalsRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("PlayerVitalsSync")
+		vitalsRemote.OnClientEvent:Connect(function(pkt)
+			if typeof(pkt) == "buffer" then
+				sawBufferOnWire = true
+			end
+		end)
+		sim:AdvanceTime(0.3, 0.1)
+		assert(sawBufferOnWire == true, "Server PlayerVitalsSync did not fire binary Luau buffer!")
+		assert(#sim.errors == 0, "Runtime errors in VitalsCodec test")
+	end
+)
+
+runTest(
+	"v1.1.0 Features",
+	"ProfileService DataStore persistence across rejoin + ProfileSync + HudBuilder 12-Tape Lore Archive",
+	function()
+		local env = bootFullWorld(1, true)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local plr = env.players[1]
+		local uid = plr.UserId
+		local profileSyncEvents = 0
+		local lastPayload: any = nil
+		local profileRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("ProfileSync")
+		profileRemote.OnClientEvent:Connect(function(payload)
+			profileSyncEvents += 1
+			lastPayload = payload
+		end)
+
+		-- Collect 3 thesis tapes -> ProfileService unlocks all 3 & fires ProfileSync
+		local tapes = sim.CollectionService:GetTagged("FikomThesisTape")
+		for i = 1, 3 do
+			sim:MovePlayerTo(plr, getInstPosition(tapes[i]) + MockRoblox.Vector3.new(1.5, 0, 0))
+			sim:AdvanceTime(0.25, 0.05)
+			sim:TriggerPrompt(tapes[i]:FindFirstChild("FikomPrompt"), plr)
+			sim:Step(0.1)
+		end
+
+		assert(profileSyncEvents >= 3, "Expected ProfileSync push on each new tape unlock")
+		assert(
+			lastPayload ~= nil and #lastPayload.profile.unlockedTapeIds == 3,
+			"Expected 3 unlocked tapes in ProfileSync payload"
+		)
+
+		-- Verify HudBuilder created Lore Archive Gallery elements inside FikomHorrorHUD
+		local hud = plr:FindFirstChild("PlayerGui"):FindFirstChild("FikomHorrorHUD")
+		assert(hud ~= nil, "Missing FikomHorrorHUD")
+		local archiveFound = false
+		for _, desc in ipairs(hud:GetDescendants()) do
+			if desc:IsA("TextButton") or desc:IsA("TextLabel") or desc:IsA("Frame") then
+				if
+					string.find(string.upper(desc.Name), "ARCHIVE") ~= nil
+					or (desc:IsA("TextLabel") and string.find(desc.Text, "3/12", 1, true) ~= nil)
+					or (desc:IsA("TextButton") and string.find(desc.Text, "3/12", 1, true) ~= nil)
+				then
+					archiveFound = true
+					break
+				end
+			end
+		end
+		assert(archiveFound == true, "HudBuilder missing 12-Tape Lore Archive Gallery UI!")
+
+		-- Save & disconnect player, then rejoin with same UserId -> verify DataStoreService persistence
+		assert(env.ProfileService.saveProfile(uid) == true, "ProfileService.saveProfile failed")
+		sim:RemovePlayer(plr)
+		assert(
+			env.ProfileService.getProfile(uid) == nil,
+			"Profile not cleared from memory on PlayerRemoving"
+		)
+
+		local rejoined = sim:SpawnPlayer("Mahasiswa_01_Rejoin", uid, true)
+		sim:Step(0.1)
+		local reloaded = env.ProfileService.getProfile(rejoined.UserId)
+		assert(
+			reloaded ~= nil and #reloaded.unlockedTapeIds == 3,
+			"DataStoreService persistence failed across rejoin!"
+		)
+		assert(#sim.errors == 0, "Runtime errors in ProfileService persistence test")
+	end
+)
+
+runTest(
+	"v1.1.0 Features",
+	"Night Modifiers (Jadwal Sidang Acak): PemadamanSektorF2, PengujiTamu & SiaranCepat",
+	function()
+		-- 1) PemadamanSektorF2: Floor F2 fixtures start unpowered while F1 remains powered
+		local env1 = bootFullWorld(4, false)
+		env1.RoundManager.setNextModifier("PemadamanSektorF2")
+		env1.RoundManager.startMatchIfReady()
+		env1.sim:AdvanceTime(6.5, 0.1)
+		assert(
+			env1.RoundManager.getCurrentModifier() == "PemadamanSektorF2",
+			"Expected PemadamanSektorF2 active"
+		)
+		local f2Dark = 0
+		local f1Lit = 0
+		for _, fix in ipairs(env1.sim.CollectionService:GetTagged("FikomLightFixture")) do
+			if fix:GetAttribute("Floor") == "F2" and fix:GetAttribute("Powered") == false then
+				f2Dark += 1
+			elseif fix:GetAttribute("Floor") == "F1" and fix:GetAttribute("Powered") == true then
+				f1Lit += 1
+			end
+		end
+		assert(
+			f2Dark >= 5 and f1Lit >= 5,
+			string.format("PemadamanSektorF2 lighting mismatch: f2Dark=%d, f1Lit=%d", f2Dark, f1Lit)
+		)
+
+		-- 2) PengujiTamu: Doubles active ManekinPenyiaran & spawns matching 3D rigs
+		local env2 = bootFullWorld(4, false)
+		env2.RoundManager.setNextModifier("PengujiTamu")
+		env2.RoundManager.startMatchIfReady()
+		env2.sim:AdvanceTime(6.5, 0.1)
+		local mans = env2.EntityAIService.getMannequins()
+		assert(
+			#mans >= 2,
+			"PengujiTamu should double mannequins (>=2 for N=4), got " .. tostring(#mans)
+		)
+		local entFolder = env2.sim.Workspace:FindFirstChild(env2.Constants.ENTITIES_ROOT_NAME)
+		assert(
+			entFolder and entFolder:FindFirstChild("ManekinPenyiaran_2") ~= nil,
+			"PengujiTamu missing 3D rig for ManekinPenyiaran_2"
+		)
+
+		-- 3) SiaranCepat: 0.75x FIKOM FM radio hold duration vs NormalLockdown
+		local env3 = bootFullWorld(4, false)
+		env3.RoundManager.setNextModifier("SiaranCepat")
+		env3.RoundManager.startMatchIfReady()
+		env3.sim:AdvanceTime(6.5, 0.1)
+		local baseRadio = env3.BalanceConfig.getMatchScaling(4).radioBroadcastSeconds
+		local fastRadio = env3.ObjectiveService.getSnapshot().radioRequiredSec
+		assertNear(fastRadio, baseRadio * 0.75, 0.5, "SiaranCepat 0.75x radio duration scaling")
+		assert(
+			#env1.sim.errors == 0 and #env2.sim.errors == 0 and #env3.sim.errors == 0,
+			"Runtime errors during Night Modifiers test"
+		)
+	end
+)
+
+runTest(
+	"v1.1.0 Features",
+	"Night Modifiers: NormalLockdown baseline vs HujanBadaiPetir storm cues & 1.15x sanity drain",
+	function()
+		local function runSanityTrial(modifierId: string): (number, number)
+			local env = bootFullWorld(1, false)
+			local stormCues = 0
+			env.sim.ReplicatedStorage.Remotes
+				:FindFirstChild("DirectorCue").OnClientEvent
+				:Connect(function(cue)
+					if
+						cue
+						and (
+							cue.cueType == "FlickerPulse"
+							or cue.soundKey == "EmergencyBroadcastSiren"
+							or cue.soundKey == "BreakerToggleClunk"
+							or cue.soundKey == "AmbientCampusDrone"
+							or cue.cueType == "SoundStinger"
+						)
+					then
+						stormCues += 1
+					end
+				end)
+			env.RoundManager.setNextModifier(modifierId)
+			env.RoundManager.startMatchIfReady()
+			env.sim:AdvanceTime(6.5, 0.1)
+			local plr = env.players[1]
+			env.sim:MovePlayerTo(plr, env.MapLayout.Rooms.B1_Darkroom.center)
+			for _ = 1, 200 do
+				local st = env.EntityAIService.getStalkerDetailed()
+				if st then
+					st.position = MockRoblox.Vector3.new(100, 38, 80)
+				end
+				for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+					mq.position = MockRoblox.Vector3.new(100, 38, 80)
+				end
+				env.sim:Step(0.1)
+			end
+			assert(#env.sim.errors == 0, "Runtime errors in " .. modifierId)
+			return env.PlayerStateService.getState(plr.UserId).sanity, stormCues
+		end
+
+		local normalSanity, _ = runSanityTrial("NormalLockdown")
+		local stormSanity, stormCues = runSanityTrial("HujanBadaiPetir")
+		assert(
+			stormSanity < normalSanity,
+			string.format(
+				"HujanBadaiPetir 1.15x sanity drain failed: storm=%.2f vs normal=%.2f",
+				stormSanity,
+				normalSanity
+			)
+		)
+		assert(
+			stormCues >= 1,
+			"Expected storm lightning/flicker DirectorCues under HujanBadaiPetir"
+		)
+	end
+)
+
+runTest(
+	"v1.1.0 Features",
+	"Optional VoiceChatService mic-noise hook feeds VoiceNoise attribute & CrowdNoiseHeat with decay",
+	function()
+		local env = bootFullWorld(1, false)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local plr = env.players[1]
+		local silentNoise = env.PlayerStateService.getState(plr.UserId).crowdNoise
+
+		env.PlayerStateService.reportVoiceActivity(plr.UserId, 95)
+		sim:Step(0.1)
+
+		local loudState = env.PlayerStateService.getState(plr.UserId)
+		local voiceAttr = plr:GetAttribute("VoiceNoise")
+		assert(
+			type(voiceAttr) == "number" and voiceAttr >= 70,
+			"VoiceNoise attribute did not reflect mic activity: " .. tostring(voiceAttr)
+		)
+		assert(
+			loudState.crowdNoise > silentNoise + 10,
+			string.format(
+				"Voice activity did not feed into CrowdNoiseHeat: silent=%.1f loud=%.1f",
+				silentNoise,
+				loudState.crowdNoise
+			)
+		)
+
+		-- Advance 9s without mic input (DECAY_PER_SEC = 12/s) -> VoiceNoise decays back to 0
+		for _ = 1, 90 do
+			local st = env.EntityAIService.getStalkerDetailed()
+			if st then
+				st.position = MockRoblox.Vector3.new(-110, -15, -80)
+			end
+			sim:Step(0.1)
+		end
+		assert(
+			(plr:GetAttribute("VoiceNoise") or 0) <= 5,
+			"VoiceNoise failed to decay cleanly after silence: "
+				.. tostring(plr:GetAttribute("VoiceNoise"))
+		)
+		assert(#sim.errors == 0, "Runtime errors in VoiceChatService mic-noise test")
 	end
 )
 
