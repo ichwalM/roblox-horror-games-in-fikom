@@ -7,14 +7,94 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Constants = require(game:GetService("ReplicatedStorage").Shared.Constants)
-local MapLayout = require(game:GetService("ReplicatedStorage").Shared.MapLayout)
-local Types = require(game:GetService("ReplicatedStorage").Shared.Types)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constants = require(Shared:WaitForChild("Constants"))
+local MapLayout = require(Shared:WaitForChild("MapLayout"))
+local Types = require(Shared:WaitForChild("Types"))
+
+export type PromptSpec = {
+	actionText: string,
+	objectText: string,
+	holdDuration: number,
+	maxDistance: number,
+	requiresLineOfSight: boolean,
+	action: Types.InteractAction,
+	enabled: boolean?,
+}
+
+type PropVisualBaseline = {
+	transparency: number,
+	canCollide: boolean,
+	lightEnabled: boolean?,
+}
 
 local PropBinder = {}
 
 local interactivesById: { [string]: BasePart } = {}
+local promptsById: { [string]: ProximityPrompt } = {}
+local baselinesByInstance: { [BasePart]: PropVisualBaseline } = {}
+
+local PROMPT_NAME = "FikomPrompt"
+
+local function recordBaseline(part: BasePart)
+	if baselinesByInstance[part] ~= nil then
+		return
+	end
+	local light = part:FindFirstChildWhichIsA("Light")
+	baselinesByInstance[part] = {
+		transparency = part.Transparency,
+		canCollide = part.CanCollide,
+		lightEnabled = if light then light.Enabled else nil,
+	}
+end
+
+local function ensureProximityPrompt(
+	part: BasePart,
+	id: string,
+	tag: string,
+	floor: string,
+	room: string,
+	spec: PromptSpec
+): ProximityPrompt
+	local existing = part:FindFirstChild(PROMPT_NAME)
+	local prompt: ProximityPrompt
+	if existing and existing:IsA("ProximityPrompt") then
+		prompt = existing
+	else
+		prompt = Instance.new("ProximityPrompt")
+		prompt.Name = PROMPT_NAME
+		prompt.Parent = part
+	end
+
+	prompt.ActionText = spec.actionText
+	prompt.ObjectText = spec.objectText
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = spec.holdDuration
+	prompt.MaxActivationDistance = math.min(spec.maxDistance, 10)
+	prompt.RequiresLineOfSight = spec.requiresLineOfSight
+	prompt.Enabled = if spec.enabled ~= nil then spec.enabled else true
+
+	prompt:SetAttribute("Id", id)
+	prompt:SetAttribute("Tag", tag)
+	prompt:SetAttribute("Floor", floor)
+	prompt:SetAttribute("Room", room)
+	prompt:SetAttribute("Action", spec.action)
+
+	promptsById[id] = prompt
+	return prompt
+end
+
+local function resolvePart(propIdOrInstance: string | Instance): BasePart?
+	if typeof(propIdOrInstance) == "string" then
+		return interactivesById[propIdOrInstance]
+	end
+	if propIdOrInstance:IsA("BasePart") then
+		return propIdOrInstance
+	end
+	return nil
+end
 
 local function ensureTag(inst: Instance, tag: string)
 	if not CollectionService:HasTag(inst, tag) then
@@ -77,7 +157,8 @@ local function bindAnchorList(
 	tag: string,
 	defaultSize: Vector3,
 	extraAttrs: (id: string) -> { [string]: any },
-	allowFallbackCreate: boolean
+	allowFallbackCreate: boolean,
+	promptSpec: PromptSpec?
 )
 	for _, spec in ipairs(list) do
 		local found = mapRoot:FindFirstChild(spec.id, true)
@@ -89,6 +170,7 @@ local function bindAnchorList(
 		for k, v in pairs(extraAttrs(spec.id)) do
 			attrs[k] = v
 		end
+		local part: BasePart? = nil
 		if found and found:IsA("BasePart") then
 			ensureTag(found, tag)
 			for k, v in pairs(attrs) do
@@ -97,16 +179,26 @@ local function bindAnchorList(
 				end
 			end
 			interactivesById[spec.id] = found
+			part = found
 		elseif allowFallbackCreate then
 			local ff = getOrCreateFloorFolder(mapRoot, spec.floor)
 			local created = makeMarker(ff, spec.id, spec.position, defaultSize, tag, attrs)
 			interactivesById[spec.id] = created
+			part = created
+		end
+		if part then
+			recordBaseline(part)
+			if promptSpec then
+				ensureProximityPrompt(part, spec.id, tag, spec.floor, spec.room, promptSpec)
+			end
 		end
 	end
 end
 
 function PropBinder.bindAndEnsure(mapRoot: Folder): number
 	table.clear(interactivesById)
+	table.clear(promptsById)
+	table.clear(baselinesByInstance)
 
 	-- Detect whether static .rbxmx geometry is already present
 	local hasStaticFloors = (
@@ -152,12 +244,14 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		local found = mapRoot:FindFirstChild(spec.id, true)
 		local attrs =
 			{ Id = spec.id, Floor = spec.floor, Room = spec.room, IsOpen = false, Locked = false }
+		local part: BasePart? = nil
 		if found and found:IsA("BasePart") then
 			ensureTag(found, Constants.Tags.FikomDoor)
 			for k, v in pairs(attrs) do
 				found:SetAttribute(k, v)
 			end
 			interactivesById[spec.id] = found
+			part = found
 		elseif allowFallbackCreate then
 			local ff = getOrCreateFloorFolder(mapRoot, spec.floor)
 			local d = makeMarker(
@@ -170,6 +264,18 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 			)
 			d.CFrame = CFrame.new(spec.position) * CFrame.Angles(0, math.rad(spec.rotationYDeg), 0)
 			interactivesById[spec.id] = d
+			part = d
+		end
+		if part then
+			recordBaseline(part)
+			ensureProximityPrompt(part, spec.id, Constants.Tags.FikomDoor, spec.floor, spec.room, {
+				actionText = "Buka Pintu",
+				objectText = "Pintu Ruangan",
+				holdDuration = 0,
+				maxDistance = 9,
+				requiresLineOfSight = false,
+				action = Constants.InteractActions.ToggleDoor,
+			})
 		end
 	end
 
@@ -177,21 +283,44 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 	for _, spec in ipairs(MapLayout.ExitShutters) do
 		local found = mapRoot:FindFirstChild(spec.id, true)
 		local attrs = { Id = spec.id, Floor = spec.floor, Room = spec.room, IsOpen = false }
+		local part: BasePart? = nil
 		if found and found:IsA("BasePart") then
 			ensureTag(found, Constants.Tags.FikomExitShutter)
 			for k, v in pairs(attrs) do
 				found:SetAttribute(k, v)
 			end
 			interactivesById[spec.id] = found
+			part = found
 		elseif allowFallbackCreate then
 			local ff = getOrCreateFloorFolder(mapRoot, spec.floor)
-			interactivesById[spec.id] = makeMarker(
+			local shutter = makeMarker(
 				ff,
 				spec.id,
 				spec.position,
 				Vector3.new(spec.width, spec.height, 1.8),
 				Constants.Tags.FikomExitShutter,
 				attrs
+			)
+			interactivesById[spec.id] = shutter
+			part = shutter
+		end
+		if part then
+			recordBaseline(part)
+			ensureProximityPrompt(
+				part,
+				spec.id,
+				Constants.Tags.FikomExitShutter,
+				spec.floor,
+				spec.room,
+				{
+					actionText = "Pintu Terkunci",
+					objectText = "Pintu Parkir B1",
+					holdDuration = 0.5,
+					maxDistance = 10,
+					requiresLineOfSight = false,
+					action = Constants.InteractActions.TriggerExit,
+					enabled = false,
+				}
 			)
 		end
 	end
@@ -205,7 +334,15 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		function()
 			return { OccupantUserId = 0 }
 		end,
-		allowFallbackCreate
+		allowFallbackCreate,
+		{
+			actionText = "Sembunyi",
+			objectText = "Loker Besi",
+			holdDuration = 0,
+			maxDistance = 8,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.EnterHide,
+		}
 	)
 	bindAnchorList(
 		mapRoot,
@@ -215,7 +352,15 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		function()
 			return { OccupantUserId = 0 }
 		end,
-		allowFallbackCreate
+		allowFallbackCreate,
+		{
+			actionText = "Sembunyi di Kolong",
+			objectText = "Meja",
+			holdDuration = 0,
+			maxDistance = 8,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.EnterHide,
+		}
 	)
 
 	-- 12 Thesis Tapes, 3 Breakers, 8 Fuse Sockets, 10 Fuse Items
@@ -227,7 +372,15 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		function()
 			return { Collected = false }
 		end,
-		allowFallbackCreate
+		allowFallbackCreate,
+		{
+			actionText = "Ambil Rekaman",
+			objectText = "Kaset / Berkas Skripsi",
+			holdDuration = 0.4,
+			maxDistance = 8,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.CollectTape,
+		}
 	)
 	bindAnchorList(
 		mapRoot,
@@ -237,7 +390,15 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		function()
 			return { IsOn = false }
 		end,
-		allowFallbackCreate
+		allowFallbackCreate,
+		{
+			actionText = "Tarik Tuas MCB",
+			objectText = "Panel Listrik B1",
+			holdDuration = 0.75,
+			maxDistance = 8,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.FlipBreaker,
+		}
 	)
 	bindAnchorList(
 		mapRoot,
@@ -247,7 +408,15 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		function()
 			return { HasFuse = false }
 		end,
-		allowFallbackCreate
+		allowFallbackCreate,
+		{
+			actionText = "Pasang Sekring",
+			objectText = "Soket Panel Listrik",
+			holdDuration = 0.5,
+			maxDistance = 8,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.InsertFuse,
+		}
 	)
 	bindAnchorList(
 		mapRoot,
@@ -257,7 +426,15 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		function()
 			return { PickedUp = false }
 		end,
-		allowFallbackCreate
+		allowFallbackCreate,
+		{
+			actionText = "Ambil Sekring",
+			objectText = "Sekring Cadangan",
+			holdDuration = 0.3,
+			maxDistance = 8,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.PickupFuse,
+		}
 	)
 
 	-- Radio Console
@@ -269,7 +446,15 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		function()
 			return { Active = false, ProgressSec = 0 }
 		end,
-		allowFallbackCreate
+		allowFallbackCreate,
+		{
+			actionText = "Siaran Darurat",
+			objectText = "Konsol FIKOM FM 107.7",
+			holdDuration = 0.8,
+			maxDistance = 9,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.OperateRadio,
+		}
 	)
 
 	-- 8 CCTV Cameras + Terminal
@@ -296,6 +481,7 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 			interactivesById[camId] = p
 		end
 	end
+	local termPart: BasePart? = nil
 	local termFound = mapRoot:FindFirstChild("CCTV_TERMINAL", true)
 	if termFound and termFound:IsA("BasePart") then
 		ensureTag(termFound, Constants.Tags.FikomCCTV)
@@ -303,15 +489,36 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		termFound:SetAttribute("Floor", "F1")
 		termFound:SetAttribute("Room", "F1_SecurityCCTV")
 		interactivesById["TERMINAL"] = termFound
+		termPart = termFound
 	elseif allowFallbackCreate then
 		local ff = getOrCreateFloorFolder(mapRoot, "F1")
-		interactivesById["TERMINAL"] = makeMarker(
+		local created = makeMarker(
 			ff,
 			"CCTV_TERMINAL",
 			MapLayout.CCTVTerminal.position,
 			Vector3.new(16, 4.4, 4.5),
 			Constants.Tags.FikomCCTV,
 			{ CameraId = "TERMINAL", Floor = "F1", Room = "F1_SecurityCCTV" }
+		)
+		interactivesById["TERMINAL"] = created
+		termPart = created
+	end
+	if termPart then
+		recordBaseline(termPart)
+		ensureProximityPrompt(
+			termPart,
+			"TERMINAL",
+			Constants.Tags.FikomCCTV,
+			"F1",
+			"F1_SecurityCCTV",
+			{
+				actionText = "Pantau CCTV",
+				objectText = "Pos Keamanan F1",
+				holdDuration = 0,
+				maxDistance = 9,
+				requiresLineOfSight = false,
+				action = Constants.InteractActions.AccessCCTV,
+			}
 		)
 	end
 
@@ -388,38 +595,107 @@ function PropBinder.getById(id: string): BasePart?
 	return interactivesById[id]
 end
 
-function PropBinder.resetProps()
+function PropBinder.getPromptById(id: string): ProximityPrompt?
+	return promptsById[id]
+end
+
+function PropBinder.getAllPrompts(): { ProximityPrompt }
+	local out: { ProximityPrompt } = {}
+	for _, prompt in pairs(promptsById) do
+		table.insert(out, prompt)
+	end
+	return out
+end
+
+function PropBinder.setPromptEnabled(propIdOrInstance: string | Instance, enabled: boolean): boolean
+	local part = resolvePart(propIdOrInstance)
+	if not part then
+		return false
+	end
+	local prompt = part:FindFirstChild(PROMPT_NAME)
+	if prompt and prompt:IsA("ProximityPrompt") then
+		prompt.Enabled = enabled
+		return true
+	end
+	return false
+end
+
+function PropBinder.setPropCollected(
+	propIdOrInstance: string | Instance,
+	collected: boolean
+): boolean
+	local part = resolvePart(propIdOrInstance)
+	if not part then
+		return false
+	end
+	recordBaseline(part)
+	local base = baselinesByInstance[part]
+	local light = part:FindFirstChildWhichIsA("Light")
+	local prompt = part:FindFirstChild(PROMPT_NAME)
+
+	if collected then
+		part.Transparency = 1
+		part.CanCollide = false
+		if light then
+			light.Enabled = false
+		end
+		if prompt and prompt:IsA("ProximityPrompt") then
+			prompt.Enabled = false
+		end
+	else
+		part.Transparency = if base then base.transparency else 0
+		part.CanCollide = if base then base.canCollide else false
+		if light and base and base.lightEnabled ~= nil then
+			light.Enabled = base.lightEnabled
+		end
+		if prompt and prompt:IsA("ProximityPrompt") then
+			prompt.Enabled = true
+		end
+	end
+	return true
+end
+
+function PropBinder.resetInteractiveProps()
 	for _, spec in ipairs(MapLayout.ThesisTapeSpawns) do
 		local inst = interactivesById[spec.id]
 		if inst then
 			inst:SetAttribute("Collected", false)
-			inst.Transparency = 0
+			PropBinder.setPropCollected(inst, false)
 		end
 	end
 	for _, spec in ipairs(MapLayout.FuseSpawns) do
 		local inst = interactivesById[spec.id]
 		if inst then
 			inst:SetAttribute("PickedUp", false)
-			inst.Transparency = 0
+			PropBinder.setPropCollected(inst, false)
 		end
 	end
 	for _, spec in ipairs(MapLayout.FuseSockets) do
 		local inst = interactivesById[spec.id]
 		if inst then
 			inst:SetAttribute("HasFuse", false)
+			PropBinder.setPromptEnabled(inst, true)
 		end
 	end
 	for _, spec in ipairs(MapLayout.Breakers) do
 		local inst = interactivesById[spec.id]
 		if inst then
 			inst:SetAttribute("IsOn", false)
+			PropBinder.setPromptEnabled(inst, true)
 		end
 	end
 	local radio = interactivesById[MapLayout.RadioConsole.id]
 	if radio then
 		radio:SetAttribute("Active", false)
 		radio:SetAttribute("ProgressSec", 0)
+		PropBinder.setPromptEnabled(radio, true)
+	end
+	local terminal = interactivesById["TERMINAL"]
+	if terminal then
+		PropBinder.setPromptEnabled(terminal, true)
 	end
 end
+
+PropBinder.resetProps = PropBinder.resetInteractiveProps
 
 return PropBinder

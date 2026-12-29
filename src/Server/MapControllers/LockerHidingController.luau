@@ -6,9 +6,11 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Constants = require(game:GetService("ReplicatedStorage").Shared.Constants)
-local MapLayout = require(game:GetService("ReplicatedStorage").Shared.MapLayout)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constants = require(Shared:WaitForChild("Constants"))
+local MapLayout = require(Shared:WaitForChild("MapLayout"))
 
 export type HidingSpot = {
 	id: string,
@@ -89,6 +91,17 @@ function LockerHidingController.bind(mapRoot: Folder)
 	end
 end
 
+local function syncSpotPrompt(spot: HidingSpot)
+	local prompt = spot.instance:FindFirstChild("FikomPrompt")
+	if prompt and prompt:IsA("ProximityPrompt") then
+		if spot.occupantUserId ~= nil then
+			prompt.ActionText = "Keluar"
+		else
+			prompt.ActionText = if spot.kind == "Locker" then "Sembunyi" else "Sembunyi di Kolong"
+		end
+	end
+end
+
 function LockerHidingController.tryEnterHidingSpot(
 	spotId: string,
 	userId: number
@@ -114,6 +127,7 @@ function LockerHidingController.tryEnterHidingSpot(
 	spot.occupantUserId = userId
 	userToSpotId[userId] = spotId
 	spot.instance:SetAttribute("OccupantUserId", userId)
+	syncSpotPrompt(spot)
 	return true, spot.insidePosition
 end
 
@@ -128,6 +142,7 @@ function LockerHidingController.exitHidingSpot(spotId: string, userId: number): 
 	spot.occupantUserId = nil
 	userToSpotId[userId] = nil
 	spot.instance:SetAttribute("OccupantUserId", 0)
+	syncSpotPrompt(spot)
 	return true, spot.exitPosition
 end
 
@@ -141,6 +156,7 @@ function LockerHidingController.forceEvictPlayer(userId: number): Vector3?
 	if spot then
 		spot.occupantUserId = nil
 		spot.instance:SetAttribute("OccupantUserId", 0)
+		syncSpotPrompt(spot)
 		return spot.exitPosition
 	end
 	return nil
@@ -160,6 +176,7 @@ function LockerHidingController.reset()
 	for _, spot in pairs(spotsById) do
 		spot.occupantUserId = nil
 		spot.instance:SetAttribute("OccupantUserId", 0)
+		syncSpotPrompt(spot)
 	end
 end
 
