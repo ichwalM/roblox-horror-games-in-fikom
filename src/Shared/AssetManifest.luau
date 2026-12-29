@@ -1,9 +1,10 @@
 --!strict
 -- AssetManifest.luau
 -- Zero-403 self-contained asset manifest for "MALAM DI GEDUNG FIKOM" (20P Survival Horror).
+-- Edition: v1.2.0-F1 — Fakultas Ilmu Komputer, Universitas Muslim Indonesia (FIKOM UMI Makassar).
 -- Uses ONLY verified built-in Roblox client assets (`rbxasset://sounds/...`) layered with
 -- procedural SoundEffect DSP chains, plus optional nil-by-default Marketplace placeholders.
--- Also defines authentic Indonesian university architectural palettes, lighting presets, and UI tokens.
+-- Defines industrial-modern FIKOM UMI palettes (F1..F4), lighting presets, and UI tokens.
 
 export type VerificationTier = "CoreBuiltin" | "LegacyBuiltin" | "OptionalMarketplace"
 
@@ -124,7 +125,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Langkah sepatu standar di lantai teraso/beton koridor FIKOM.",
+		description = "Langkah sepatu standar di lantai granit/teraso koridor Dekanat & Working Space FIKOM UMI.",
 	},
 	FootstepPlayerSprint = {
 		id = "FootstepPlayerSprint",
@@ -208,7 +209,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Hentakan langkah berat Sang Penguji Malam yang menggema di tangga gedung.",
+		description = "Hentakan langkah berat Sang Penguji Malam yang menggema di koridor beton FIKOM UMI.",
 	},
 	FootstepMannequinScrape = {
 		id = "FootstepMannequinScrape",
@@ -242,7 +243,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Derak sendi plastik/keramik Manekin Penyiaran ketika tidak diawasi pemain.",
+		description = "Derak sendi plastik/keramik Manekin Sistem ketika tidak diawasi pemain.",
 	},
 	FluorescentHum = {
 		id = "FluorescentHum",
@@ -270,7 +271,7 @@ AssetManifest.Sounds = {
 				properties = { Depth = 0.45, Duty = 0.6, Frequency = 14.0 },
 			},
 		},
-		description = "Dengung ballast lampu neon tua yang berkedip di koridor FIKOM.",
+		description = "Dengung ballast lampu neon koridor & panel industri Lantai 1 FIKOM UMI.",
 	},
 	LockerSlam = {
 		id = "LockerSlam",
@@ -304,7 +305,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Bantingan pintu loker besi saat bersembunyi terburu-buru.",
+		description = "Bantingan pintu loker besi arsip saat bersembunyi terburu-buru.",
 	},
 	DoorCreakOpen = {
 		id = "DoorCreakOpen",
@@ -338,7 +339,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Derit engsel pintu kayu jati ruang kelas atau Tata Usaha.",
+		description = "Derit engsel pintu kayu & kusen aluminium ruang Dekanat, Prodi, atau Dosen.",
 	},
 	DoorLockedRattle = {
 		id = "DoorLockedRattle",
@@ -418,7 +419,7 @@ AssetManifest.Sounds = {
 				properties = { Depth = 0.4, Duty = 0.5, Frequency = 9.0 },
 			},
 		},
-		description = "Desis statis frekuensi kosong FIKOM FM dan monitor CCTV tua.",
+		description = "Desis statis terminal server darurat & 16 kanal monitor CCTV FIKOM UMI.",
 	},
 	EmergencyBroadcastSiren = {
 		id = "EmergencyBroadcastSiren",
@@ -456,7 +457,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Sirine uji coba darurat gedung saat blackout total atau siaran 100%.",
+		description = "Sirine uji coba darurat Kampus II UMI saat blackout total atau override server 100%.",
 	},
 	JumpscareStinger = {
 		id = "JumpscareStinger",
@@ -528,7 +529,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Dengung atmosferik ruang beton bawah tanah selama malam lockdown di FIKOM.",
+		description = "Dengung atmosferik beton malam Kampus II UMI Makassar (23:45 WITA).",
 	},
 	FuseInsertSnap = {
 		id = "FuseInsertSnap",
@@ -548,7 +549,7 @@ AssetManifest.Sounds = {
 				properties = { LowGain = 2.0, MidGain = 4.0, HighGain = 2.0 },
 			},
 		},
-		description = "Bunyi klik keras sekring listrik dipasang ke soket panel genset B1.",
+		description = "Bunyi klik keras sekring listrik dipasang ke soket logistik ER1 / WH.",
 	},
 	BreakerToggleClunk = {
 		id = "BreakerToggleClunk",
@@ -578,7 +579,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Tuas MCB listrik utama ditarik kembali; terdengar hingga koridor terdekat.",
+		description = "Tuas MCB panel utama Lantai 1 ditarik kembali; menggema hingga Working Space.",
 	},
 	FlashlightClick = {
 		id = "FlashlightClick",
@@ -619,7 +620,7 @@ AssetManifest.Sounds = {
 				},
 			},
 		},
-		description = "Isyarat menemukan kaset rekaman atau berkas skripsi terlarang.",
+		description = "Isyarat menemukan Arsip & Flashdisk Investigasi FIKOM UMI.",
 	},
 	UIClick = {
 		id = "UIClick",
@@ -654,7 +655,7 @@ AssetManifest.Sounds = {
 				properties = { Level = 0.22 },
 			},
 		},
-		description = "Pergantian kanal antar kamera CAM-01 sampai CAM-08 di ruang satpam.",
+		description = "Pergantian kanal antar kamera CAM-01 sampai CAM-16 FIKOM UMI.",
 	},
 	UITensionPing = {
 		id = "UITensionPing",
@@ -674,7 +675,7 @@ AssetManifest.Sounds = {
 				properties = { Delay = 0.22, DryLevel = 0, Feedback = 0.4, WetLevel = -7 },
 			},
 		},
-		description = "Ping penanda bahaya dari pemain yang memantau CCTV.",
+		description = "Ping penanda bahaya dari pemain yang memantau 16 kanal CCTV.",
 	},
 	PlayerDownedGasp = {
 		id = "PlayerDownedGasp",
@@ -750,490 +751,588 @@ AssetManifest.Sounds = {
 				properties = { LowGain = 7.0, MidGain = 3.0, HighGain = -5.0 },
 			},
 		},
-		description = "Derum rolling door parkir basement B1 yang terbuka di Phase 3.",
+		description = "Derum gerbang rolling door keluar di Pelataran Depan (OS_Front) saat Phase 3.",
 	},
 } :: { [string]: AudioRecipe }
 
+-- Industrial-Modern FIKOM UMI Makassar Color Swatches (Kampus II Jl. Urip Sumoharjo Km. 5)
 AssetManifest.ColorSwatches = {
-	-- B1 Basement & Darkroom
-	ConcreteAged = Color3.fromRGB(78, 82, 79), -- #4E524F
+	-- Brand & Signage Identity
+	UmiEmerald = Color3.fromRGB(14, 107, 62), -- #0E6B3E
+	UmiEmeraldDeep = Color3.fromRGB(15, 81, 50), -- #0F5132
+	UmiGold = Color3.fromRGB(212, 175, 55), -- #D4AF37
+
+	-- Industrial Concrete & Metal Structure
+	ConcreteDark = Color3.fromRGB(46, 50, 54), -- #2E3236
+	ConcreteCeiling = Color3.fromRGB(56, 61, 66), -- #383D42
+	ConcreteRaw = Color3.fromRGB(82, 86, 90), -- #52565A
+	AluminumDark = Color3.fromRGB(35, 39, 43), -- #23272B
+	GlassTintCool = Color3.fromRGB(155, 178, 184), -- #9BB2B8
 	ArchiveRust = Color3.fromRGB(110, 62, 44), -- #6E3E2C
-	ElectricalSteel = Color3.fromRGB(58, 66, 70), -- #3A4246
-	DarkroomCrimson = Color3.fromRGB(139, 0, 0), -- #8B0000
-	DarkroomBrick = Color3.fromRGB(56, 20, 22), -- #381416
-	ParkingAsphalt = Color3.fromRGB(40, 42, 46), -- #282A2E
-	MushollaCarpet = Color3.fromRGB(26, 78, 62), -- #1A4E3E
+	LogisticsSteel = Color3.fromRGB(58, 66, 72), -- #3A4248
 
-	-- F1 Lobby, Tata Usaha, Auditorium
-	TerrazzoCream = Color3.fromRGB(214, 202, 178), -- #D6CAB2
-	TerrazzoGrout = Color3.fromRGB(150, 138, 118), -- #968A76
-	DarkTeak = Color3.fromRGB(78, 48, 30), -- #4E301E
-	AuditoriumVelvet = Color3.fromRGB(98, 24, 32), -- #621820
-	RestroomTile = Color3.fromRGB(168, 182, 178), -- #A8B6B2
-	SecuritySteel = Color3.fromRGB(52, 58, 64), -- #343A40
+	-- Polished Granite / Terrazzo & Warm Cafe Wood
+	GranitePolished = Color3.fromRGB(203, 198, 188), -- #CBC6BC
+	GraniteGrout = Color3.fromRGB(141, 137, 128), -- #8D8980
+	CafeWoodWarm = Color3.fromRGB(140, 94, 59), -- #8C5E3B
+	CafeWoodDark = Color3.fromRGB(92, 59, 36), -- #5C3B24
+	ExecutiveTeak = Color3.fromRGB(68, 42, 28), -- #442A1C
 
-	-- F2 Classrooms, Labs, Defense Room
-	AcademicPlaster = Color3.fromRGB(196, 188, 168), -- #C4BCA8
-	AcademicPlasterAged = Color3.fromRGB(148, 144, 126), -- #94907E
-	ChalkboardGreen = Color3.fromRGB(36, 68, 52), -- #244434
-	LabSlate = Color3.fromRGB(64, 74, 86), -- #404A56
-	DefenseMahogany = Color3.fromRGB(68, 34, 26), -- #44221A
-	BalconyIron = Color3.fromRGB(38, 40, 44), -- #26282C
+	-- Musholla (PR) & Ablution (AA) / Toilets (TL)
+	MushollaCarpet = Color3.fromRGB(15, 81, 50), -- #0F5132
+	AblutionTileWhite = Color3.fromRGB(221, 235, 240), -- #DDEBF0
+	AblutionAccentBlue = Color3.fromRGB(46, 125, 155), -- #2E7D9B
+	RestroomSlateTile = Color3.fromRGB(148, 162, 164), -- #94A2A4
 
-	-- F3 Broadcasting Wing
-	ChromaKeyGreen = Color3.fromRGB(0, 177, 64), -- #00B140
-	StudioRigBlack = Color3.fromRGB(24, 26, 30), -- #181A1E
-	AcousticCharcoal = Color3.fromRGB(36, 38, 44), -- #24262C
-	RadioWarmWood = Color3.fromRGB(108, 70, 42), -- #6C462A
-	EmergencyRed = Color3.fromRGB(166, 28, 28), -- #A61C1C
+	-- Night Makassar Outdoors (OS_West, OS_Front, GZ_West, GZ_East)
+	MakassarAsphalt = Color3.fromRGB(34, 38, 42), -- #22262A
+	MakassarGrassNight = Color3.fromRGB(28, 50, 34), -- #1C3222
+	CourtyardPaver = Color3.fromRGB(82, 86, 91), -- #52565B
+	GazeboRoof = Color3.fromRGB(62, 46, 36), -- #3E2E24
+
+	-- Future Upper Floors (F2 IC-Labs, F3 Aula/Library, F4 Classrooms)
+	LabEpoxySlate = Color3.fromRGB(54, 62, 72), -- #363E48
+	ServerRackBlack = Color3.fromRGB(22, 25, 29), -- #16191D
+	AcademicPlaster = Color3.fromRGB(194, 188, 174), -- #C2BC AE
 
 	-- Practical Lighting Accents
-	FluorescentCold = Color3.fromRGB(198, 224, 220), -- #C6E0DC
+	TungstenCafeWarm = Color3.fromRGB(255, 184, 108), -- #FFB86C
+	FluorescentCold = Color3.fromRGB(200, 226, 224), -- #C8E2E0
 	EmergencyAmber = Color3.fromRGB(235, 142, 42), -- #EB8E2A
+	EmergencyCrimson = Color3.fromRGB(156, 24, 28), -- #9C181C
+	ServerCyanLED = Color3.fromRGB(72, 214, 224), -- #48D6E0
 	VoidInk = Color3.fromRGB(10, 12, 16), -- #0A0C10
 	CCTVPhosphor = Color3.fromRGB(118, 255, 152), -- #76FF98
 }
 
 AssetManifest.Palettes = {
-	B1 = {
-		floorId = "B1",
-		displayName = "Basement_B1",
-		ambientAccent = Color3.fromRGB(92, 64, 48),
+	F1 = {
+		floorId = "F1",
+		displayName = "Floor1_DekanatWS",
+		ambientAccent = Color3.fromRGB(14, 107, 62),
 		surfaces = {
 			Floor = {
-				material = Enum.Material.Concrete,
-				color = Color3.fromRGB(68, 70, 66),
-				reflectance = 0.04,
+				material = Enum.Material.Marble,
+				color = Color3.fromRGB(203, 198, 188),
+				reflectance = 0.14,
 				transparency = 0,
-				hex = "#444642",
-				label = "Lantai Beton Lembap B1",
+				hex = "#CBC6BC",
+				label = "Lantai Granit/Teraso Poles Lantai 1 FIKOM UMI",
 			},
 			Wall = {
 				material = Enum.Material.Concrete,
-				color = Color3.fromRGB(82, 84, 78),
+				color = Color3.fromRGB(64, 68, 72),
 				reflectance = 0,
 				transparency = 0,
-				hex = "#52544E",
-				label = "Dinding Beton Kasar B1",
+				hex = "#404448",
+				label = "Dinding Beton Ekspos Industrial",
 			},
-			ArchiveShelf = {
+			Ceiling = {
+				material = Enum.Material.Concrete,
+				color = Color3.fromRGB(46, 50, 54),
+				reflectance = 0,
+				transparency = 0,
+				hex = "#2E3236",
+				label = "Plafon Beton Gelap Ekspos",
+			},
+			GlassPartition = {
+				material = Enum.Material.Glass,
+				color = Color3.fromRGB(155, 178, 184),
+				reflectance = 0.28,
+				transparency = 0.56,
+				hex = "#9BB2B8",
+				label = "Partisi Kaca Tempered Dekanat/Prodi",
+			},
+			AluminumFrame = {
+				material = Enum.Material.Metal,
+				color = Color3.fromRGB(35, 39, 43),
+				reflectance = 0.22,
+				transparency = 0,
+				hex = "#23272B",
+				label = "Kusen Aluminium Hitam Anodized",
+			},
+			CafeWood = {
+				material = Enum.Material.Wood,
+				color = Color3.fromRGB(140, 94, 59),
+				reflectance = 0.06,
+				transparency = 0,
+				hex = "#8C5E3B",
+				label = "Kayu Hangat Working Space & Gazebo",
+			},
+			ExecutiveWood = {
+				material = Enum.Material.WoodPlanks,
+				color = Color3.fromRGB(68, 42, 28),
+				reflectance = 0.1,
+				transparency = 0,
+				hex = "#442A1C",
+				label = "Panel Jati Dekan, Rapat & Dosen",
+			},
+			SignageEmerald = {
+				material = Enum.Material.SmoothPlastic,
+				color = Color3.fromRGB(14, 107, 62),
+				reflectance = 0.08,
+				transparency = 0,
+				hex = "#0E6B3E",
+				label = "Aksen Hijau Zamrud UMI (#0E6B3E)",
+			},
+			SignageGold = {
+				material = Enum.Material.Metal,
+				color = Color3.fromRGB(212, 175, 55),
+				reflectance = 0.32,
+				transparency = 0,
+				hex = "#D4AF37",
+				label = "List Emas Akademik UMI (#D4AF37)",
+			},
+			MushollaCarpet = {
+				material = Enum.Material.Carpet,
+				color = Color3.fromRGB(15, 81, 50),
+				reflectance = 0,
+				transparency = 0,
+				hex = "#0F5132",
+				label = "Karpet Hijau Tua Musholla (PR)",
+			},
+			AblutionTile = {
+				material = Enum.Material.CeramicTiles,
+				color = Color3.fromRGB(221, 235, 240),
+				reflectance = 0.18,
+				transparency = 0,
+				hex = "#DDEBF0",
+				label = "Keramik Biru-Putih Area Wudhu (AA)",
+			},
+			LogisticsRack = {
 				material = Enum.Material.CorrodedMetal,
 				color = Color3.fromRGB(110, 62, 44),
 				reflectance = 0.06,
 				transparency = 0,
 				hex = "#6E3E2C",
-				label = "Rak Arsip Besi Berkarat",
+				label = "Rak Besi Logistik ER1 & Arsip ER2",
 			},
-			ElectricalPanel = {
-				material = Enum.Material.DiamondPlate,
-				color = Color3.fromRGB(58, 66, 70),
-				reflectance = 0.14,
-				transparency = 0,
-				hex = "#3A4246",
-				label = "Panel Genset & MCB",
-			},
-			ParkingFloor = {
+			OutdoorAsphalt = {
 				material = Enum.Material.Asphalt,
-				color = Color3.fromRGB(40, 42, 46),
+				color = Color3.fromRGB(34, 38, 42),
 				reflectance = 0.02,
 				transparency = 0,
-				hex = "#282A2E",
-				label = "Aspal Parkir Basement",
+				hex = "#22262A",
+				label = "Aspal Malam Kampus II Makassar",
 			},
-			MushollaCarpet = {
-				material = Enum.Material.Carpet,
-				color = Color3.fromRGB(26, 78, 62),
+			OutdoorGrass = {
+				material = Enum.Material.Concrete,
+				color = Color3.fromRGB(28, 50, 34),
 				reflectance = 0,
 				transparency = 0,
-				hex = "#1A4E3E",
-				label = "Karpet Musholla B1",
+				hex = "#1C3222",
+				label = "Taman Rumput Malam OS_West / OS_Front",
 			},
-			DarkroomWall = {
-				material = Enum.Material.Brick,
-				color = Color3.fromRGB(56, 20, 22),
-				reflectance = 0,
-				transparency = 0,
-				hex = "#381416",
-				label = "Dinding Kamar Gelap Fotografi",
-			},
-			DarkroomSafelight = {
+			WarmPendant = {
 				material = Enum.Material.Neon,
-				color = Color3.fromRGB(139, 0, 0),
+				color = Color3.fromRGB(255, 184, 108),
 				reflectance = 0,
 				transparency = 0,
-				hex = "#8B0000",
-				label = "Lampu Merah Kamar Gelap (#8B0000)",
-			},
-		},
-	},
-	F1 = {
-		floorId = "F1",
-		displayName = "Floor1_LobbyTUAuditorium",
-		ambientAccent = Color3.fromRGB(180, 158, 128),
-		surfaces = {
-			Floor = {
-				material = Enum.Material.Marble,
-				color = Color3.fromRGB(214, 202, 178),
-				reflectance = 0.12,
-				transparency = 0,
-				hex = "#D6CAB2",
-				label = "Lantai Teraso Krem Kampus",
-			},
-			Wall = {
-				material = Enum.Material.Plaster,
-				color = Color3.fromRGB(204, 194, 174),
-				reflectance = 0,
-				transparency = 0,
-				hex = "#CCC2AE",
-				label = "Dinding Plester Lobi FIKOM",
-			},
-			TeakTrim = {
-				material = Enum.Material.Wood,
-				color = Color3.fromRGB(78, 48, 30),
-				reflectance = 0.05,
-				transparency = 0,
-				hex = "#4E301E",
-				label = "Panel Kayu Jati Gelap",
-			},
-			TUGlass = {
-				material = Enum.Material.Glass,
-				color = Color3.fromRGB(168, 194, 196),
-				reflectance = 0.25,
-				transparency = 0.55,
-				hex = "#A8C2C4",
-				label = "Partisi Kaca Tata Usaha",
-			},
-			AuditoriumSeat = {
-				material = Enum.Material.Fabric,
-				color = Color3.fromRGB(98, 24, 32),
-				reflectance = 0,
-				transparency = 0,
-				hex = "#621820",
-				label = "Kursi Beludru Auditorium",
-			},
-			RestroomTile = {
-				material = Enum.Material.CeramicTiles,
-				color = Color3.fromRGB(168, 182, 178),
-				reflectance = 0.15,
-				transparency = 0,
-				hex = "#A8B6B2",
-				label = "Keramik Toilet Kampus",
-			},
-			SecurityDesk = {
-				material = Enum.Material.Metal,
-				color = Color3.fromRGB(52, 58, 64),
-				reflectance = 0.18,
-				transparency = 0,
-				hex = "#343A40",
-				label = "Meja Baja Pos CCTV",
+				hex = "#FFB86C",
+				label = "Lampu Gantung Tungsten Hangat WS",
 			},
 		},
 	},
 	F2 = {
 		floorId = "F2",
-		displayName = "Floor2_ClassesAndLabs",
-		ambientAccent = Color3.fromRGB(132, 146, 152),
+		displayName = "Floor2_ICLabs",
+		ambientAccent = Color3.fromRGB(72, 168, 182),
 		surfaces = {
 			Floor = {
-				material = Enum.Material.CeramicTiles,
-				color = Color3.fromRGB(178, 174, 162),
-				reflectance = 0.08,
+				material = Enum.Material.SmoothPlastic,
+				color = Color3.fromRGB(54, 62, 72),
+				reflectance = 0.12,
 				transparency = 0,
-				hex = "#B2AEA2",
-				label = "Keramik Koridor Kelas 201-203",
+				hex = "#363E48",
+				label = "Epoxy Anti-Statis Laboratorium IC-Labs",
 			},
 			Wall = {
-				material = Enum.Material.Plaster,
-				color = Color3.fromRGB(196, 188, 168),
+				material = Enum.Material.Concrete,
+				color = Color3.fromRGB(68, 74, 82),
 				reflectance = 0,
 				transparency = 0,
-				hex = "#C4BCA8",
-				label = "Dinding Plester Akademik Tua",
+				hex = "#444A52",
+				label = "Dinding Beton Koridor IC-Labs Lt.2",
 			},
-			WallAged = {
-				material = Enum.Material.Limestone,
-				color = Color3.fromRGB(148, 144, 126),
-				reflectance = 0,
-				transparency = 0,
-				hex = "#94907E",
-				label = "Dinding Lembap Berjamur F2",
-			},
-			Chalkboard = {
-				material = Enum.Material.Slate,
-				color = Color3.fromRGB(36, 68, 52),
-				reflectance = 0.02,
-				transparency = 0,
-				hex = "#244434",
-				label = "Papan Tulis Hijau Kelas",
-			},
-			MultimediaLabWall = {
-				material = Enum.Material.Slate,
-				color = Color3.fromRGB(64, 74, 86),
-				reflectance = 0.05,
-				transparency = 0,
-				hex = "#404A56",
-				label = "Dinding Slate Lab Multimedia",
-			},
-			DefenseTable = {
-				material = Enum.Material.WoodPlanks,
-				color = Color3.fromRGB(68, 34, 26),
-				reflectance = 0.1,
-				transparency = 0,
-				hex = "#44221A",
-				label = "Meja Mahoni Ruang Sidang Skripsi",
-			},
-			BalconyRail = {
+			ServerRack = {
 				material = Enum.Material.Metal,
-				color = Color3.fromRGB(38, 40, 44),
-				reflectance = 0.2,
+				color = Color3.fromRGB(22, 25, 29),
+				reflectance = 0.18,
 				transparency = 0,
-				hex = "#26282C",
-				label = "Railing Besi Balkon Void F2",
+				hex = "#16191D",
+				label = "Rak Server & Workstation IC-Labs",
+			},
+			StatusLED = {
+				material = Enum.Material.Neon,
+				color = Color3.fromRGB(72, 214, 224),
+				reflectance = 0,
+				transparency = 0,
+				hex = "#48D6E0",
+				label = "Indikator LED Jaringan Cyan",
+			},
+			GlassPartition = {
+				material = Enum.Material.Glass,
+				color = Color3.fromRGB(148, 178, 190),
+				reflectance = 0.25,
+				transparency = 0.55,
+				hex = "#94B2BE",
+				label = "Kaca Pengawas Laboratorium",
 			},
 		},
 	},
 	F3 = {
 		floorId = "F3",
-		displayName = "Floor3_BroadcastingWing",
-		ambientAccent = Color3.fromRGB(48, 112, 74),
+		displayName = "Floor3_AulaKelasLibrary",
+		ambientAccent = Color3.fromRGB(158, 126, 84),
 		surfaces = {
 			Floor = {
-				material = Enum.Material.SmoothPlastic,
-				color = Color3.fromRGB(42, 46, 52),
-				reflectance = 0.08,
+				material = Enum.Material.CeramicTiles,
+				color = Color3.fromRGB(182, 176, 164),
+				reflectance = 0.1,
 				transparency = 0,
-				hex = "#2A2E34",
-				label = "Lantai Epoksi Sayap Penyiaran",
+				hex = "#B6B0A4",
+				label = "Keramik Lantai Aula & Perpustakaan Lt.3",
 			},
 			Wall = {
-				material = Enum.Material.Concrete,
-				color = Color3.fromRGB(58, 62, 68),
+				material = Enum.Material.Plaster,
+				color = Color3.fromRGB(194, 188, 174),
 				reflectance = 0,
 				transparency = 0,
-				hex = "#3A3E44",
-				label = "Dinding Beton Studio F3",
+				hex = "#C2BCAE",
+				label = "Dinding Plester Akademik Lt.3",
 			},
-			ChromaKeyScreen = {
-				material = Enum.Material.SmoothPlastic,
-				color = Color3.fromRGB(0, 177, 64),
+			AcousticWood = {
+				material = Enum.Material.Wood,
+				color = Color3.fromRGB(108, 72, 44),
+				reflectance = 0.05,
+				transparency = 0,
+				hex = "#6C482C",
+				label = "Panel Akustik Kayu Aula & Rak Buku",
+			},
+			AulaCarpet = {
+				material = Enum.Material.Carpet,
+				color = Color3.fromRGB(92, 28, 34),
+				reflectance = 0,
+				transparency = 0,
+				hex = "#5C1C22",
+				label = "Karpet Panggung Aula FIKOM UMI",
+			},
+		},
+	},
+	F4 = {
+		floorId = "F4",
+		displayName = "Floor4_Classrooms",
+		ambientAccent = Color3.fromRGB(122, 134, 140),
+		surfaces = {
+			Floor = {
+				material = Enum.Material.CeramicTiles,
+				color = Color3.fromRGB(174, 172, 164),
+				reflectance = 0.08,
+				transparency = 0,
+				hex = "#AEACA4",
+				label = "Keramik Koridor Kelas Lt.4",
+			},
+			Wall = {
+				material = Enum.Material.Plaster,
+				color = Color3.fromRGB(188, 184, 172),
+				reflectance = 0,
+				transparency = 0,
+				hex = "#BCB8AC",
+				label = "Dinding Plester Ruang Kuliah Lt.4",
+			},
+			BoardSlate = {
+				material = Enum.Material.Slate,
+				color = Color3.fromRGB(36, 66, 54),
 				reflectance = 0.02,
 				transparency = 0,
-				hex = "#00B140",
-				label = "Layar Chroma-Key TV (#00B140)",
+				hex = "#244236",
+				label = "Papan Tulis Ruang Kuliah Lt.4",
 			},
-			StudioRig = {
-				material = Enum.Material.Metal,
-				color = Color3.fromRGB(24, 26, 30),
-				reflectance = 0.12,
-				transparency = 0,
-				hex = "#181A1E",
-				label = "Rangka Lampu & Kamera Studio",
-			},
-			AcousticFoam = {
-				material = Enum.Material.Fabric,
-				color = Color3.fromRGB(36, 38, 44),
+			RooftopConcrete = {
+				material = Enum.Material.Concrete,
+				color = Color3.fromRGB(58, 62, 66),
 				reflectance = 0,
 				transparency = 0,
-				hex = "#24262C",
-				label = "Busa Akustik Arang FIKOM FM",
-			},
-			RadioBoothWood = {
-				material = Enum.Material.Wood,
-				color = Color3.fromRGB(108, 70, 42),
-				reflectance = 0.06,
-				transparency = 0,
-				hex = "#6C462A",
-				label = "Meja Penyiar Kayu Hangat",
-			},
-			OnAirSign = {
-				material = Enum.Material.Neon,
-				color = Color3.fromRGB(166, 28, 28),
-				reflectance = 0,
-				transparency = 0,
-				hex = "#A61C1C",
-				label = "Lampu ON AIR FIKOM FM",
+				hex = "#3A3E42",
+				label = "Beton Tangga Atas Lt.4",
 			},
 		},
 	},
 } :: { [string]: FloorPalette }
 
 AssetManifest.RoomAccents = {
-	B1_Darkroom = {
-		material = Enum.Material.Neon,
-		color = Color3.fromRGB(139, 0, 0),
-		reflectance = 0,
-		transparency = 0,
-		hex = "#8B0000",
-		label = "Kamar Gelap Crimson Safelight",
-	},
-	F3_TVGreenScreenStudio = {
-		material = Enum.Material.SmoothPlastic,
-		color = Color3.fromRGB(0, 177, 64),
-		reflectance = 0.02,
-		transparency = 0,
-		hex = "#00B140",
-		label = "Chroma-Key Green Cyclorama",
-	},
-	F3_FikomFMRadio = {
-		material = Enum.Material.Fabric,
-		color = Color3.fromRGB(36, 38, 44),
-		reflectance = 0,
-		transparency = 0,
-		hex = "#24262C",
-		label = "Booth Akustik Arang FIKOM FM",
-	},
-	F2_MultimediaLab = {
-		material = Enum.Material.Slate,
-		color = Color3.fromRGB(64, 74, 86),
-		reflectance = 0.05,
-		transparency = 0,
-		hex = "#404A56",
-		label = "Slate Lab Multimedia",
-	},
-	F1_MainLobby = {
-		material = Enum.Material.Marble,
-		color = Color3.fromRGB(214, 202, 178),
+	F1_DS_Dean = {
+		material = Enum.Material.WoodPlanks,
+		color = Color3.fromRGB(68, 42, 28),
 		reflectance = 0.12,
 		transparency = 0,
-		hex = "#D6CAB2",
-		label = "Teraso Krem Lobi Utama",
+		hex = "#442A1C",
+		label = "Aksen Jati & Emas Ruang Dekan (DS)",
+	},
+	F1_MR_Meeting = {
+		material = Enum.Material.Metal,
+		color = Color3.fromRGB(212, 175, 55),
+		reflectance = 0.28,
+		transparency = 0,
+		hex = "#D4AF37",
+		label = "Trim Emas UMI Ruang Rapat Senat (MR)",
+	},
+	F1_WS_WorkingSpace = {
+		material = Enum.Material.Wood,
+		color = Color3.fromRGB(140, 94, 59),
+		reflectance = 0.06,
+		transparency = 0,
+		hex = "#8C5E3B",
+		label = "Kayu Hangat Cafe Working Space (WS)",
+	},
+	F1_PR_Musholla = {
+		material = Enum.Material.Carpet,
+		color = Color3.fromRGB(15, 81, 50),
+		reflectance = 0,
+		transparency = 0,
+		hex = "#0F5132",
+		label = "Karpet Zamrud Tua Musholla (PR)",
+	},
+	F1_SS_Shop = {
+		material = Enum.Material.SmoothPlastic,
+		color = Color3.fromRGB(14, 107, 62),
+		reflectance = 0.1,
+		transparency = 0,
+		hex = "#0E6B3E",
+		label = "Kanopi Koperasi / Small Shop (SS)",
+	},
+	F1_LR_Lecturer = {
+		material = Enum.Material.WoodPlanks,
+		color = Color3.fromRGB(92, 59, 36),
+		reflectance = 0.08,
+		transparency = 0,
+		hex = "#5C3B24",
+		label = "Kubikel Kayu Ruang Dosen (LR)",
+	},
+	F1_EL_StudentExec = {
+		material = Enum.Material.SmoothPlastic,
+		color = Color3.fromRGB(14, 107, 62),
+		reflectance = 0.06,
+		transparency = 0,
+		hex = "#0E6B3E",
+		label = "Identitas Hijau UMI Ruang BEM/BLM (EL)",
+	},
+	F1_GZ_West = {
+		material = Enum.Material.Wood,
+		color = Color3.fromRGB(140, 94, 59),
+		reflectance = 0.04,
+		transparency = 0,
+		hex = "#8C5E3B",
+		label = "Kayu Gazebo Barat (GZ)",
+	},
+	F1_GZ_East = {
+		material = Enum.Material.Wood,
+		color = Color3.fromRGB(140, 94, 59),
+		reflectance = 0.04,
+		transparency = 0,
+		hex = "#8C5E3B",
+		label = "Kayu Gazebo Timur (GZ)",
+	},
+	F1_ProdiTI = {
+		material = Enum.Material.Slate,
+		color = Color3.fromRGB(54, 62, 72),
+		reflectance = 0.08,
+		transparency = 0,
+		hex = "#363E48",
+		label = "Slate Industrial Prodi Teknik Informatika (IE/HE/SE)",
+	},
+	F1_ProdiSI = {
+		material = Enum.Material.SmoothPlastic,
+		color = Color3.fromRGB(46, 125, 155),
+		reflectance = 0.1,
+		transparency = 0,
+		hex = "#2E7D9B",
+		label = "Aksen Biru Informasi Prodi Sistem Informasi (IS/HS/SS)",
+	},
+	F1_AR_Admin = {
+		material = Enum.Material.Marble,
+		color = Color3.fromRGB(203, 198, 188),
+		reflectance = 0.14,
+		transparency = 0,
+		hex = "#CBC6BC",
+		label = "Granit Poles Loket Administrasi (AR)",
+	},
+	F1_ER1_Logistics = {
+		material = Enum.Material.CorrodedMetal,
+		color = Color3.fromRGB(110, 62, 44),
+		reflectance = 0.06,
+		transparency = 0,
+		hex = "#6E3E2C",
+		label = "Baja Rak Gudang Logistik (ER1)",
+	},
+	F1_ER2_Archive = {
+		material = Enum.Material.DiamondPlate,
+		color = Color3.fromRGB(58, 66, 72),
+		reflectance = 0.12,
+		transparency = 0,
+		hex = "#3A4248",
+		label = "Pintu Baja Ruang Arsip Tertutup (ER2)",
+	},
+	F1_OS_West = {
+		material = Enum.Material.Asphalt,
+		color = Color3.fromRGB(34, 38, 42),
+		reflectance = 0.02,
+		transparency = 0,
+		hex = "#22262A",
+		label = "Halaman Barat Malam Kampus II (OS)",
+	},
+	F1_OS_Front = {
+		material = Enum.Material.Concrete,
+		color = Color3.fromRGB(82, 86, 91),
+		reflectance = 0.05,
+		transparency = 0,
+		hex = "#52565B",
+		label = "Pelataran Depan & Gerbang Evakuasi (OS)",
+	},
+	F1_ST_StairsSouth = {
+		material = Enum.Material.Concrete,
+		color = Color3.fromRGB(46, 50, 54),
+		reflectance = 0.02,
+		transparency = 0,
+		hex = "#2E3236",
+		label = "Beton Tangga Utama Selatan ke Lt.2 IC-Labs (ST)",
 	},
 } :: { [string]: MaterialSwatch }
 
 AssetManifest.LightingPresets = {
 	LockdownAmbient = {
 		id = "LockdownAmbient",
-		description = "Suasana malam kampus default: dingin, gelap, berkabut tipis.",
+		description = "Malam Makassar 23:45 WITA: bayangan industrial tajam, kontras luar biru-dingin vs hangat cafe WS.",
 		lighting = {
-			Ambient = Color3.fromRGB(12, 15, 22),
-			OutdoorAmbient = Color3.fromRGB(18, 22, 32),
-			Brightness = 0.42,
+			Ambient = Color3.fromRGB(16, 18, 24),
+			OutdoorAmbient = Color3.fromRGB(20, 28, 42),
+			Brightness = 0.48,
 			ClockTime = 23.75,
-			FogStart = 18,
-			FogEnd = 148,
-			FogColor = Color3.fromRGB(8, 10, 14),
+			FogStart = 22,
+			FogEnd = 165,
+			FogColor = Color3.fromRGB(10, 14, 20),
 			GlobalShadows = true,
-			ExposureCompensation = -0.35,
+			ExposureCompensation = -0.28,
 		},
 		atmosphere = {
-			Density = 0.44,
-			Offset = 0.15,
-			Color = Color3.fromRGB(24, 30, 38),
-			Decay = Color3.fromRGB(10, 12, 18),
-			Glare = 0.05,
-			Haze = 2.4,
+			Density = 0.4,
+			Offset = 0.14,
+			Color = Color3.fromRGB(26, 36, 50),
+			Decay = Color3.fromRGB(10, 14, 22),
+			Glare = 0.06,
+			Haze = 2.1,
 		},
 		colorCorrection = {
-			Brightness = -0.05,
-			Contrast = 0.14,
-			Saturation = -0.28,
-			TintColor = Color3.fromRGB(212, 224, 232),
+			Brightness = -0.04,
+			Contrast = 0.18,
+			Saturation = -0.22,
+			TintColor = Color3.fromRGB(224, 230, 238),
 		},
 		bloom = {
-			Intensity = 0.35,
-			Size = 18,
-			Threshold = 1.6,
+			Intensity = 0.42,
+			Size = 20,
+			Threshold = 1.45,
 		},
 		depthOfField = {
 			Enabled = true,
-			FarIntensity = 0.18,
-			FocusDistance = 42,
-			InFocusRadius = 38,
-			NearIntensity = 0.08,
+			FarIntensity = 0.16,
+			FocusDistance = 48,
+			InFocusRadius = 42,
+			NearIntensity = 0.06,
 		},
 	},
 	FlickerWarning = {
 		id = "FlickerWarning",
-		description = "Peringatan tegangan jatuh atau entitas memasuki lantai yang sama.",
+		description = "Tegangan turun atau entitas memasuki koridor Dekanat/Working Space — cahaya tungsten menguning.",
 		lighting = {
-			Ambient = Color3.fromRGB(18, 14, 10),
-			OutdoorAmbient = Color3.fromRGB(12, 10, 8),
-			Brightness = 0.24,
+			Ambient = Color3.fromRGB(22, 16, 10),
+			OutdoorAmbient = Color3.fromRGB(12, 16, 24),
+			Brightness = 0.26,
 			ClockTime = 0.5,
-			FogStart = 10,
-			FogEnd = 96,
+			FogStart = 12,
+			FogEnd = 104,
 			FogColor = Color3.fromRGB(16, 12, 10),
 			GlobalShadows = true,
-			ExposureCompensation = -0.65,
+			ExposureCompensation = -0.58,
 		},
 		atmosphere = {
-			Density = 0.56,
+			Density = 0.52,
 			Offset = 0.12,
-			Color = Color3.fromRGB(48, 32, 22),
-			Decay = Color3.fromRGB(18, 10, 8),
-			Glare = 0.1,
-			Haze = 3.2,
+			Color = Color3.fromRGB(54, 34, 20),
+			Decay = Color3.fromRGB(14, 10, 12),
+			Glare = 0.12,
+			Haze = 3.0,
 		},
 		colorCorrection = {
-			Brightness = -0.08,
-			Contrast = 0.26,
-			Saturation = -0.35,
-			TintColor = Color3.fromRGB(238, 204, 178),
+			Brightness = -0.07,
+			Contrast = 0.3,
+			Saturation = -0.28,
+			TintColor = Color3.fromRGB(244, 208, 174),
 		},
 		bloom = {
-			Intensity = 0.55,
+			Intensity = 0.62,
 			Size = 24,
-			Threshold = 1.25,
+			Threshold = 1.15,
 		},
 		depthOfField = {
 			Enabled = true,
-			FarIntensity = 0.32,
-			FocusDistance = 28,
-			InFocusRadius = 24,
-			NearIntensity = 0.15,
+			FarIntensity = 0.3,
+			FocusDistance = 30,
+			InFocusRadius = 26,
+			NearIntensity = 0.14,
 		},
 	},
 	BlackoutHunt = {
 		id = "BlackoutHunt",
-		description = "Pemadaman total dan perburuan aktif: jarak pandang bergantung senter.",
+		description = "Pemadaman total FIKOM UMI: siluet beton tajam, navigasi sepenuhnya bergantung senter & neon darurat.",
 		lighting = {
-			Ambient = Color3.fromRGB(4, 4, 6),
-			OutdoorAmbient = Color3.fromRGB(4, 5, 8),
+			Ambient = Color3.fromRGB(4, 5, 8),
+			OutdoorAmbient = Color3.fromRGB(6, 9, 14),
 			Brightness = 0.08,
 			ClockTime = 2.0,
-			FogStart = 4,
-			FogEnd = 52,
-			FogColor = Color3.fromRGB(3, 3, 5),
+			FogStart = 5,
+			FogEnd = 56,
+			FogColor = Color3.fromRGB(3, 4, 7),
 			GlobalShadows = true,
-			ExposureCompensation = -1.15,
+			ExposureCompensation = -1.12,
 		},
 		atmosphere = {
-			Density = 0.72,
+			Density = 0.68,
 			Offset = 0.05,
-			Color = Color3.fromRGB(10, 10, 14),
-			Decay = Color3.fromRGB(4, 2, 4),
+			Color = Color3.fromRGB(10, 12, 18),
+			Decay = Color3.fromRGB(4, 3, 6),
 			Glare = 0.0,
-			Haze = 4.5,
+			Haze = 4.2,
 		},
 		colorCorrection = {
 			Brightness = -0.14,
-			Contrast = 0.36,
-			Saturation = -0.58,
-			TintColor = Color3.fromRGB(188, 194, 210),
+			Contrast = 0.4,
+			Saturation = -0.52,
+			TintColor = Color3.fromRGB(186, 198, 216),
 		},
 		bloom = {
-			Intensity = 0.45,
+			Intensity = 0.5,
 			Size = 28,
-			Threshold = 1.0,
+			Threshold = 0.95,
 		},
 		depthOfField = {
 			Enabled = true,
-			FarIntensity = 0.48,
-			FocusDistance = 18,
-			InFocusRadius = 15,
-			NearIntensity = 0.25,
+			FarIntensity = 0.46,
+			FocusDistance = 20,
+			InFocusRadius = 16,
+			NearIntensity = 0.22,
 		},
 	},
 	DarkroomRed = {
 		id = "DarkroomRed",
-		description = "Zona khusus Kamar Gelap B1 bermandikan lampu merah #8B0000.",
+		description = "Zona merah darurat (Arsip Tertutup ER2 / Logistik ER1) bermandikan pendar safelight #8B0000.",
 		lighting = {
 			Ambient = Color3.fromRGB(42, 4, 6),
-			OutdoorAmbient = Color3.fromRGB(24, 2, 4),
+			OutdoorAmbient = Color3.fromRGB(20, 4, 8),
 			Brightness = 0.22,
 			ClockTime = 1.0,
 			FogStart = 6,
-			FogEnd = 58,
+			FogEnd = 60,
 			FogColor = Color3.fromRGB(32, 2, 4),
 			GlobalShadows = true,
 			ExposureCompensation = -0.45,
@@ -1267,42 +1366,42 @@ AssetManifest.LightingPresets = {
 	},
 	RadioClimax = {
 		id = "RadioClimax",
-		description = "Klimaks siaran darurat FIKOM FM dan pelarian menuju pintu parkir B1.",
+		description = "Klimaks siaran/override server darurat FIKOM UMI & evakuasi ke Pelataran Depan (OS_Front).",
 		lighting = {
-			Ambient = Color3.fromRGB(24, 10, 12),
-			OutdoorAmbient = Color3.fromRGB(16, 12, 18),
-			Brightness = 0.38,
+			Ambient = Color3.fromRGB(26, 12, 12),
+			OutdoorAmbient = Color3.fromRGB(18, 16, 26),
+			Brightness = 0.4,
 			ClockTime = 4.25,
-			FogStart = 12,
-			FogEnd = 108,
-			FogColor = Color3.fromRGB(24, 10, 10),
+			FogStart = 14,
+			FogEnd = 114,
+			FogColor = Color3.fromRGB(24, 10, 12),
 			GlobalShadows = true,
-			ExposureCompensation = -0.25,
+			ExposureCompensation = -0.22,
 		},
 		atmosphere = {
-			Density = 0.5,
+			Density = 0.48,
 			Offset = 0.2,
-			Color = Color3.fromRGB(84, 24, 24),
-			Decay = Color3.fromRGB(18, 6, 10),
-			Glare = 0.22,
-			Haze = 2.8,
+			Color = Color3.fromRGB(88, 26, 22),
+			Decay = Color3.fromRGB(16, 8, 14),
+			Glare = 0.24,
+			Haze = 2.6,
 		},
 		colorCorrection = {
 			Brightness = -0.02,
-			Contrast = 0.32,
-			Saturation = -0.1,
-			TintColor = Color3.fromRGB(255, 178, 152),
+			Contrast = 0.34,
+			Saturation = -0.08,
+			TintColor = Color3.fromRGB(255, 182, 150),
 		},
 		bloom = {
 			Intensity = 0.85,
 			Size = 34,
-			Threshold = 0.9,
+			Threshold = 0.88,
 		},
 		depthOfField = {
 			Enabled = true,
-			FarIntensity = 0.22,
-			FocusDistance = 32,
-			InFocusRadius = 30,
+			FarIntensity = 0.2,
+			FocusDistance = 34,
+			InFocusRadius = 32,
 			NearIntensity = 0.1,
 		},
 	},
@@ -1316,8 +1415,8 @@ AssetManifest.UITheme = {
 		TextPrimary = Color3.fromRGB(234, 228, 214),
 		TextMuted = Color3.fromRGB(148, 146, 138),
 		AccentDanger = Color3.fromRGB(184, 34, 34),
-		AccentAmber = Color3.fromRGB(235, 142, 42),
-		AccentSafe = Color3.fromRGB(48, 176, 98),
+		AccentAmber = Color3.fromRGB(212, 175, 55),
+		AccentSafe = Color3.fromRGB(14, 107, 62),
 		AccentRadio = Color3.fromRGB(0, 177, 64),
 		CCTVPhosphor = Color3.fromRGB(118, 255, 152),
 	},
@@ -1328,8 +1427,8 @@ AssetManifest.UITheme = {
 		TextPrimary = "#EAE4D6",
 		TextMuted = "#94928A",
 		AccentDanger = "#B82222",
-		AccentAmber = "#EB8E2A",
-		AccentSafe = "#30B062",
+		AccentAmber = "#D4AF37",
+		AccentSafe = "#0E6B3E",
 		AccentRadio = "#00B140",
 		CCTVPhosphor = "#76FF98",
 	},
