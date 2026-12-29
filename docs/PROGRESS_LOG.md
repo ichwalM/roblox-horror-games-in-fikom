@@ -20,7 +20,8 @@ Dokumen ini mencatat riwayat eksekusi lengkap lintas **Wave 1 -> Checkpoint 1 ->
 | `2026-12-29 07:19–07:22` | **Peringatan Kuota Rendah & Jeda Aman (Pause)** | Muncul peringatan `[quota]` kuota pool Gemini tersisa **`8%`** (`#29`). Percobaan pindah ke model Claude mengalami kendala kapasitas/rate `429`, sementara `net-ui-dev` (`09fc355`, `#30`) dan `map-builder` (`2fcf5a6`, `#31`) berhasil commit penuh. Seluruh 6 file server `gameplay-dev` tersimpan utuh di `.worktrees/gameplay-dev` tanpa korupsi file. | `#29`, `#30`, `#31` (`09fc355`, `2fcf5a6`) |
 | `2026-12-29 12:38–12:41` | **Pemulihan Kuota & Penyelesaian Wave 2 (Resume)** | Kuota Gemini pulih ke **`100%`** pada `12:38 WITA` (dan berada di kisaran sehat **`~54%`** saat penutupan Wave 3). `coordinator` mengembalikan sesi ke Gemini (`#32`); `gameplay-dev` memverifikasi 6 file `--!strict` (`stylua`, `selene`, smoke test 20P Lune) dan commit bersih (`e3dd710`). | `#32`, `#33` (`e3dd710`) |
 | `2026-12-29 12:41–12:49` | **Checkpoint 2 & Full 6-Stage Wave 3 QA Gate** | `qa-lead` me-merge ketiga branch Wave 2 ke `main` dengan **0 konflik & 0 revisi kode produksi**, memperluas `tests/run_all.luau` menjadi **22 pengujian end-to-end 20 pemain**, membangun `FikomHorror20P.rbxl` (`161,556 B`) & `.rbxlx` (`1,389,224 B`), serta memverifikasi `bash scripts/ci_verify.sh` **LULUS 100%** (`642` BaseParts, `20` Spawns, `44` SurfaceGuis, bandwidth `24.48 KB/s < 28 KB/s`). | `#34`, `#35` (`8b62b8f`) |
-| `2026-12-29 12:49–12:55` | **Meeting 3 Final Sign-Off & Dokumentasi Persisten** | `pm` melakukan fast-forward sync `main` (`8b62b8f`), memimpin **Meeting 3 Release Sign-Off** (`#37`), memperbarui `docs/MEETING_MINUTES.md`, menulis `docs/PROGRESS_LOG.md`, dan menambahkan aturan wajib **Quota / Token Limit Checkpoint Rule** di `AGENTS.md`. | `#36`, `#37` (`feat/pm-prd-contracts`) |
+| `2026-12-29 12:49–12:55` | **Meeting 3 Final Sign-Off & Dokumentasi Persisten** | `pm` melakukan fast-forward sync `main` (`8b62b8f`), memimpin **Meeting 3 Release Sign-Off** (`#37`–`#38`), memperbarui `docs/MEETING_MINUTES.md`, menulis `docs/PROGRESS_LOG.md`, dan menambahkan aturan wajib **Quota / Token Limit Checkpoint Rule** di `AGENTS.md`. `qa-lead` merilis `v1.0.0` di `main` (`018b1c7`) dan membersihkan worktree Wave 1–2. | `#36`–`#42` (`bc2b2f2`, `018b1c7`) |
+| `2026-12-29 16:37–16:45` | **Audit Roblox Studio `v1.0.0` & Meeting 4 (`v1.1.0` Kickoff)** | Resume pasca-restart server (kuota Gemini `35%`). `qa-lead` menuntaskan audit runtime Studio (`#46`: `4` P0, `4` P1, `1` P2). `pm` memimpin **Meeting 4** (`#47`) dan mengunci kontrak `v1.1.0` (`VitalsCodec` `buffer` `3.96 KB/s`, `ProfileSync`/`DataStoreService`, 5 *Night Modifiers*, 3D Entity Rigs `Workspace.FikomEntities`, `ProximityPrompt`, `VoiceChatService` hook) pada `feat/v1.1-pm-contracts`. | `#44`–`#47` (`feat/v1.1-pm-contracts`) |
 
 ---
 
@@ -66,11 +67,12 @@ Dokumen ini mencatat riwayat eksekusi lengkap lintas **Wave 1 -> Checkpoint 1 ->
 - [x] Verifikasi penuh 6 tahap `bash scripts/ci_verify.sh` (`22/22` tes Lune 20P + audit `.rbxl`/`.rbxlx`)
 - [x] Dokumentasi Meeting 1–3 (`docs/MEETING_MINUTES.md`), log progres persisten (`docs/PROGRESS_LOG.md`), dan aturan checkpoint kuota (`AGENTS.md`)
 
-### Ide Pengembangan Sprint Berikutnya (`v1.1+` Backlog)
-- [ ] **Kompresi Delta Biner `buffer` Luau pada `PlayerVitalsSync`:** Memangkas payload wire-framed `19.42 KB/s` menjadi `< 6 KB/s` menggunakan tipe `buffer` bawaan Luau (`bit32`/quantized byte packing) untuk membuka ruang bagi replikasi kosmetik tambahan.
-- [ ] **DataStore Progres Kosmetik & Koleksi Arsip Permanen:** Menyimpan koleksi 12 kaset *Skripsi Terlarang* yang sudah dibuka pemain lintas sesi menggunakan `DataStoreService` (dengan mock offline di `tests/mock_roblox.luau`).
-- [ ] **Variasi Modifier Malam ("Jadwal Sidang Acak"):** Menambahkan mutator ronde opsional (mis. *Hujan Badai Petir*, *Pemadaman Sektor F2*, atau *Penguji Tamu*) untuk meningkatkan replayability skuad veteran.
-- [ ] **Rig Animasi Kustom & Spatial Voice Support:** Menambahkan pose keyframe prosedural pada *Sang Penguji Malam* / *Manekin Penyiaran* serta integrasi opsional `VoiceChatService` ke dalam kalkulasi `CrowdNoiseHeat`.
+### Ide Pengembangan Sprint Berikutnya (`v1.1.0` Sedang Berjalan)
+- [x] **Kontrak `v1.1.0` & Audit Studio (`feat/v1.1-pm-contracts`):** Mengunci skema biner `VitalsCodec`, `ProfileSync`, 5 *Night Modifiers*, 3D Entity Rigs, `VoiceChatService` hook, serta 9 perbaikan `P0`/`P1`/`P2` Studio.
+- [ ] **Kompresi Delta Biner `buffer` Luau pada `PlayerVitalsSync` (`net-ui-dev`):** Implementasi `src/Shared/Net/VitalsCodec.luau` (`406 B/tick` = `3.96 KB/s @ 10Hz` < `6.00 KB/s`).
+- [ ] **DataStore Progres Kosmetik & Koleksi Arsip Permanen (`gameplay-dev` + `net-ui-dev`):** Implementasi `ProfileService.luau` + `ProfileSync` + Galeri 12 Kaset *Skripsi Terlarang* di HUD.
+- [ ] **Variasi Modifier Malam ("Jadwal Sidang Acak") (`gameplay-dev` + `net-ui-dev`):** Implementasi `NormalLockdown`, `HujanBadaiPetir`, `PemadamanSektorF2`, `PengujiTamu`, dan `SiaranCepat`.
+- [ ] **Rig 3D Entitas Prosedural, `ProximityPrompt`, & Spatial Voice Hook (`map-builder` + `gameplay-dev`):** `EntityRigBuilder.luau` (`Workspace.FikomEntities`), `ProximityPrompt` Indonesia, perbaikan `P0`/`P1` Studio, dan hook `VoiceChatService`.
 
 ---
 

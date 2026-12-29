@@ -34,6 +34,7 @@ Constants.SPEED_DOWNED_CRAWL = 4.0
 -- Remotes Folder & Remote Names (ReplicatedStorage.Remotes)
 Constants.REMOTES_FOLDER_NAME = "Remotes"
 Constants.MAP_ROOT_NAME = "FikomMap"
+Constants.ENTITIES_ROOT_NAME = "FikomEntities"
 
 Constants.Remotes = table.freeze({
 	RoundStateSync = "RoundStateSync",
@@ -46,6 +47,7 @@ Constants.Remotes = table.freeze({
 	CCTVPingRequest = "CCTVPingRequest",
 	DirectorCue = "DirectorCue",
 	MatchSummarySync = "MatchSummarySync",
+	ProfileSync = "ProfileSync",
 	FlashlightAimUnreliable = "FlashlightAimUnreliable",
 })
 
@@ -278,6 +280,168 @@ Constants.CameraIds = table.freeze({
 	"CAM-06",
 	"CAM-07",
 	"CAM-08",
+})
+
+-- Canonical Enum Orders for v1.1.0 Binary VitalsCodec (Luau buffer bit-packing)
+Constants.PlayerStatusOrder = table.freeze({
+	"Alive",
+	"Hidden",
+	"Downed",
+	"Escaped",
+	"Dead",
+	"Spectating",
+})
+
+Constants.MovementStateOrder = table.freeze({
+	"Walk",
+	"Sprint",
+	"Crouch",
+	"Hidden",
+})
+
+Constants.RoomOrder = table.freeze({
+	"B1_Archive",
+	"B1_Darkroom",
+	"B1_Electrical",
+	"B1_CanteenMusholla",
+	"B1_ParkingShutter",
+	"F1_MainLobby",
+	"F1_TataUsaha",
+	"F1_Auditorium",
+	"F1_SecurityCCTV",
+	"F1_Corridor",
+	"F1_Restroom",
+	"F2_Classroom201",
+	"F2_Classroom202",
+	"F2_Classroom203",
+	"F2_MultimediaLab",
+	"F2_ThesisDefenseRoom",
+	"F2_VoidBalcony",
+	"F3_TVGreenScreenStudio",
+	"F3_MasterControlRoom",
+	"F3_FikomFMRadio",
+	"F3_EmergencyStair",
+})
+
+Constants.VitalsCodec = table.freeze({
+	VERSION = 1,
+	HEADER_BYTES = 6,
+	RECORD_BYTES = 20,
+	TARGET_MAX_KBPS_20P = 6.0,
+})
+
+-- Canonical Direct-Under-Lighting Effect Names (prevents CCTV NightVision collision)
+Constants.LightingEffectNames = table.freeze({
+	Atmosphere = "FikomAtmosphere",
+	ColorCorrection = "FikomColorCorrection",
+	Bloom = "FikomBloom",
+	DepthOfField = "FikomDepthOfField",
+	CCTVNightVision = "FikomCCTVNightVision",
+})
+
+-- Canonical Player Instance Attributes (mirrored server -> client for Studio ergonomics)
+Constants.PlayerAttributes = table.freeze({
+	Status = "Status",
+	HidingSpotId = "HidingSpotId",
+	HidingTag = "HidingTag",
+	ReviveProgress = "ReviveProgress",
+	ReviveTargetUserId = "ReviveTargetUserId",
+	VoiceNoise = "VoiceNoise",
+})
+
+-- v1.1.0 Persistent Profile & DataStore Settings
+Constants.Profile = table.freeze({
+	DATASTORE_NAME = "FikomHorror_PlayerProfiles_v1",
+	SCHEMA_VERSION = 1,
+	MAX_RETRIES = 3,
+	AUTO_SAVE_INTERVAL_SEC = 180,
+})
+
+-- v1.1.0 Optional VoiceChatService Mic-Noise Hook
+Constants.VoiceNoise = table.freeze({
+	ENABLED_BY_DEFAULT = true,
+	MAX_BONUS_HEAT = 22.0,
+	DECAY_PER_SEC = 12.0,
+})
+
+-- v1.1.0 Night Modifiers ("Jadwal Sidang Acak")
+Constants.NightModifiers = table.freeze({
+	NormalLockdown = "NormalLockdown",
+	HujanBadaiPetir = "HujanBadaiPetir",
+	PemadamanSektorF2 = "PemadamanSektorF2",
+	PengujiTamu = "PengujiTamu",
+	SiaranCepat = "SiaranCepat",
+})
+
+Constants.NightModifierOrder = table.freeze({
+	"NormalLockdown",
+	"HujanBadaiPetir",
+	"PemadamanSektorF2",
+	"PengujiTamu",
+	"SiaranCepat",
+})
+
+Constants.NightModifierSpecs = table.freeze({
+	NormalLockdown = table.freeze({
+		id = "NormalLockdown",
+		title = "LOCKDOWN REGULER",
+		subtitle = "Protokol standar penutupan malam Gedung FIKOM 23:45 WIB.",
+		mannequinMultiplier = 1.0,
+		maxMannequins = 2,
+		radioDurationMultiplier = 1.0,
+		stalkerSpeedMultiplier = 1.0,
+		sanityDrainMultiplier = 1.0,
+		initialBlackoutFloor = nil,
+		lightningIntervalSec = nil,
+	}),
+	HujanBadaiPetir = table.freeze({
+		id = "HujanBadaiPetir",
+		title = "HUJAN BADAI PETIR",
+		subtitle = "Kilat badai memicu kedipan lampu berkala dan tekanan kewarasan lebih tinggi.",
+		mannequinMultiplier = 1.0,
+		maxMannequins = 2,
+		radioDurationMultiplier = 1.0,
+		stalkerSpeedMultiplier = 1.0,
+		sanityDrainMultiplier = 1.15,
+		initialBlackoutFloor = nil,
+		lightningIntervalSec = 18.0,
+	}),
+	PemadamanSektorF2 = table.freeze({
+		id = "PemadamanSektorF2",
+		title = "PEMADAMAN SEKTOR F2",
+		subtitle = "Lantai 2 (Ruang Kelas & Sidang) padam total hingga panel listrik B1 pulih.",
+		mannequinMultiplier = 1.0,
+		maxMannequins = 2,
+		radioDurationMultiplier = 1.0,
+		stalkerSpeedMultiplier = 1.0,
+		sanityDrainMultiplier = 1.05,
+		initialBlackoutFloor = "F2",
+		lightningIntervalSec = nil,
+	}),
+	PengujiTamu = table.freeze({
+		id = "PengujiTamu",
+		title = "PENGUJI TAMU",
+		subtitle = "Manekin Penyiaran berlipat ganda — selalu jaga kontak pandang berpasangan!",
+		mannequinMultiplier = 2.0,
+		maxMannequins = 4,
+		radioDurationMultiplier = 1.0,
+		stalkerSpeedMultiplier = 1.05,
+		sanityDrainMultiplier = 1.0,
+		initialBlackoutFloor = nil,
+		lightningIntervalSec = nil,
+	}),
+	SiaranCepat = table.freeze({
+		id = "SiaranCepat",
+		title = "SIARAN DARURAT CEPAT",
+		subtitle = "Durasi siaran FIKOM FM lebih singkat, namun Sang Penguji Malam bergerak lebih agresif.",
+		mannequinMultiplier = 1.0,
+		maxMannequins = 2,
+		radioDurationMultiplier = 0.75,
+		stalkerSpeedMultiplier = 1.12,
+		sanityDrainMultiplier = 1.0,
+		initialBlackoutFloor = nil,
+		lightningIntervalSec = nil,
+	}),
 })
 
 return table.freeze(Constants)

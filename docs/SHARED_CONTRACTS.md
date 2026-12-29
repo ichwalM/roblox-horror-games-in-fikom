@@ -75,8 +75,8 @@ Every interactive or structural gameplay object inside `Workspace.FikomMap` MUST
 
 ## 3. Networking & Remote Payload Schemas (`Constants.Remotes` & `Types.luau`)
 
-All 11 remotes reside under `game.ReplicatedStorage.Remotes`:
-- **10 `RemoteEvent` instances:** `RoundStateSync`, `PlayerVitalsSync`, `ObjectiveSync`, `InteractRequest`, `ToggleFlashlight`, `MovementStateRequest`, `ReviveRequest`, `CCTVPingRequest`, `DirectorCue`, `MatchSummarySync`
+All 12 remotes (`v1.1.0`) reside under `game.ReplicatedStorage.Remotes`:
+- **11 `RemoteEvent` instances:** `RoundStateSync`, `PlayerVitalsSync`, `ObjectiveSync`, `InteractRequest`, `ToggleFlashlight`, `MovementStateRequest`, `ReviveRequest`, `CCTVPingRequest`, `DirectorCue`, `MatchSummarySync`, `ProfileSync`
 - **1 `UnreliableRemoteEvent` instance:** `FlashlightAimUnreliable`
 
 | Remote Name | Direction | Rate / Cadence | Payload Schema (`Types.luau`) |
@@ -215,3 +215,67 @@ function limiter:clearAll()
 - **`EntityAIService`**: `init(deps)`, `spawnForRound(scaling: Types.MatchScaling)`, `notifyNoiseSpike(position: Vector3, floor: Types.FloorId, heat: number)`, `step(dt: number)`, `getSnapshots(): { Types.EntityRuntimeSnapshot }`
 - **`CCTVService`**: `init(deps)`, `handlePing(player: Player, payload: Types.CCTVPingRequestPayload): (boolean, string?)`
 - **`DirectorService`**: `init(deps)`, `applyLightingPreset(preset: Types.LightingPresetName)`, `broadcastCue(payload: Types.DirectorCuePayload)`, `sendCueToPlayer(player: Player, payload: Types.DirectorCuePayload)`
+
+---
+
+## 5. `v1.1.0` Production Polish Sprint Contracts (Locked in Meeting 4, `#46`–`#48`)
+
+### 5.1 Live-Studio `P0` / `P1` / `P2` Fix Matrix
+| ID | Sev | Owner | Contract Requirement |
+| :--- | :-: | :--- | :--- |
+| `P0-1` | P0 | `gameplay-dev` + `net-ui-dev` | `ObjectiveService.handleInteract` resolves `pState.hidingSpotId` authoritatively on `ExitHide` (allows empty `targetId` and both `FikomLocker`/`FikomUnderDesk`). Client caches `activeHidingSpotId` / `activeHidingTag`. |
+| `P0-2` | P0 | `gameplay-dev` + `net-ui-dev` | `PlayerStateService` mirrors `Constants.PlayerAttributes` (`Status`, `HidingSpotId`, `HidingTag`, `ReviveProgress`, `ReviveTargetUserId`, `VoiceNoise`) onto `Player` attributes + `PlayerVitalRecord`. Client animates `0 -> 1` revive ring, sends `{ active = false }` on cancel/release, and clears ring on completion. |
+| `P0-3` | P0 | `gameplay-dev` | Procedural 3D multi-part rigs (`src/Server/Services/EntityRigBuilder.luau`) parented under `Workspace.FikomEntities` (`Constants.ENTITIES_ROOT_NAME`) for *Sang Penguji Malam* & *Manekin Penyiaran*, keyframe-animated in `EntityAIService.step(dt)` and excluded via `RaycastParams.FilterDescendantsInstances` from `ManekinPenyiaran` LOS raycasts. |
+| `P0-4` | P0 | `map-builder` + `gameplay-dev` + `net-ui-dev` | `PropBinder.luau` attaches Indonesian `ProximityPrompt`s (`MaxActivationDistance <= 10`, `RequiresLineOfSight = false` for lockers/desks/tapes/fuses). Server wires `ProximityPrompt.Triggered` -> interact handler, hides collected tapes/fuses (`Transparency = 1`, `prompt.Enabled = false`, restored on round reset), and allows continuous/toggle `FikomRadioConsole` progression without spamming `E`. |
+| `P1-5` | P1 | `gameplay-dev` | `PlayerStateService.enterHiding` sets `HumanoidRootPart.Anchored = true` (preventing solid locker physics ejection) and restores `Anchored = false` on `exitHiding`, `downPlayer`, `markDeadOrSpectating`, `resetAllForNewRound`, and `PlayerRemoving`. |
+| `P1-6` | P1 | `map-builder` + `net-ui-dev` | `LightingBlackoutController` applies `preset.depthOfField` and both `LightingBlackoutController` + `HorrorAtmosphereController` resolve/clone post-effects **directly under `Lighting`** by `Constants.LightingEffectNames` (`FikomAtmosphere`, `FikomColorCorrection`, `FikomBloom`, `FikomDepthOfField`) without ever clobbering `FikomCCTVNightVision`. |
+| `P1-7` | P1 | `gameplay-dev` | Hook `player.CharacterAdded` & `Humanoid.Died` on server (apply `WalkSpeed = 12`, safe lobby spawn, clean disconnect on `PlayerRemoving`). |
+| `P1-8` | P1 | `net-ui-dev` | `FlashlightController.new` defaults `_predictedOn = false, _serverOn = false` matching `PlayerStateService`. |
+| `P2-9` | P2 | `map-builder` | All `MapControllers/*` modules use `ReplicatedStorage:WaitForChild("Shared")` instead of unsafe dot-indexing. |
+
+### 5.2 Binary Luau `buffer` Vitals Codec (`src/Shared/Net/VitalsCodec.luau` — `net-ui-dev`)
+Replaces verbose key-value table replication on `PlayerVitalsSync` with a fixed-width Luau `buffer` packet (`< 6.00 KB/s` @ 20 players, `10 Hz`):
+- **Header (`6 bytes`, `Constants.VitalsCodec.HEADER_BYTES`):**
+  - Offset `0`: `u8 version` (`1`)
+  - Offset `1`: `u8 count` (`0..20`)
+  - Offset `2`: `f32 serverTime`
+- **Per-Player Record (`20 bytes`, `Constants.VitalsCodec.RECORD_BYTES`):**
+  - Offset `0` (`8B`): `f64 userId` (exact integer precision up to `2^53` for 64-bit Roblox UserIds)
+  - Offset `8` (`1B`): `u8 flagsA` = `(statusIdx: 3 bits [0..5]) | (movementIdx: 2 bits [0..3] << 3) | (floorIdx: 2 bits [0..3] << 5) | (flashlightOn: 1 bit << 7)` (indices from `Constants.PlayerStatusOrder`, `Constants.MovementStateOrder`, `Constants.FloorOrder`, 0-based)
+  - Offset `9` (`1B`): `u8 flagsB` = `(roomIdx: 5 bits [0=nil, 1..21=Constants.RoomOrder]) | (carryingFuse: 1 bit << 5) | (voiceActive: 1 bit << 6)`
+  - Offset `10..15` (`6B`): `u8 health`, `u8 stamina`, `u8 sanity`, `u8 battery`, `u8 crowdNoise`, `u8 tapesCollected`
+  - Offset `16` (`2B`): `u16 bleedoutTenths` (`math.clamp(math.round(bleedoutRemaining * 10), 0, 65535)`)
+  - Offset `18` (`1B`): `u8 reviveProgressPct` (`math.clamp(math.round(reviveProgress * 100), 0, 100)`, decoded as `pct / 100`)
+  - Offset `19` (`1B`): `u8 voiceNoiseByte` (`0..100`)
+- **20P Wire Size & Byte Accounting:** `6 + 20 * 20 = 406 bytes/tick` -> **`3.96 KB/s` payload @ `10 Hz`** (well under `6.00 KB/s` target!). Both `Remotes.estimatePayloadBytes` and `tests/mock_roblox.luau` measure `typeof(v) == "buffer"` as `2 + buffer.len(v)` (`408 B/tick` -> **`3.98 KB/s`**).
+- **Exports:**
+  ```luau
+  VitalsCodec.VERSION: number -- 1
+  VitalsCodec.HEADER_BYTES: number -- 6
+  VitalsCodec.RECORD_BYTES: number -- 20
+  function VitalsCodec.encodeBatch(payload: Types.PlayerVitalsBatchPayload): buffer
+  function VitalsCodec.decodeBatch(
+  	packet: Types.VitalsWirePacket,
+  	nameLookup: ((number) -> string)?
+  ): Types.PlayerVitalsBatchPayload
+  function VitalsCodec.isBufferPacket(packet: any): boolean
+  function VitalsCodec.getByteLength(playerCount: number): number
+  ```
+
+### 5.3 Persistent Profile & 12-Tape Lore Archive (`src/Server/Services/ProfileService.luau` — `gameplay-dev`)
+- Uses `DataStoreService:GetDataStore(Constants.Profile.DATASTORE_NAME)` wrapped in `pcall` + bounded retry (`MAX_RETRIES = 3`), gracefully degrading to in-memory session profiles in offline Studio / unpublished places.
+- Fires `ProfileSync` (`Types.ProfileSyncPayload`) to the player on join, on new thesis tape unlock, and at `PostMatchSummary`; saves cleanly on `PlayerRemoving` and `game:BindToClose`.
+- **Exports:** `init(deps)`, `loadProfile(player: Player): Types.PlayerProfileData`, `getProfile(userId: number): Types.PlayerProfileData?`, `unlockTape(userId: number, tapeId: string): boolean`, `recordMatchResult(userId: number, stats: Types.PlayerMatchStat, escaped: boolean, modifierId: Types.NightModifierId?)`, `saveProfile(userId: number): boolean`, `saveAll()`, `removePlayer(userId: number)`.
+
+### 5.4 Night Modifiers (*Jadwal Sidang Acak* — `Constants.NightModifiers` & `Constants.NightModifierSpecs`)
+- Selected on round start in `RoundManager` (rotatable / forceable for QA via `RoundManager.setNextModifier(modifierId: Types.NightModifierId?)`) and broadcast on `RoundStateSync` (`modifierId`, `modifierTitle`, `modifierSubtitle`) & `MatchSummarySync`:
+  1. `NormalLockdown` — standard baseline (`1.0x`)
+  2. `HujanBadaiPetir` — periodic storm lightning flashes (`lightningIntervalSec = 18s`) + `1.15x` sanity drain
+  3. `PemadamanSektorF2` — Floor 2 (`F2`) starts unpowered (`setFloorPower("F2", false)`) until B1 breakers restore power
+  4. `PengujiTamu` — doubles active *Manekin Penyiaran* (`2.0x`, max `4`) + `1.05x` stalker speed
+  5. `SiaranCepat` — `0.75x` FIKOM FM radio hold duration + `1.12x` stalker speed
+
+### 5.5 Procedural 3D Entity Rigs & Optional `VoiceChatService` Hook (`gameplay-dev`)
+- **`src/Server/Services/EntityRigBuilder.luau`:** Constructs stylized multi-part `Model` rigs under `Workspace.FikomEntities` for `SangPengujiMalam` (tattered dark toga torso/cloak, glowing projector head lantern, brass bell arm, articulated limbs) and `ManekinPenyiaran` (broadcast mannequin torso, articulated poseable arms, studio tally light/head). Exposes `ensureRoot(): Folder`, `createRig(entityId, entityType, position): Model`, `updateRigPose(rig, entityType, position, yawRad, state, dt, isObserved)`, `destroyAll()`.
+- **Optional `VoiceChatService` Mic-Noise Hook (`PlayerStateService`):** Wrapped in `pcall` so offline Studio/Lune never throws. Exposes `PlayerStateService.reportVoiceActivity(userId: number, level: number)` (clamped `0..100`, decays at `Constants.VoiceNoise.DECAY_PER_SEC`, adds up to `Constants.VoiceNoise.MAX_BONUS_HEAT` into `CrowdNoiseHeat` and mirrors `VoiceNoise` attribute + `VitalsCodec` byte).
+
