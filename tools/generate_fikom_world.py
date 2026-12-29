@@ -520,7 +520,7 @@ def part(
     cls: str = "Part",
     rot: tuple[float, ...] | None = None,
     collide: bool = True,
-    shadow: bool = True,
+    shadow: bool | None = None,
     trans: float = 0.0,
     refl: float = 0.0,
     tags: list[str] | None = None,
@@ -531,7 +531,8 @@ def part(
     p_bool(pr, "Anchored", True)
     p_bool(pr, "CanCollide", collide)
     p_bool(pr, "CanQuery", collide or bool(tags))
-    p_bool(pr, "CastShadow", shadow)
+    p_bool(pr, "CanTouch", bool(tags) or cls == "SpawnLocation")
+    p_bool(pr, "CastShadow", collide if shadow is None else shadow)
     p_cf(pr, "CFrame", pos[0], pos[1], pos[2], rot)
     p_vec3(pr, "size", size[0], size[1], size[2])
     p_tok(pr, "Material", MAT.get(mat, MAT["Concrete"]))
@@ -568,8 +569,8 @@ def sign_gui(
     p_str(sp, "Name", "SignGui")
     p_bool(sp, "AlwaysOnTop", False)
     p_tok(sp, "Face", NORMAL_ID.get(face, NORMAL_ID["Front"]))
-    p_flt(sp, "LightInfluence", 0.35)
-    p_flt(sp, "MaxDistance", 95.0)
+    p_flt(sp, "LightInfluence", 0.0)
+    p_flt(sp, "MaxDistance", 75.0)
     lbl = ET.SubElement(sg, "Item", {"class": "TextLabel", "referent": refs.next()})
     lp = ET.SubElement(lbl, "Properties")
     p_str(lp, "Name", "TitleLabel")
@@ -603,14 +604,22 @@ def sign_gui(
     st.guis += 1
 
 
-def point_light(host: ET.Element, refs: Refs, st: Stats, rgb: tuple[int, int, int], bright: float, rng: float):
+def point_light(
+    host: ET.Element,
+    refs: Refs,
+    st: Stats,
+    rgb: tuple[int, int, int],
+    bright: float,
+    rng: float,
+    shadows: bool = False,
+):
     lt = ET.SubElement(host, "Item", {"class": "PointLight", "referent": refs.next()})
     pr = ET.SubElement(lt, "Properties")
     p_str(pr, "Name", "FixtureLight")
     p_col3(pr, "Color", *rgb)
     p_flt(pr, "Brightness", bright)
     p_flt(pr, "Range", rng)
-    p_bool(pr, "Shadows", True)
+    p_bool(pr, "Shadows", shadows)
     p_bool(pr, "Enabled", True)
     st.lights += 1
 
@@ -664,15 +673,15 @@ def build_glass_partition(f1: ET.Element, refs: Refs, st: Stats, name: str, x1: 
     is_x = abs(x2 - x1) > abs(z2 - z1)
     cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
     ln = max(abs(x2 - x1), abs(z2 - z1))
-    part(f1, refs, st, f"{name}_Glass", (cx, 5.5, cz), (ln, 9.0, 0.35) if is_x else (0.35, 9.0, ln), GLASS_TINT, "Glass", trans=0.55)
-    part(f1, refs, st, f"{name}_FrameBot", (cx, 0.8, cz), (ln, 1.6, 0.65) if is_x else (0.65, 1.6, ln), STEEL_BLACK, "Metal")
-    part(f1, refs, st, f"{name}_FrameTop", (cx, 10.2, cz), (ln, 0.6, 0.65) if is_x else (0.65, 0.6, ln), STEEL_BLACK, "Metal")
+    part(f1, refs, st, f"{name}_Glass", (cx, 5.5, cz), (ln, 9.0, 0.35) if is_x else (0.35, 9.0, ln), GLASS_TINT, "Glass", shadow=False, trans=0.55)
+    part(f1, refs, st, f"{name}_FrameBot", (cx, 0.8, cz), (ln, 1.6, 0.65) if is_x else (0.65, 1.6, ln), STEEL_BLACK, "Metal", shadow=False)
+    part(f1, refs, st, f"{name}_FrameTop", (cx, 10.2, cz), (ln, 0.6, 0.65) if is_x else (0.65, 0.6, ln), STEEL_BLACK, "Metal", shadow=False)
     mullions = max(2, int(ln / 8.0))
     for i in range(mullions + 1):
         t = i / mullions
         mx = x1 + (x2 - x1) * t
         mz = z1 + (z2 - z1) * t
-        part(f1, refs, st, f"{name}_Mul{i}", (mx, 5.5, mz), (0.45, 9.6, 0.65), STEEL_BLACK, "Metal")
+        part(f1, refs, st, f"{name}_Mul{i}", (mx, 5.5, mz), (0.45, 9.6, 0.65), STEEL_BLACK, "Metal", shadow=False)
 
 
 def build_gazebo(f1: ET.Element, refs: Refs, st: Stats, name: str, cx: float, cz: float, w: float = 28.0, d: float = 26.0):
@@ -704,36 +713,48 @@ def build_gazebo(f1: ET.Element, refs: Refs, st: Stats, name: str, cx: float, cz
 
 def build_desk_set(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float, w: float = 8.0, d: float = 4.0, monitor: bool = True, rot_deg: float = 0.0):
     r = rot_y(rot_deg)
-    part(f1, refs, st, f"{name}_Top", (x, 2.8, z), (w, 0.45, d), DARK_TEAK, "Wood", rot=r)
-    part(f1, refs, st, f"{name}_LegL", (x - w * 0.4, 1.3, z), (0.5, 2.6, d * 0.8), STEEL_BLACK, "Metal", rot=r)
-    part(f1, refs, st, f"{name}_LegR", (x + w * 0.4, 1.3, z), (0.5, 2.6, d * 0.8), STEEL_BLACK, "Metal", rot=r)
-    part(f1, refs, st, f"{name}_Chair", (x, 1.8, z + d * 0.75), (2.4, 2.4, 2.4), (36, 40, 46), "Fabric", rot=r)
+    part(f1, refs, st, f"{name}_Top", (x, 2.8, z), (w, 0.45, d), DARK_TEAK, "Wood", rot=r, shadow=False)
+    part(f1, refs, st, f"{name}_LegL", (x - w * 0.4, 1.3, z), (0.5, 2.6, d * 0.8), STEEL_BLACK, "Metal", rot=r, shadow=False)
+    part(f1, refs, st, f"{name}_LegR", (x + w * 0.4, 1.3, z), (0.5, 2.6, d * 0.8), STEEL_BLACK, "Metal", rot=r, shadow=False)
+    part(f1, refs, st, f"{name}_Chair", (x, 1.8, z + d * 0.75), (2.4, 2.4, 2.4), (36, 40, 46), "Fabric", rot=r, shadow=False)
     if monitor:
-        part(f1, refs, st, f"{name}_PC", (x, 3.9, z - 0.6), (2.8, 1.7, 0.3), (38, 62, 82), "Neon", collide=False, rot=r)
+        part(f1, refs, st, f"{name}_PC", (x, 3.9, z - 0.6), (2.8, 1.7, 0.3), (38, 62, 82), "Neon", collide=False, shadow=False, rot=r)
 
 
 def build_cafe_table(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float):
-    part(f1, refs, st, f"{name}_Top", (x, 2.7, z), (6.4, 0.45, 4.0), CAFE_WOOD, "WoodPlanks")
-    part(f1, refs, st, f"{name}_Leg1", (x - 2.6, 1.3, z), (0.4, 2.6, 3.4), STEEL_BLACK, "Metal")
-    part(f1, refs, st, f"{name}_Leg2", (x + 2.6, 1.3, z), (0.4, 2.6, 3.4), STEEL_BLACK, "Metal")
-    part(f1, refs, st, f"{name}_BenchN", (x, 1.6, z - 2.8), (5.8, 0.4, 1.4), CAFE_WOOD, "Wood")
-    part(f1, refs, st, f"{name}_BenchS", (x, 1.6, z + 2.8), (5.8, 0.4, 1.4), CAFE_WOOD, "Wood")
+    part(f1, refs, st, f"{name}_Top", (x, 2.7, z), (6.4, 0.45, 4.0), CAFE_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_Leg1", (x - 2.6, 1.3, z), (0.4, 2.6, 3.4), STEEL_BLACK, "Metal", shadow=False)
+    part(f1, refs, st, f"{name}_Leg2", (x + 2.6, 1.3, z), (0.4, 2.6, 3.4), STEEL_BLACK, "Metal", shadow=False)
+    part(f1, refs, st, f"{name}_BenchN", (x, 1.6, z - 2.8), (5.8, 0.4, 1.4), CAFE_WOOD, "Wood", shadow=False)
+    part(f1, refs, st, f"{name}_BenchS", (x, 1.6, z + 2.8), (5.8, 0.4, 1.4), CAFE_WOOD, "Wood", shadow=False)
 
 
 def build_shelf_rack(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float, w: float = 2.8, d: float = 12.0, col: tuple[int, int, int] = (72, 78, 86)):
     part(f1, refs, st, f"{name}_Frame", (x, 4.2, z), (w, 8.4, d), col, "Metal")
     for sy in (2.0, 4.2, 6.4):
-        part(f1, refs, st, f"{name}_Shelf_{int(sy)}", (x, sy, z), (w + 0.2, 0.3, d - 0.6), (118, 92, 68), "Wood")
-        part(f1, refs, st, f"{name}_Box_{int(sy)}", (x, sy + 0.9, z - d * 0.2), (w * 0.7, 1.4, 3.0), (146, 128, 98), "Fabric")
+        part(f1, refs, st, f"{name}_Shelf_{int(sy)}", (x, sy, z), (w + 0.2, 0.3, d - 0.6), (118, 92, 68), "Wood", shadow=False)
+        part(f1, refs, st, f"{name}_Box_{int(sy)}", (x, sy + 0.9, z - d * 0.2), (w * 0.7, 1.4, 3.0), (146, 128, 98), "Fabric", shadow=False)
 
 
-def build_light_fixture(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float, rgb: tuple[int, int, int] = COOL_FLUOR, bright: float = 0.95, rng: float = 34.0, pendant: bool = False):
+def build_light_fixture(
+    f1: ET.Element,
+    refs: Refs,
+    st: Stats,
+    name: str,
+    x: float,
+    z: float,
+    rgb: tuple[int, int, int] = COOL_FLUOR,
+    bright: float = 0.95,
+    rng: float = 34.0,
+    pendant: bool = False,
+    shadows: bool = False,
+):
     if pendant:
-        part(f1, refs, st, f"{name}_Rod", (x, 13.0, z), (0.2, 3.8, 0.2), STEEL_BLACK, "Metal", collide=False)
+        part(f1, refs, st, f"{name}_Rod", (x, 13.0, z), (0.2, 3.8, 0.2), STEEL_BLACK, "Metal", collide=False, shadow=False)
         bar = part(f1, refs, st, name, (x, 10.9, z), (2.2, 0.8, 2.2), rgb, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
     else:
         bar = part(f1, refs, st, name, (x, CLEAR_H - 0.7, z), (6.0, 0.4, 1.1), rgb, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
-    point_light(bar, refs, st, rgb, bright, rng)
+    point_light(bar, refs, st, rgb, bright, rng, shadows=shadows)
 
 
 # ---------------------------------------------------------------------------
@@ -855,7 +876,7 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     # Working Space (WS): Cafe tables, benches, reception pillar, warm tungsten pendants!
     for i, (wx, wz) in enumerate([(18, -22), (36, -22), (28, -8), (22, -40)]):
         build_cafe_table(f1, refs, st, f"WSCafe_{i}", wx, wz)
-        build_light_fixture(f1, refs, st, f"Light_WS_Pendant_{i}", wx, wz, WARM_TUNGSTEN, 1.05, 28.0, pendant=True)
+        build_light_fixture(f1, refs, st, f"Light_WS_Pendant_{i}", wx, wz, WARM_TUNGSTEN, 1.05, 28.0, pendant=True, shadows=(i in (0, 2)))
     # Dean of Senate (DS): Executive desk, UMI crest backdrop, bookshelf, leather sofa
     build_desk_set(f1, refs, st, "DS_ExecDesk", -74.0, -68.0, 12.0, 5.0)
     build_shelf_rack(f1, refs, st, "DS_Bookshelf", -93.0, -58.0, 2.4, 18.0, DARK_TEAK)
@@ -931,13 +952,20 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
         sp = part(f1, refs, st, f"Sign_{rid}", (cx, sy, z1 + 1.2), (11.0, 2.3, 0.4), UMI_EMERALD, "Metal", collide=False)
         sign_gui(sp, refs, st, "Back", f"{plate} // {title_id}", warn or "")
 
-    # 9. Ceiling Fluorescent Fixtures across all interior rooms
+    # 9. Ceiling Fluorescent Fixtures across all interior rooms (only 5 hero interior lights cast dynamic shadows)
+    hero_shadow_rooms = {
+        "F1_DS_Dean",
+        "F1_MR_Meeting",
+        "F1_Corridor_Dean",
+        "F1_Corridor_East",
+        "F1_ER2_Archive",
+    }
     for rid, _, x1, x2, z1, z2, _, enclosed in ROOMS:
         if not enclosed or rid == "F1_WS_WorkingSpace":
             continue
         cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
         lrgb = WARM_TUNGSTEN if rid in ("F1_PR_Musholla", "F1_GR_Guest", "F1_DS_Dean") else COOL_FLUOR
-        build_light_fixture(f1, refs, st, f"Light_{rid}", cx, cz, lrgb, 0.95, 34.0)
+        build_light_fixture(f1, refs, st, f"Light_{rid}", cx, cz, lrgb, 0.95, 32.0, shadows=(rid in hero_shadow_rooms))
 
     # 10. Interactive Gameplay Anchors (100% synced with SHARED_CONTRACTS.md Section 6!)
     # 20 Spawns in F1_WS_WorkingSpace
@@ -984,13 +1012,13 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     # Additional ambient Makassar campus architectural details (balustrades, planters, exterior bollards, roof parapets)
     for i in range(14):
         bx = -98.0 + i * 11.0
-        part(f1, refs, st, f"PlazaBollard_{i}", (bx, 1.8, 12.5), (0.8, 3.6, 0.8), STEEL_BLACK, "Metal")
+        part(f1, refs, st, f"PlazaBollard_{i}", (bx, 1.8, 12.5), (0.8, 3.6, 0.8), STEEL_BLACK, "Metal", shadow=False)
         part(f1, refs, st, f"PlazaBollardCap_{i}", (bx, 3.7, 12.5), (0.9, 0.35, 0.9), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
     for i in range(8):
         px = -90.0 + i * 18.0
-        part(f1, refs, st, f"PlanterBox_{i}", (px, 1.2, 36.0), (5.0, 2.4, 3.2), CONCRETE_DARK, "Concrete")
-        part(f1, refs, st, f"PlanterSoil_{i}", (px, 2.45, 36.0), (4.4, 0.3, 2.6), (62, 46, 32), "Slate")
-        part(f1, refs, st, f"PlanterBush_{i}", (px, 3.5, 36.0), (3.8, 2.0, 2.2), UMI_EMERALD, "Grass")
+        part(f1, refs, st, f"PlanterBox_{i}", (px, 1.2, 36.0), (5.0, 2.4, 3.2), CONCRETE_DARK, "Concrete", shadow=False)
+        part(f1, refs, st, f"PlanterSoil_{i}", (px, 2.45, 36.0), (4.4, 0.3, 2.6), (62, 46, 32), "Slate", shadow=False)
+        part(f1, refs, st, f"PlanterBush_{i}", (px, 3.5, 36.0), (3.8, 2.0, 2.2), UMI_EMERALD, "Grass", shadow=False)
     # Decorative gold UMI trim strips along exposed concrete roof parapets & wall skirting
     part(f1, refs, st, "Parapet_N", (28.0, CLEAR_H + 3.0, -80.0), (248.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
     part(f1, refs, st, "Parapet_S_W", (-24.0, CLEAR_H + 3.0, 8.0), (144.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
@@ -1071,10 +1099,10 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
         part(f1, refs, st, f"WS_Baffle_{bi}", (28.0, 12.6, -54.0 + bi * 8.0), (28.0, 1.2, 0.5), CAFE_WOOD, "Wood", collide=False)
     # Campus exterior benches flanking Gazebo Walkway
     for bi, bz in enumerate((26.0, 36.0, 50.0, 64.0)):
-        part(f1, refs, st, f"WalkBenchW_{bi}", (-44.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood")
-        part(f1, refs, st, f"WalkBenchWLeg_{bi}", (-44.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal")
-        part(f1, refs, st, f"WalkBenchE_{bi}", (-20.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood")
-        part(f1, refs, st, f"WalkBenchELeg_{bi}", (-20.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal")
+        part(f1, refs, st, f"WalkBenchW_{bi}", (-44.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood", shadow=False)
+        part(f1, refs, st, f"WalkBenchWLeg_{bi}", (-44.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal", shadow=False)
+        part(f1, refs, st, f"WalkBenchE_{bi}", (-20.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood", shadow=False)
+        part(f1, refs, st, f"WalkBenchELeg_{bi}", (-20.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal", shadow=False)
     # Decorative South Entrance Awning Canopy & Pillars
     part(f1, refs, st, "Awning_Dean", (-42.0, 9.8, 12.2), (18.0, 0.7, 7.6), STEEL_BLACK, "Metal")
     part(f1, refs, st, "Awning_WS", (28.0, 9.8, 12.2), (24.0, 0.7, 7.6), STEEL_BLACK, "Metal")
@@ -1082,8 +1110,8 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     part(f1, refs, st, "Awning_WSGold", (28.0, 9.8, 16.0), (24.4, 0.8, 0.5), UMI_GOLD, "Metal", collide=False)
     # Extra interior shelving boxes in ER1 & AR_East + hallway directional signs
     for si in range(10):
-        part(f1, refs, st, f"ER1_Crate_{si}", (54.0 + (si % 5) * 4.2, 1.1, 6.0 if si < 5 else -15.0), (3.0, 2.2, 2.6), CAFE_WOOD, "Wood")
-        part(f1, refs, st, f"ARE_Box_{si}", (141.5 + (si % 2) * 5.0, 1.0, -62.0 + (si // 2) * 6.5), (2.8, 2.0, 2.8), (138, 118, 86), "Fabric")
+        part(f1, refs, st, f"ER1_Crate_{si}", (54.0 + (si % 5) * 4.2, 1.1, 6.0 if si < 5 else -15.0), (3.0, 2.2, 2.6), CAFE_WOOD, "Wood", shadow=False)
+        part(f1, refs, st, f"ARE_Box_{si}", (141.5 + (si % 2) * 5.0, 1.0, -62.0 + (si // 2) * 6.5), (2.8, 2.0, 2.8), (138, 118, 86), "Fabric", shadow=False)
     # Safety fire extinguishers & AC split wall units inside wing corridors
     for fi, (fx, fz) in enumerate([(-34, -40), (12, -32), (46, -24), (106, -12), (50, 26), (106, 48)]):
         part(f1, refs, st, f"APAR_{fi}", (fx, 2.4, fz), (0.8, 2.4, 0.8), HAZARD_RED, "Metal", collide=False)
