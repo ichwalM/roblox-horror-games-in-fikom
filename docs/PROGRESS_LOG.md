@@ -96,3 +96,24 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   git -C <path-worktree> status && bash scripts/ci_verify.sh
   ```
 ```
+
+
+---
+
+### [CHECKPOINT KUOTA / SESI] — 2026-12-29 16:43 WITA
+- **Agen / Peran Aktif:** `qa-lead` & `coordinator` (Gemini pool sisa kuota: **`16%`**, reset pada `2026-12-29T09:38:34Z` / `17:38 WITA`)
+- **Lokasi Worktree & Branch:** `/home/ichwal/Roblox-horor-game-fikom` • branch: `main` (`.worktrees/pm` sudah dibersihkan)
+- **Commit SHA Terakhir yang Aman Sebelum Checkpoint Ini:** `1ffb988` (`Checkpoint 3` merged: `feat/v1.1-pm-contracts` `eca8390` -> `90aab28` + `mock_roblox.luau` `VoiceChatService` & `buffer` byte accounting + `run_all.luau` v1.1 contract checks; `stylua --check src tests` `0` diffs, `selene src` `0` errors/warnings, `lune run tests/run_all.luau` `22/22` PASS)
+- **Pekerjaan yang Baru Selesai & Terverifikasi Sesi Ini:**
+  - `v1.0.0` Roblox Studio Live-Play & Code Audit (`#46`): identifikasi lengkap `4 P0` blockers (`ExitHide` empty `targetId`, `Status` attribute & revive ring, 3D entity rigs, `ProximityPrompt` + collected prop hiding + radio hold UX), `4 P1` bugs (locker `Anchored = true` physics ejection, `Lighting` `DepthOfFieldEffect` + `FikomCCTVNightVision` isolation, server `CharacterAdded`/`Humanoid.Died`, initial flashlight state), dan `1 P2` (`MapControllers` `WaitForChild`).
+  - Meeting 4 `v1.1.0` Contract Lock (`#47`–`#49`): `src/Shared/Constants.luau`, `src/Shared/Types.luau`, `docs/SHARED_CONTRACTS.md` Section 5, `docs/MEETING_MINUTES.md`, dan `docs/PROGRESS_LOG.md`.
+  - Checkpoint 3 merge & verifikasi penuh pada `main` (`90aab28`, `1ffb988`, `#51`).
+- **Pekerjaan yang Menunggu Wave 4 Setelah Reset Kuota (`SHARED_CONTRACTS.md` Section 5):**
+  - [ ] `map-builder` (`feat/v1.1-map-prompts`): P0-4 Indonesian `ProximityPrompt`s + prop visibility helper, P1-6 `DepthOfFieldEffect` + `Constants.LightingEffectNames` isolated from `FikomCCTVNightVision`, P2-9 `:WaitForChild("Shared")` across `MapControllers/*`
+  - [ ] `gameplay-dev` (`feat/v1.1-server-polish`): P0-1 `ExitHide` authoritative fix, P0-2 `PlayerAttributes` sync, P0-3 `EntityRigBuilder.luau` 3D rigs + keyframe animation + LOS exclusion, P0-4 `ProximityPrompt.Triggered` + hide collected props + smooth radio UX, P1-5 locker `Anchored = true`, P1-7 `CharacterAdded`/`Humanoid.Died`, `ProfileService.luau` DataStore, 5 Night Modifiers (*Jadwal Sidang Acak*), `VitalsCodec.encodeBatch` on `PlayerVitalsSync`, optional `VoiceChatService` mic-noise hook
+  - [ ] `net-ui-dev` (`feat/v1.1-net-ui-polish`): `VitalsCodec.luau` (`6B+20B = 406 B/tick = 3.96 KB/s @ 10Hz < 6.00 KB/s`), `Remotes.luau` (`12` incl. `ProfileSync` + `buffer` byte accounting), P0-1/P0-2 client hide/revive ring fix, P1-6 `LightingEffectNames` direct under `Lighting`, P1-8 flashlight default `false`, `HudBuilder` 12-tape Lore Gallery & Night Modifier UI
+  - [ ] `qa-lead` (Wave 4 QA & Checkpoint 4): Tambah suite regresi P0/P1 + fitur `v1.1.0` (`< 6.00 KB/s` `VitalsCodec` buffer gate, `ProfileService`, 5 Night Modifiers, 3D rigs, `VoiceChatService`), jalankan `bash scripts/ci_verify.sh`, dan Meeting 5 `v1.1.0` sign-off
+- **Perintah Exact untuk Melanjutkan Sesi (Resume Command):**
+  ```bash
+  git -C /home/ichwal/Roblox-horor-game-fikom status && bash scripts/ci_verify.sh
+  ```
