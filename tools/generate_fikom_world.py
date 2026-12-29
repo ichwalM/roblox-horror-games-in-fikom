@@ -725,7 +725,7 @@ def build_glass_partition(
         part(f1, refs, st, f"{name}_FrameTop{si}", pos(10.6), sz(0.6, 0.6), STEEL_BLACK, "Metal", shadow=False)
         if sticker and si == 0 and ln >= 4.0:
             strip = part(f1, refs, st, f"{name}_Frost", pos(4.6), sz(1.5, 0.4), (218, 224, 228), "SmoothPlastic", collide=False, shadow=False, trans=0.25)
-            sign_gui(strip, refs, st, "Front" if is_x else "Right", sticker, "", (214, 220, 224), STEEL_BLACK, STEEL_BLACK)
+            sign_gui(strip, refs, st, "Back" if is_x else "Right", sticker, "", (214, 220, 224), STEEL_BLACK, STEEL_BLACK)
         mullions = max(1, int(ln / 7.5))
         for i in range(mullions + 1):
             c = a + ln * (i / mullions)
@@ -814,17 +814,17 @@ def build_upper_facade_shell(f1: ET.Element, refs: Refs, st: Stats):
                 part(shell, refs, st, f"F{fl_num}_{sname}_Band", (mid, y0 + spandrel_h / 2.0, fixed), (ln, spandrel_h, 1.4), spandrel_col, spandrel_mat, collide=False, shadow=False)
                 # 2. Black Horizontal Cornice Ledge (protruding further out!)
                 part(shell, refs, st, f"F{fl_num}_{sname}_Cornice", (mid, y0 + spandrel_h + glass_h + cornice_h / 2.0, fixed + out_dir * 0.9), (ln + 2.4, cornice_h, 2.8), FACADE_DARK_GREY, "Metal", collide=False, shadow=False)
-                # 3. Full-height Dark Reflective Curtain-Wall Glass
-                part(shell, refs, st, f"F{fl_num}_{sname}_Glass", (mid, y0 + spandrel_h + glass_h / 2.0, fixed - out_dir * 0.3), (ln, glass_h, 0.35), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.30, refl=0.28)
+                # 3. Full-height Dark Reflective Curtain-Wall Glass (transparent enough for iconic night amber glow!)
+                part(shell, refs, st, f"F{fl_num}_{sname}_Glass", (mid, y0 + spandrel_h + glass_h / 2.0, fixed - out_dir * 0.3), (ln, glass_h, 0.35), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.58, refl=0.24)
                 # Dark interior backing slab behind glass
                 part(shell, refs, st, f"F{fl_num}_{sname}_Back", (mid, y0 + spandrel_h + glass_h / 2.0, fixed - out_dir * 1.4), (ln - 1.0, glass_h - 0.4, 0.4), (10, 12, 16), "SmoothPlastic", collide=False, shadow=False)
             else:
                 part(shell, refs, st, f"F{fl_num}_{sname}_Band", (fixed, y0 + spandrel_h / 2.0, mid), (1.4, spandrel_h, ln), spandrel_col, spandrel_mat, collide=False, shadow=False)
                 part(shell, refs, st, f"F{fl_num}_{sname}_Cornice", (fixed + out_dir * 0.9, y0 + spandrel_h + glass_h + cornice_h / 2.0, mid), (2.8, cornice_h, ln + 2.4), FACADE_DARK_GREY, "Metal", collide=False, shadow=False)
-                part(shell, refs, st, f"F{fl_num}_{sname}_Glass", (fixed - out_dir * 0.3, y0 + spandrel_h + glass_h / 2.0, mid), (0.35, glass_h, ln), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.30, refl=0.28)
+                part(shell, refs, st, f"F{fl_num}_{sname}_Glass", (fixed - out_dir * 0.3, y0 + spandrel_h + glass_h / 2.0, mid), (0.35, glass_h, ln), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.58, refl=0.24)
                 part(shell, refs, st, f"F{fl_num}_{sname}_Back", (fixed - out_dir * 1.4, y0 + spandrel_h + glass_h / 2.0, mid), (0.4, glass_h - 0.4, ln - 1.0), (10, 12, 16), "SmoothPlastic", collide=False, shadow=False)
 
-            # 4. Vertical Structural Black Mullions + Sparse Eerie Amber-Lit Horror Windows
+            # 4. Vertical Structural Black Mullions + Iconic Warm Golden-Amber Lit Windows (gedung-fikom-malam.webp!)
             bay_step = 14.0
             n_bays = max(2, int(ln / bay_step))
             step = ln / n_bays
@@ -835,14 +835,15 @@ def build_upper_facade_shell(f1: ET.Element, refs: Refs, st: Stats):
                 else:
                     part(shell, refs, st, f"F{fl_num}_{sname}_Mul{bi}", (fixed + out_dir * 0.25, y0 + 6.5, c), (1.3, 13.0, 0.65), STEEL_BLACK, "Metal", collide=False, shadow=False)
 
-                # Sparse eerie warm-amber lit rooms behind glass on front/courtyard sides (gedung-fikom-malam.webp!)
-                if bi < n_bays and sname in ("FrontSW", "InnerSE", "FrontSE", "WestAll") and ((bi * 7 + fl_num * 3) % 5 in (0, 2)):
+                # ~70% warm golden-amber lit campus rooms + ~30% pitch-black unlit horror rooms (exact gedung-fikom-malam.webp vibe!)
+                if bi < n_bays and sname in ("FrontSW", "InnerSE", "FrontSE", "WestAll") and ((bi * 7 + fl_num * 3) % 5 != 1):
                     wc = c + step * 0.5
-                    wlen = step * 0.72
+                    wlen = step * 0.84
+                    wrgb = (242, 162, 72) if (bi + fl_num) % 2 == 0 else (218, 132, 54)
                     if axis == "X":
-                        part(shell, refs, st, f"F{fl_num}_{sname}_Glow{bi}", (wc, y0 + spandrel_h + glass_h * 0.52, fixed - out_dir * 0.85), (wlen, glass_h * 0.68, 0.25), AMBER_WINDOW, "Neon", collide=False, shadow=False, trans=0.38)
+                        part(shell, refs, st, f"F{fl_num}_{sname}_Glow{bi}", (wc, y0 + spandrel_h + glass_h * 0.52, fixed - out_dir * 0.72), (wlen, glass_h * 0.78, 0.28), wrgb, "Neon", collide=False, shadow=False, trans=0.10)
                     else:
-                        part(shell, refs, st, f"F{fl_num}_{sname}_Glow{bi}", (fixed - out_dir * 0.85, y0 + spandrel_h + glass_h * 0.52, wc), (0.25, glass_h * 0.68, wlen), AMBER_WINDOW, "Neon", collide=False, shadow=False, trans=0.38)
+                        part(shell, refs, st, f"F{fl_num}_{sname}_Glow{bi}", (fixed - out_dir * 0.72, y0 + spandrel_h + glass_h * 0.52, wc), (0.28, glass_h * 0.78, wlen), wrgb, "Neon", collide=False, shadow=False, trans=0.10)
 
     # Top White Roof Parapet Crown (Y=54..59) — iconic thick white penthouse band from gedung-fikom-malam.webp!
     y_top = 54.0
@@ -859,9 +860,14 @@ def build_upper_facade_shell(f1: ET.Element, refs: Refs, st: Stats):
     # Cantilevered Floor 2 Glass Bay-Window Box (seen in fakultas.png at inner L-corner!)
     bx, bz = 38.0, 19.0
     part(shell, refs, st, "BayBox_Base", (bx, 16.6, bz), (16.0, 3.2, 14.0), RAW_CONCRETE, "Concrete", collide=False, shadow=False)
-    part(shell, refs, st, "BayBox_Glass", (bx, 22.3, bz), (15.4, 8.2, 13.4), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.28, refl=0.30)
-    part(shell, refs, st, "BayBox_Glow", (bx, 22.3, bz), (13.6, 6.2, 11.6), AMBER_WINDOW, "Neon", collide=False, shadow=False, trans=0.42)
+    part(shell, refs, st, "BayBox_Glass", (bx, 22.3, bz), (15.4, 8.2, 13.4), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.56, refl=0.26)
+    part(shell, refs, st, "BayBox_Glow", (bx, 22.3, bz), (13.8, 6.8, 11.8), (242, 162, 72), "Neon", collide=False, shadow=False, trans=0.12)
     part(shell, refs, st, "BayBox_Roof", (bx, 27.1, bz), (17.2, 1.4, 15.2), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    # 2 Non-shadow exterior architectural wash lights bathing the 4-story white spandrels at night (0 shadow cost!)
+    wash1 = part(shell, refs, st, "FacadeWash_W", (-32.0, 28.0, 26.0), (1.0, 1.0, 1.0), WARM_TUNGSTEN, "SmoothPlastic", collide=False, shadow=False, trans=1.0)
+    point_light(wash1, refs, st, (230, 196, 152), 1.45, 60.0, shadows=False)
+    wash2 = part(shell, refs, st, "FacadeWash_E", (22.0, 28.0, 30.0), (1.0, 1.0, 1.0), WARM_TUNGSTEN, "SmoothPlastic", collide=False, shadow=False, trans=1.0)
+    point_light(wash2, refs, st, (230, 196, 152), 1.45, 60.0, shadows=False)
 
 
 def build_exterior_campus_landmarks(f1: ET.Element, refs: Refs, st: Stats):
@@ -881,14 +887,14 @@ def build_exterior_campus_landmarks(f1: ET.Element, refs: Refs, st: Stats):
     part(ext, refs, st, "Totem_AccentBar", (tx, 11.6, tz), (5.35, 0.25, 1.95), FACADE_WHITE, "Neon", collide=False, shadow=False)
     sign_gui(
         part(ext, refs, st, "Totem_PlateS", (tx, 7.6, tz + 0.96), (4.8, 9.8, 0.12), STEEL_BLACK, "SmoothPlastic", collide=False, shadow=False),
-        refs, st, "Front",
+        refs, st, "Back",
         "FAKULTAS\nILMU KOMPUTER\nUniversitas Muslim Indonesia",
         "Program Studi:\n• Teknik Informatika  ↗\n• Sistem Informasi   ↗\n[ UMI MAKASSAR ]",
         (22, 24, 28), (248, 246, 240), UMI_GOLD,
     )
     sign_gui(
         part(ext, refs, st, "Totem_PlateN", (tx, 7.6, tz - 0.96), (4.8, 9.8, 0.12), STEEL_BLACK, "SmoothPlastic", collide=False, shadow=False),
-        refs, st, "Back",
+        refs, st, "Front",
         "FAKULTAS\nILMU KOMPUTER\nUniversitas Muslim Indonesia",
         "Program Studi:\n• Teknik Informatika  ↗\n• Sistem Informasi   ↗",
         (22, 24, 28), (248, 246, 240), UMI_GOLD,
@@ -1090,7 +1096,7 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     facade = part(f1, refs, st, "FacadeSign_FIKOM_UMI", (-24.0, 16.9, 11.2), (68.0, 3.6, 0.8), STEEL_BLACK, "Metal", collide=False, shadow=False)
     part(f1, refs, st, "FacadeTrim_GoldTop", (-24.0, 18.85, 11.2), (69.0, 0.35, 1.0), UMI_GOLD, "Metal", collide=False, shadow=False)
     part(f1, refs, st, "FacadeTrim_GoldBot", (-24.0, 14.95, 11.2), (69.0, 0.35, 1.0), UMI_GOLD, "Metal", collide=False, shadow=False)
-    sign_gui(facade, refs, st, "Front", "FAKULTAS ILMU KOMPUTER", "UNIVERSITAS MUSLIM INDONESIA • KAMPUS II MAKASSAR", (20, 24, 28), (255, 252, 244), UMI_GOLD)
+    sign_gui(facade, refs, st, "Back", "FAKULTAS ILMU KOMPUTER", "UNIVERSITAS MUSLIM INDONESIA • KAMPUS II MAKASSAR", (20, 24, 28), (255, 252, 244), UMI_GOLD)
 
     # 5. Exterior & Interior Walls with Real Door Cutouts (1:1 lantai1.jpeg + real FIKOM materials!)
     # Outer Ground-Floor Podium Envelope: Warm Cream Stone Cladding (fakultas.png!) + Black Plinth Trim
@@ -1450,8 +1456,8 @@ def generate_lighting_rbxmx(out_path: pathlib.Path) -> None:
 
     at = ET.SubElement(fx, "Item", {"class": "Atmosphere", "referent": refs.next()})
     ap = ET.SubElement(at, "Properties")
-    p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.62); p_flt(ap, "Offset", 0.06)
-    p_col3(ap, "Color", 12, 16, 24); p_col3(ap, "Decay", 4, 5, 10); p_flt(ap, "Glare", 0.0); p_flt(ap, "Haze", 3.8)
+    p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.36); p_flt(ap, "Offset", 0.12)
+    p_col3(ap, "Color", 14, 20, 32); p_col3(ap, "Decay", 6, 8, 16); p_flt(ap, "Glare", 0.0); p_flt(ap, "Haze", 2.0)
 
     cc = ET.SubElement(fx, "Item", {"class": "ColorCorrectionEffect", "referent": refs.next()})
     cp = ET.SubElement(cc, "Properties")
