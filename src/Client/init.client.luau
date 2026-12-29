@@ -26,6 +26,7 @@ local MovementStaminaController = require(Controllers:WaitForChild("MovementStam
 local FlashlightController = require(Controllers:WaitForChild("FlashlightController"))
 local HorrorAtmosphereController = require(Controllers:WaitForChild("HorrorAtmosphereController"))
 local CCTVAndSpectatorController = require(Controllers:WaitForChild("CCTVAndSpectatorController"))
+local Jumpscare3DController = require(Controllers:WaitForChild("Jumpscare3DController"))
 local HudBuilder = require(script:WaitForChild("UI"):WaitForChild("HudBuilder"))
 local CodingTerminalUI = require(script:WaitForChild("UI"):WaitForChild("CodingTerminalUI"))
 
@@ -65,6 +66,7 @@ local atmosphere = HorrorAtmosphereController.new()
 local movement = MovementStaminaController.new()
 local flashlight = FlashlightController.new()
 local cctv = CCTVAndSpectatorController.new(nil, mapLayout)
+local jumpscare3D = Jumpscare3DController.new()
 local hud = HudBuilder.build({
 	onSprintTouch = function(active: boolean)
 		movement:setTouchSprint(active)
@@ -388,6 +390,16 @@ atmosphere:setCallbacks({
 		flashlight:setBlackoutActive(active)
 	end,
 	onJumpscare = function(message: string, durationSec: number)
+		-- Hide CRT backdrop during the 3D lunge so the 3D horror visage lunges unobstructed into the camera!
+		if codingUI:isOpen() then
+			codingUI:setTemporarilyHidden(true)
+			task.delay(durationSec, function()
+				if localStatus == Constants.PlayerStatuses.Alive then
+					codingUI:setTemporarilyHidden(false)
+				end
+			end)
+		end
+		jumpscare3D:trigger(durationSec)
 		hud:triggerJumpscare(message, durationSec)
 		localThreatIntensity = 1.0
 	end,
@@ -464,6 +476,11 @@ table.insert(
 				if rec.status ~= Constants.PlayerStatuses.Hidden then
 					activeHidingSpotId = nil
 					activeHidingTag = nil
+				end
+
+				-- Auto-close Coding IDE immediately if player gets Downed/Dead/Hidden!
+				if rec.status ~= Constants.PlayerStatuses.Alive and codingUI:isOpen() then
+					codingUI:close()
 				end
 
 				if currentReviveTargetUserId ~= nil then
@@ -634,6 +651,7 @@ table.insert(
 		end
 
 		hud:step(dt)
+		jumpscare3D:step(dt)
 		codingUI:setThreatIntensity(localThreatIntensity)
 		codingUI:step(dt)
 
@@ -655,6 +673,7 @@ script.Destroying:Connect(function()
 	flashlight:destroy()
 	atmosphere:destroy()
 	cctv:destroy()
+	jumpscare3D:destroy()
 	codingUI:destroy()
 	hud:destroy()
 end)

@@ -518,115 +518,51 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	objPanel.Size = UDim2.fromOffset(332, 206)
 
 	-- ========================================================================
-	-- 2b. Full-Screen Procedural Horror Jumpscare & Exorcism Flash Overlays
-	--     (Zero-403: 100% procedural high-contrast Roblox UI horror visage!)
+	-- 2b. Full-Screen Horror Jumpscare VHS Blood-Glitch Overlay + Exorcism Flash
+	--     Pairs with real 3D Camera-Space Jumpscare3DController lunge (and supports
+	--     optional uploaded photorealistic ImageId in AssetManifest.OptionalMarketplaceSlots!)
 	-- ========================================================================
 	local jumpscareFrame = Instance.new("Frame")
 	jumpscareFrame.Name = "JumpscareOverlay"
 	jumpscareFrame.Size = UDim2.fromScale(1, 1)
-	jumpscareFrame.BackgroundColor3 = Color3.fromRGB(6, 0, 0)
-	jumpscareFrame.BackgroundTransparency = 0
+	jumpscareFrame.BackgroundColor3 = Color3.fromRGB(120, 4, 8)
+	jumpscareFrame.BackgroundTransparency = 0.72
 	jumpscareFrame.BorderSizePixel = 0
 	jumpscareFrame.Visible = false
 	jumpscareFrame.ZIndex = 120
 	jumpscareFrame.Parent = screenGui
 
-	local scareFace = Instance.new("Frame")
-	scareFace.Name = "HorrorVisage"
-	scareFace.Size = UDim2.fromOffset(390, 560)
-	scareFace.Position = UDim2.fromScale(0.5, 0.47)
-	scareFace.AnchorPoint = Vector2.new(0.5, 0.5)
-	scareFace.BackgroundColor3 = Color3.fromRGB(54, 48, 52)
-	scareFace.BorderSizePixel = 0
-	scareFace.ZIndex = 122
-	scareFace.Parent = jumpscareFrame
-	makeCorner(scareFace, 140)
-	makeStroke(scareFace, Color3.fromRGB(168, 8, 12), 10, 0.05)
+	-- Optional custom photorealistic jumpscare image (if uploaded via Studio Asset Manager)
+	local customScareImg = Instance.new("ImageLabel")
+	customScareImg.Name = "CustomJumpscareImage"
+	customScareImg.Size = UDim2.fromScale(1, 1)
+	customScareImg.Position = UDim2.fromScale(0.5, 0.5)
+	customScareImg.AnchorPoint = Vector2.new(0.5, 0.5)
+	customScareImg.BackgroundTransparency = 1
+	customScareImg.ScaleType = Enum.ScaleType.Crop
+	local optImgId = AssetManifest.OptionalMarketplaceSlots.CustomJumpscareImageId
+	customScareImg.Image = if type(optImgId) == "string" then optImgId else ""
+	customScareImg.Visible = type(optImgId) == "string" and #optImgId > 0
+	customScareImg.ZIndex = 122
+	customScareImg.Parent = jumpscareFrame
 
-	-- Gritty horizontal VHS blood-static glitch bars across entire jumpscare
-	for gi = 1, 9 do
+	-- Gritty horizontal VHS blood-static glitch bars (transparent center so 3D horror face lunges through!)
+	for gi = 1, 10 do
 		local bar = Instance.new("Frame")
 		bar.Name = "GlitchBar_" .. tostring(gi)
-		bar.Size = UDim2.new(1, 0, 0, if gi % 2 == 0 then 6 else 14)
-		bar.Position = UDim2.fromScale(0, gi * 0.1)
+		bar.Size = UDim2.new(1, 0, 0, if gi % 2 == 0 then 5 else 11)
+		bar.Position = UDim2.fromScale(0, gi * 0.095)
 		bar.BackgroundColor3 = if gi % 3 == 0
-			then Color3.fromRGB(160, 10, 14)
+			then Color3.fromRGB(180, 10, 14)
 			else Color3.fromRGB(0, 0, 0)
-		bar.BackgroundTransparency = 0.52
+		bar.BackgroundTransparency = 0.58
 		bar.BorderSizePixel = 0
 		bar.ZIndex = 125
 		bar.Parent = jumpscareFrame
 	end
 
-	-- Hollow Deep Shadow Eye Sockets + Bleeding Dark Tear Streaks + Piercing Crimson Slit Pupils
-	for idx, ex in ipairs({ 0.27, 0.73 }) do
-		local tear = Instance.new("Frame")
-		tear.Name = "DarkTear_" .. tostring(idx)
-		tear.Size = UDim2.fromOffset(34, 170)
-		tear.Position = UDim2.fromScale(ex, 0.52)
-		tear.AnchorPoint = Vector2.new(0.5, 0.5)
-		tear.BackgroundColor3 = Color3.fromRGB(14, 2, 4)
-		tear.BackgroundTransparency = 0.18
-		tear.BorderSizePixel = 0
-		tear.ZIndex = 122
-		tear.Parent = scareFace
-		makeCorner(tear, 16)
-
-		local socket = Instance.new("Frame")
-		socket.Name = "EyeSocket_" .. tostring(idx)
-		socket.Size = UDim2.fromOffset(118, 146)
-		socket.Position = UDim2.fromScale(ex, 0.34)
-		socket.AnchorPoint = Vector2.new(0.5, 0.5)
-		socket.BackgroundColor3 = Color3.fromRGB(2, 0, 2)
-		socket.BorderSizePixel = 0
-		socket.ZIndex = 123
-		socket.Parent = scareFace
-		makeCorner(socket, 56)
-
-		local pupil = Instance.new("Frame")
-		pupil.Name = "CrimsonPupil_" .. tostring(idx)
-		pupil.Size = UDim2.fromOffset(14, 34)
-		pupil.Position = UDim2.fromScale(0.5, 0.5)
-		pupil.AnchorPoint = Vector2.new(0.5, 0.5)
-		pupil.BackgroundColor3 = Color3.fromRGB(255, 18, 22)
-		pupil.BorderSizePixel = 0
-		pupil.ZIndex = 124
-		pupil.Parent = socket
-		makeCorner(pupil, 7)
-	end
-
-	-- Hollow Elongated Screaming Void Mouth
-	local mouth = Instance.new("Frame")
-	mouth.Name = "ScreamingMouth"
-	mouth.Size = UDim2.fromOffset(178, 228)
-	mouth.Position = UDim2.fromScale(0.5, 0.74)
-	mouth.AnchorPoint = Vector2.new(0.5, 0.5)
-	mouth.BackgroundColor3 = Color3.fromRGB(2, 0, 2)
-	mouth.BorderSizePixel = 0
-	mouth.ZIndex = 123
-	mouth.Parent = scareFace
-	makeCorner(mouth, 72)
-	makeStroke(mouth, Color3.fromRGB(140, 6, 10), 6, 0.08)
-
-	for ti = 1, 7 do
-		local toothTop = Instance.new("Frame")
-		toothTop.Name = "ToothTop_" .. tostring(ti)
-		toothTop.Size = UDim2.fromOffset(10, 26 + (ti % 2) * 10)
-		toothTop.Position = UDim2.new(0.11 + (ti - 1) * 0.125, 0, 0, 2)
-		toothTop.BackgroundColor3 = Color3.fromRGB(168, 152, 146)
-		toothTop.BorderSizePixel = 0
-		toothTop.ZIndex = 124
-		toothTop.Parent = mouth
-
-		local toothBot = Instance.new("Frame")
-		toothBot.Name = "ToothBot_" .. tostring(ti)
-		toothBot.Size = UDim2.fromOffset(10, 22 + ((ti + 1) % 2) * 10)
-		toothBot.Position = UDim2.new(0.12 + (ti - 1) * 0.125, 0, 1, -30)
-		toothBot.BackgroundColor3 = Color3.fromRGB(152, 136, 132)
-		toothBot.BorderSizePixel = 0
-		toothBot.ZIndex = 124
-		toothBot.Parent = mouth
-	end
+	-- Dark crimson screen-edge border frame for claustrophobic shock
+	makeStroke(jumpscareFrame, Color3.fromRGB(190, 8, 12), 18, 0.15)
 
 	local jumpscareMsgLbl = makeLabel(
 		"JumpscareMessage",
@@ -1934,14 +1870,19 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 			jumpscareClock += dt
 			local strobeRed = math.sin(jumpscareClock * 58.0) > 0
 			jumpscareFrame.BackgroundColor3 = if strobeRed
-				then Color3.fromRGB(112, 4, 8)
+				then Color3.fromRGB(148, 6, 10)
 				else Color3.fromRGB(4, 0, 2)
-			local jitterX = math.sin(jumpscareClock * 92.0) * 34
-			local jitterY = math.cos(jumpscareClock * 84.0) * 26
-			local pulseScale = 1.0 + math.abs(math.sin(jumpscareClock * 24.0)) * 0.22
-			scareFace.Size =
-				UDim2.fromOffset(math.floor(420 * pulseScale), math.floor(540 * pulseScale))
-			scareFace.Position = UDim2.new(0.5, math.floor(jitterX), 0.48, math.floor(jitterY))
+			jumpscareFrame.BackgroundTransparency = if customScareImg.Visible
+				then 0.15
+				else (if strobeRed then 0.62 else 0.78)
+			local jitterX = math.sin(jumpscareClock * 92.0) * 18
+			local jitterY = math.cos(jumpscareClock * 84.0) * 12
+			jumpscareMsgLbl.Position =
+				UDim2.new(0, 20 + math.floor(jitterX), 0.84, math.floor(jitterY))
+			if customScareImg.Visible then
+				local s = 1.0 + math.abs(math.sin(jumpscareClock * 26.0)) * 0.14
+				customScareImg.Size = UDim2.fromScale(s, s)
+			end
 			if jumpscareTimer <= 0 then
 				jumpscareFrame.Visible = false
 			end

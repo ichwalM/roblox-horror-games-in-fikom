@@ -94,6 +94,7 @@ AssetManifest.OptionalMarketplaceSlots = {
 	CustomHeartbeatLoop = nil :: string?,
 	CustomFluorescentHum = nil :: string?,
 	CustomExitShutterMotor = nil :: string?,
+	CustomJumpscareImageId = nil :: string?,
 }
 
 AssetManifest.Sounds = {

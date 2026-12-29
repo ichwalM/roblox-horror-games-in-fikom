@@ -27,6 +27,7 @@ export type Handle = {
 	getActiveTerminalId: (self: Handle) -> string?,
 	updateState: (self: Handle, payload: Types.CodingPuzzleSyncPayload) -> (),
 	setThreatIntensity: (self: Handle, threat: number) -> (),
+	setTemporarilyHidden: (self: Handle, hidden: boolean) -> (),
 	step: (self: Handle, dt: number) -> (),
 	destroy: (self: Handle) -> (),
 }
@@ -597,6 +598,12 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 
 	function handle.setThreatIntensity(_self: any, threat: number)
 		threatIntensity = math.clamp(threat, 0, 1)
+	end
+
+	function handle.setTemporarilyHidden(_self: any, hidden: boolean)
+		if activeTerminalId ~= nil then
+			backdrop.Visible = not hidden
+		end
 	end
 
 	function handle.step(_self: any, dt: number)
