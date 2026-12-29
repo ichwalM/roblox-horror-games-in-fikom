@@ -27210,9 +27210,9 @@
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
           <CoordinateFrame name="CFrame">
-            <X>38.000</X>
+            <X>22.000</X>
             <Y>1.400</Y>
-            <Z>-48.000</Z>
+            <Z>-54.000</Z>
             <R00>1.0000</R00>
             <R01>0.0000</R01>
             <R02>0.0000</R02>
@@ -27245,9 +27245,9 @@
           <bool name="CanTouch">true</bool>
           <bool name="CastShadow">false</bool>
           <CoordinateFrame name="CFrame">
-            <X>38.000</X>
+            <X>22.000</X>
             <Y>3.800</Y>
-            <Z>-48.000</Z>
+            <Z>-54.000</Z>
             <R00>1.0000</R00>
             <R01>0.0000</R01>
             <R02>0.0000</R02>
@@ -27348,9 +27348,9 @@
           <bool name="CanTouch">false</bool>
           <bool name="CastShadow">false</bool>
           <CoordinateFrame name="CFrame">
-            <X>38.000</X>
+            <X>22.000</X>
             <Y>5.250</Y>
-            <Z>-48.000</Z>
+            <Z>-54.000</Z>
             <R00>1.0000</R00>
             <R01>0.0000</R01>
             <R02>0.0000</R02>

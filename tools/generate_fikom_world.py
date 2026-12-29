@@ -1005,7 +1005,7 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
 
     # v1.3.0: 5 Glowing CRT Coding Terminals (FikomCodeTerminal) — visible beacons in pitch-black horror!
     coding_terminals = [
-        ("TERM-L1-WS", 38.0, -48.0, "Back", "TERMINAL LV.1 (MUDAH)", "NYALAKAN LAMPU WS • TEKAN E", (32, 230, 118)),
+        ("TERM-L1-WS", 22.0, -54.0, "Back", "TERMINAL LV.1 (MUDAH)", "NYALAKAN LAMPU WS • TEKAN E", (32, 230, 118)),
         ("TERM-L1-DEAN", -42.0, -34.0, "Back", "TERMINAL LV.1 (MUDAH)", "RELAY DEKANAT • TEKAN E", (32, 230, 118)),
         ("TERM-L2-PRODI", 108.0, -48.0, "Back", "TERMINAL LV.2 (C++)", "FIREWALL PRODI • BUTUH CLUE MR", (240, 180, 48)),
         ("TERM-L2-ER1", 60.0, -6.0, "Back", "TERMINAL LV.2 (PYTHON)", "GENSET ER1 • BUTUH CLUE LR", (240, 180, 48)),

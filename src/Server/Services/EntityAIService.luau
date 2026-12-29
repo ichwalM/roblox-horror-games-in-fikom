@@ -82,6 +82,7 @@ local STALKER_SPEED_MULTIPLIER = 1.0
 local MANNEQUIN_MULTIPLIER = 1.0
 local MAX_MANNEQUINS = 2
 local BANISH_REMAINING_SEC = 0.0
+local SPAWN_GRACE_REMAINING_SEC = 0.0
 
 local CATCH_DIST_STALKER = 5.5
 local CATCH_DIST_MANNEQUIN = 4.8
@@ -303,8 +304,13 @@ local function pickRandomPatrolTarget(): (Vector3, Types.FloorId)
 	local waypoints = getWaypointMap()
 	if waypoints then
 		local keys: { string } = {}
-		for id in pairs(waypoints) do
-			table.insert(keys, id)
+		for id, node in pairs(waypoints) do
+			if
+				SPAWN_GRACE_REMAINING_SEC <= 0
+				or (node and node.room ~= Constants.Rooms.F1_WS_WorkingSpace)
+			then
+				table.insert(keys, id)
+			end
 		end
 		if #keys > 0 then
 			table.sort(keys)
@@ -331,6 +337,18 @@ local function selectBestTargetForStalker(stalker: StalkerAgent, nowSec: number)
 			-- Skip hiding players unless seen entering or generating loud noise
 			if pState.seenEnteringHide or pState.crowdNoise >= BalanceConfig.NOISE_BAND_LOUD then
 				eligible = true
+			end
+		end
+
+		if eligible then
+			local dist = (pState.position - stalker.position).Magnitude
+			if
+				SPAWN_GRACE_REMAINING_SEC > 0
+				and pState.room == Constants.Rooms.F1_WS_WorkingSpace
+				and pState.crowdNoise < BalanceConfig.NOISE_BAND_LOUD
+				and dist > 20.0
+			then
+				eligible = false
 			end
 		end
 
@@ -502,6 +520,7 @@ function EntityAIService.spawnForRound(scaling: Types.MatchScaling)
 	SCALING = scaling
 	ENRAGED_BLACKOUT = false
 	ACTIVE = true
+	SPAWN_GRACE_REMAINING_SEC = 25.0
 	FALLBACK_INDEX = 1
 	EntityRigBuilder.destroyAll()
 
@@ -596,6 +615,9 @@ function EntityAIService.notifyNoiseSpike(position: Vector3, floor: Types.FloorI
 	end
 	if heat < BalanceConfig.NOISE_BAND_ELEVATED then
 		return
+	end
+	if heat >= BalanceConfig.NOISE_BAND_LOUD then
+		SPAWN_GRACE_REMAINING_SEC = 0
 	end
 	STALKER.noiseTargetPos = position
 	STALKER.noiseTargetFloor = floor
@@ -900,6 +922,9 @@ function EntityAIService.step(dt: number, nowSec: number?)
 	if BANISH_REMAINING_SEC > 0 then
 		BANISH_REMAINING_SEC = math.max(0, BANISH_REMAINING_SEC - dt)
 		return
+	end
+	if SPAWN_GRACE_REMAINING_SEC > 0 then
+		SPAWN_GRACE_REMAINING_SEC = math.max(0, SPAWN_GRACE_REMAINING_SEC - dt)
 	end
 	local clockNow = nowSec or (LAST_CLOCK_SEC + dt)
 	LAST_CLOCK_SEC = clockNow

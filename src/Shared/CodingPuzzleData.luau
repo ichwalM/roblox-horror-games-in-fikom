@@ -69,7 +69,7 @@ CodingPuzzleData.Terminals = table.freeze({
 		tierNumber = 1,
 		room = Constants.Rooms.F1_WS_WorkingSpace,
 		floor = Constants.Floors.F1,
-		position = Vector3.new(38.0, 3.0, -48.0),
+		position = Vector3.new(22.0, 3.0, -54.0),
 		codeLines = {
 			"// [LEVEL 1 - MUDAH] Panel Listrik Working Space (WS)",
 			"bool listrik_aktif = [1];",
