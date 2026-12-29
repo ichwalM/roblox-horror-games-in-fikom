@@ -134,3 +134,21 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   ```bash
   git -C /home/ichwal/Roblox-horor-game-fikom status && bash scripts/ci_verify.sh
   ```
+
+
+---
+
+### [CHECKPOINT KUOTA / MILESTONE `v1.2.0-F1`] — 2026-12-29 21:44 WITA
+- **Agen / Peran Aktif:** `qa-lead` & `coordinator` (Gemini pool sisa kuota: **`<= 16%`**, reset pada `2026-12-29T14:38:34Z` / `22:38 WITA`)
+- **Lokasi Worktree & Branch:** `/home/ichwal/Roblox-horor-game-fikom` • branch: `main` (seluruh `.worktrees/*` Wave 5A & 5B sudah dibersihkan & di-prune)
+- **Pekerjaan `v1.2.0-F1` yang Baru Selesai & Terverifikasi (`100%` Lantai 1 FIKOM UMI Makassar):**
+  - **Wave 5A (Checkpoint 5):** Merged `feat/v1.2-f1-contracts` (`7d6991c` -> `2fd7872`) & `feat/v1.2-f1-assets-lore` (`760e662` -> `7b1b970`) — 4 floor taxonomy (`F1..F4`, `ACTIVE_FLOORS = {"F1"}`), `29` canonical `F1_*` rooms (`RoomOrder` `1..29 <= 31`), `16` WITA CCTV specs (`CAM-01`..`CAM-16`), `12` F1 investigation tapes, FIKOM UMI industrial-modern emerald/gold/wood/glass palette.
+  - **Wave 5B (Checkpoint 6):** Merged `feat/v1.2-f1-world-gfx` (`99706c1`), `feat/v1.2-f1-ui-cctv` (`2c3464b`), & `feat/v1.2-f1-gameplay` (`f30da41`) — **`1,060` anchored BaseParts** 1:1 dari `reference/dena/lantai1.jpeg` (`Floor1_DekanatWS` + hooks `Floor2_ICLabs`/`Floor3_AulaKelasLibrary`/`Floor4_Classrooms`), `2` 3D Gazebos (`GZ_West`/`GZ_East`), `47` Indonesian `SurfaceGui`s, `16` physical CCTVs (`CAM-01`..`CAM-16`) + `WITA` HUD, `62` bidirectional waypoints, `101` Indonesian `ProximityPrompt`s, `0` stale legacy strings.
+  - **Verifikasi CI Penuh (`scripts/ci_verify.sh`):** `stylua --check src tests` (`0` diffs), `selene src` (`0` errors/warnings), `lune run tests/run_all.luau` (**`32/32 PASSED`**), `VitalsCodec` **`3.98 KB/s @ 10Hz`** (`< 6.00 KB/s`), full active 20P egress **`10.14 KB/s`** (`< 28.00 KB/s`), `rojo build` + `verify_rbxlx.py` PASS (`FikomHorror20P.rbxl` & `.rbxlx`).
+- **Pekerjaan Sprint Berikutnya (`v1.2.1-F2` Setelah Reset Kuota):**
+  - [ ] `v1.2.1-F2`: Bangun Lantai 2 (`Floor2_ICLabs`) dari denah Lantai 2 saat tersedia & hubungkan tangga vertikal `F1_ST_StairsSouth <-> F2`.
+  - [ ] `v1.2.2-F3/F4`: Bangun Lantai 3 (`Floor3_AulaKelasLibrary`) & Lantai 4 (`Floor4_Classrooms`).
+- **Perintah Exact untuk Melanjutkan Sesi (Resume Command):**
+  ```bash
+  git -C /home/ichwal/Roblox-horor-game-fikom status && bash scripts/ci_verify.sh
+  ```

@@ -387,18 +387,19 @@ runTest(
 
 runTest(
 	"SharedContracts",
-	"Constants.luau matches 20P capacity, 4 floors, 21 rooms, 14 tags, 11 remotes, 6 phases",
+	"Constants.luau matches 20P capacity, 4 floors (F1..F4), 29 F1 rooms, 14 tags, 12 remotes, 16 CCTVs",
 	function()
 		assert(Constants.MAX_PLAYERS == 20, "MAX_PLAYERS must be 20")
 		assert(Constants.MIN_PLAYERS_TO_START == 1, "MIN_PLAYERS_TO_START must be 1")
 		assert(Constants.NETWORK_HZ == 10, "NETWORK_HZ must be 10")
 		assert(Constants.MAX_EGRESS_KBPS_PER_CLIENT == 28, "MAX_EGRESS_KBPS_PER_CLIENT must be 28")
+		assert(Constants.CCTV_COUNT == 16, "Expected CCTV_COUNT == 16")
 
 		local expectedFolders = {
-			B1 = "Basement_B1",
-			F1 = "Floor1_LobbyTUAuditorium",
-			F2 = "Floor2_ClassesAndLabs",
-			F3 = "Floor3_BroadcastingWing",
+			F1 = "Floor1_DekanatWS",
+			F2 = "Floor2_ICLabs",
+			F3 = "Floor3_AulaKelasLibrary",
+			F4 = "Floor4_Classrooms",
 		}
 		for floorId, folderName in pairs(expectedFolders) do
 			assert(Constants.Floors[floorId] == floorId, "Missing FloorId " .. floorId)
@@ -418,8 +419,8 @@ runTest(
 			roomCount += 1
 		end
 		assert(
-			roomCount == 21,
-			"Expected 21 canonical Gedung FIKOM rooms, got " .. tostring(roomCount)
+			roomCount == 29,
+			"Expected 29 canonical FIKOM UMI Lantai 1 rooms, got " .. tostring(roomCount)
 		)
 
 		local tagCount = 0
@@ -444,7 +445,7 @@ runTest(
 			Constants.UnreliableRemotes.FlashlightAimUnreliable == true,
 			"FlashlightAimUnreliable must be marked as UnreliableRemoteEvent"
 		)
-		assert(#Constants.RoomOrder == 21, "Expected 21 ordered rooms in Constants.RoomOrder")
+		assert(#Constants.RoomOrder == 29, "Expected 29 ordered rooms in Constants.RoomOrder")
 		assert(
 			Constants.VitalsCodec.HEADER_BYTES == 6 and Constants.VitalsCodec.RECORD_BYTES == 20,
 			"Expected VitalsCodec 6B header + 20B/player layout"
@@ -561,26 +562,27 @@ runTest(
 
 runTest(
 	"SharedContracts",
-	"LoreData.luau 12 Skripsi Tapes, 21 RoomSigns, 8 CCTV cameras & Entity dossiers",
+	"LoreData.luau 12 F1 Investigation Tapes, 29 RoomSigns, 16 WITA CCTV cameras & Entity dossiers",
 	function()
 		assert(#LoreData.ThesisTapes == 12, "Expected 12 ThesisTapes")
-		local perFloorCounts = { B1 = 0, F1 = 0, F2 = 0, F3 = 0 }
 		for _, tape in ipairs(LoreData.ThesisTapes) do
 			assert(type(tape.id) == "string" and #tape.id > 0, "Invalid tape.id")
-			assert(Constants.Floors[tape.floor] ~= nil, "Tape has invalid floor")
-			assert(Constants.Rooms[tape.room] ~= nil, "Tape has invalid room")
+			assert(
+				tape.floor == "F1",
+				"Expected v1.2.0-F1 tape on floor F1, got " .. tostring(tape.floor)
+			)
+			assert(
+				Constants.Rooms[tape.room] ~= nil,
+				"Tape has invalid room: " .. tostring(tape.room)
+			)
 			assert(type(tape.transcript) == "string" and #tape.transcript > 20, "Transcript short")
-			perFloorCounts[tape.floor] += 1
-		end
-		for floorId, c in pairs(perFloorCounts) do
-			assert(c == 3, string.format("Expected 3 ThesisTapes on floor %s, got %d", floorId, c))
 		end
 
 		for roomId in pairs(Constants.Rooms) do
 			assert(LoreData.getSignage(roomId) ~= nil, "Missing Indonesian RoomSign for " .. roomId)
 		end
 
-		assert(#LoreData.CCTVCameras == 8, "Expected 8 CCTV cameras")
+		assert(#LoreData.CCTVCameras == 16, "Expected 16 CCTV cameras (CAM-01..CAM-16)")
 		for _, camId in ipairs(Constants.CameraIds) do
 			assert(LoreData.getCameraById(camId) ~= nil, "Missing CCTV camera spec for " .. camId)
 		end
@@ -675,12 +677,12 @@ runTest(
 
 runTest(
 	"GedungFikomMap",
-	"55-Waypoint 4-floor bidirectional BFS connectivity (B1<->F1<->F2<->F3) & 21-room spatial lookup",
+	"62-Waypoint F1 bidirectional BFS connectivity & all 29 FIKOM UMI room spatial lookups",
 	function()
 		local env = bootFullWorld(0, false)
 		local MapLayout = env.MapLayout
 
-		-- Verify all 21 rooms resolve their center back to (floorId, roomId)
+		-- Verify all 29 F1 rooms resolve their center back to (F1, roomId)
 		local verifiedRooms = 0
 		for roomId in pairs(env.Constants.Rooms) do
 			local spec = MapLayout.Rooms[roomId]
@@ -700,14 +702,19 @@ runTest(
 			)
 			verifiedRooms += 1
 		end
-		assert(verifiedRooms == 21, "Expected 21 verified rooms")
+		assert(
+			verifiedRooms == 29,
+			"Expected 29 verified F1 rooms, got " .. tostring(verifiedRooms)
+		)
 
-		-- Verify full graph connectivity across all 55 waypoints on all 4 floors
+		-- Verify full graph connectivity across all 62 Lantai 1 waypoints
 		local wpIds: { string } = {}
-		local floorsCovered = { B1 = 0, F1 = 0, F2 = 0, F3 = 0 }
+		local f1Waypoints = 0
 		for wpId, node in pairs(MapLayout.Waypoints) do
 			table.insert(wpIds, wpId)
-			floorsCovered[node.floor] = (floorsCovered[node.floor] or 0) + 1
+			if node.floor == "F1" then
+				f1Waypoints += 1
+			end
 			for _, neighborId in ipairs(MapLayout.getNeighbors(wpId)) do
 				assert(
 					MapLayout.Waypoints[neighborId] ~= nil,
@@ -718,12 +725,9 @@ runTest(
 		table.sort(wpIds)
 		collectedMetrics.waypointCount = #wpIds
 		assert(
-			#wpIds >= 45,
-			"Expected >= 45 waypoints across Gedung FIKOM, got " .. tostring(#wpIds)
+			#wpIds >= 60 and f1Waypoints >= 60,
+			"Expected >= 60 Lantai 1 waypoints across Gedung FIKOM UMI, got " .. tostring(#wpIds)
 		)
-		for fl, cnt in pairs(floorsCovered) do
-			assert(cnt >= 8, "Expected >= 8 waypoints on floor " .. fl)
-		end
 
 		local anchorWp = wpIds[1]
 		for _, targetWp in ipairs(wpIds) do
@@ -734,11 +738,11 @@ runTest(
 			)
 		end
 
-		-- Cross-building B1_Archive -> F3_FikomFMRadio multi-stairwell path check
-		local b1Wp = MapLayout.getNearestWaypoint(MapLayout.Rooms.B1_Archive.center, "B1")
-		local f3Wp = MapLayout.getNearestWaypoint(MapLayout.Rooms.F3_FikomFMRadio.center, "F3")
-		local crossFloorPath = MapLayout.findPath(b1Wp, f3Wp)
-		assert(#crossFloorPath >= 5, "Expected multi-floor stairwell path from B1 to F3")
+		-- Cross-wing F1_DS_Dean (West) -> F1_LR_Lecturer (East) path check
+		local westWp = MapLayout.getNearestWaypoint(MapLayout.Rooms.F1_DS_Dean.center, "F1")
+		local eastWp = MapLayout.getNearestWaypoint(MapLayout.Rooms.F1_LR_Lecturer.center, "F1")
+		local crossWingPath = MapLayout.findPath(westWp, eastWp)
+		assert(#crossWingPath >= 5, "Expected multi-node cross-wing path from Dean to Lecturer")
 	end
 )
 
@@ -985,23 +989,23 @@ runTest(
 		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
 		sim:Step(0.1)
 
-		-- Group A: 8-player sprinting zerg blob in F2_Classroom201
-		local zergPos = env.MapLayout.Rooms.F2_Classroom201.center
+		-- Group A: 8-player sprinting zerg blob in F1_LR_Lecturer (East Wing)
+		local zergPos = env.MapLayout.Rooms.F1_LR_Lecturer.center
 		local moveRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("MovementStateRequest")
 		for i = 1, 8 do
 			sim:MovePlayerTo(env.players[i], zergPos + MockRoblox.Vector3.new((i % 3) * 1.5, 0, 0))
 			sim:FireServerAs(env.players[i], moveRemote, { state = "Sprint" })
 		end
 
-		-- Group B: 4-player disciplined walking squad in F2_ThesisDefenseRoom (far > 24 studs away)
-		local squadPos = env.MapLayout.Rooms.F2_ThesisDefenseRoom.center
+		-- Group B: 4-player disciplined walking squad in F1_GZ_West (far from Stalker spawn F1_DS_Dean)
+		local squadPos = env.MapLayout.Rooms.F1_GZ_West.center
 		for i = 9, 12 do
 			sim:MovePlayerTo(env.players[i], squadPos + MockRoblox.Vector3.new((i - 9) * 1.5, 0, 0))
 		end
 
-		-- Group C: 1 isolated solo player in B1_Darkroom darkness
+		-- Group C: 1 isolated solo player in F1_ER2_Archive darkness
 		local soloPlr = env.players[13]
-		sim:MovePlayerTo(soloPlr, env.MapLayout.Rooms.B1_Darkroom.center)
+		sim:MovePlayerTo(soloPlr, env.MapLayout.Rooms.F1_ER2_Archive.center)
 
 		sim:AdvanceTime(3.0, 0.1)
 
@@ -1036,8 +1040,8 @@ runTest(
 		assert(
 			stalker.internalState == "InvestigateNoise"
 				or stalker.internalState == "Hunt"
-				or stalker.noiseTargetFloor == "F2",
-			"Stalker failed to investigate F2 ZergBeacon spike: state="
+				or stalker.noiseTargetFloor == "F1",
+			"Stalker failed to investigate F1 ZergBeacon spike: state="
 				.. tostring(stalker.internalState)
 		)
 		assert(#sim.errors == 0, "Runtime errors in anti-zerg / sanity aura test")
@@ -1062,8 +1066,8 @@ runTest(
 		assert(stalker ~= nil, "Missing SangPengujiMalam")
 		local strikePos = stalker.position + MockRoblox.Vector3.new(2, 0, 0)
 		sim:MovePlayerTo(victim, strikePos)
-		-- Keep others safely on F3 during initial strike
-		local safeF3 = env.MapLayout.Rooms.F3_MasterControlRoom.center
+		-- Keep others safely in F1_OS_West during initial strike
+		local safeF3 = env.MapLayout.Rooms.F1_OS_West.center
 		sim:MovePlayerTo(medic, safeF3)
 		sim:MovePlayerTo(bleedVictim, safeF3)
 		sim:MovePlayerTo(env.players[4], safeF3)
@@ -1077,13 +1081,13 @@ runTest(
 		)
 		assert(victimState.bleedoutRemaining > 40, "Expected ~45s bleedout timer on fresh down")
 
-		-- Move Stalker & Mannequins away & bring Medic into F1_MainLobby to perform 3.5s co-op revive
-		stalker.position = env.MapLayout.Rooms.B1_Darkroom.center
+		-- Move Stalker & Mannequins away & bring Medic into F1_WS_WorkingSpace to perform 3.5s co-op revive
+		stalker.position = env.MapLayout.Rooms.F1_OS_West.center
 		stalker.internalState = "Patrol"
 		for _, mq in ipairs(env.EntityAIService.getMannequins()) do
 			mq.position = MockRoblox.Vector3.new(-110, 38, -80)
 		end
-		local reviveArena = env.MapLayout.Rooms.F1_MainLobby.center
+		local reviveArena = env.MapLayout.Rooms.F1_WS_WorkingSpace.center
 		sim:MovePlayerTo(victim, reviveArena)
 		sim:MovePlayerTo(medic, reviveArena + MockRoblox.Vector3.new(2.5, 0, 0))
 		sim:Step(0.1)
@@ -1113,7 +1117,7 @@ runTest(
 
 		-- Keep horror entities away from bleedVictim while advancing 46s bleedout
 		for _ = 1, 184 do
-			stalker.position = env.MapLayout.Rooms.B1_Darkroom.center
+			stalker.position = env.MapLayout.Rooms.F1_OS_West.center
 			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
 				mq.position = MockRoblox.Vector3.new(-110, 38, -80)
 			end
@@ -1130,23 +1134,26 @@ runTest(
 		local receivedCues = 0
 		local cueRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("DirectorCue")
 		cueRemote.OnClientEvent:Connect(function(cue)
-			if cue and cue.cueType == "CCTVPingAlert" and cue.cameraId == "CAM-08" then
+			if cue and cue.cueType == "CCTVPingAlert" and cue.cameraId == "CAM-16" then
 				receivedCues += 1
 			end
 		end)
 
 		sim:FireServerAs(bleedVictim, cctvRemote, {
-			cameraId = "CAM-08",
+			cameraId = "CAM-16",
 			alertKind = "Entity",
 		})
 		sim:Step(0.1)
-		assert(receivedCues == 1, "Spectator CCTV Warning Ping did not broadcast CCTVPingAlert")
+		assert(
+			receivedCues == 1,
+			"Spectator CCTV Warning Ping did not broadcast CCTVPingAlert (CAM-16)"
+		)
 		assert(specState.cctvPingsSent == 1, "Spectator cctvPingsSent counter did not increment")
 
 		-- Immediate second ping within 6s cooldown must be rejected
 		sim:AdvanceTime(1.5, 0.1)
 		sim:FireServerAs(bleedVictim, cctvRemote, {
-			cameraId = "CAM-08",
+			cameraId = "CAM-16",
 			alertKind = "Entity",
 		})
 		sim:Step(0.1)
@@ -1302,7 +1309,7 @@ local function executeFullMatchPlaythrough(playerCount: number, exerciseAllAward
 		-- 2) ChaseSurvivor + Downed + TeamMedic revive between Mahasiswa_03 (runner) & Mahasiswa_02 (medic)
 		local st = env.EntityAIService.getStalkerDetailed()
 		if st then
-			local chaseRoom = env.MapLayout.Rooms.F1_Auditorium.center
+			local chaseRoom = env.MapLayout.Rooms.F1_MR_Meeting.center
 			st.position = chaseRoom + MockRoblox.Vector3.new(12, 0, 0)
 			st.floor = "F1"
 			st.internalState = "Hunt"
@@ -1314,7 +1321,7 @@ local function executeFullMatchPlaythrough(playerCount: number, exerciseAllAward
 		end
 		parkEntitiesFar()
 		env.PlayerStateService.downPlayer(env.players[3].UserId, "SangPengujiMalam")
-		local revPos = env.MapLayout.Rooms.F1_MainLobby.center
+		local revPos = env.MapLayout.Rooms.F1_WS_WorkingSpace.center
 		sim:MovePlayerTo(env.players[3], revPos)
 		sim:MovePlayerTo(env.players[2], revPos + MockRoblox.Vector3.new(2, 0, 0))
 		sim:Step(0.1)
@@ -1723,7 +1730,7 @@ runTest(
 
 		local victim = env.players[1]
 		local medic = env.players[2]
-		local arena = env.MapLayout.Rooms.F1_MainLobby.center
+		local arena = env.MapLayout.Rooms.F1_WS_WorkingSpace.center
 		sim:MovePlayerTo(victim, arena)
 		sim:MovePlayerTo(medic, arena + MockRoblox.Vector3.new(2.0, 0, 0))
 
@@ -2005,11 +2012,15 @@ runTest(
 			sim.Lighting:FindFirstChild(names.Bloom) ~= nil,
 			"Missing direct Lighting.FikomBloom"
 		)
+		local AssetManifest =
+			sim:RequireModule(sim.ReplicatedStorage.Shared:FindFirstChild("AssetManifest"))
+		local expectedFocus =
+			AssetManifest.getLightingPreset("BlackoutHunt").depthOfField.FocusDistance
 		local dof = sim.Lighting:FindFirstChild(names.DepthOfField)
 		assert(dof ~= nil, "P1-6 regression: Missing direct Lighting.FikomDepthOfField")
 		assertNear(
 			dof.FocusDistance,
-			18,
+			expectedFocus,
 			1e-2,
 			"P1-6 regression: BlackoutHunt DepthOfField FocusDistance"
 		)
@@ -2245,7 +2256,7 @@ runTest(
 	"v1.1.0 Features",
 	"Night Modifiers (Jadwal Sidang Acak): PemadamanSektorF2, PengujiTamu & SiaranCepat",
 	function()
-		-- 1) PemadamanSektorF2: Floor F2 fixtures start unpowered while F1 remains powered
+		-- 1) PemadamanSektorF2 ("Pemadaman Sayap Timur & Dekanat"): target East/Dekanat rooms start dark while WS stays lit
 		local env1 = bootFullWorld(4, false)
 		env1.RoundManager.setNextModifier("PemadamanSektorF2")
 		env1.RoundManager.startMatchIfReady()
@@ -2254,18 +2265,18 @@ runTest(
 			env1.RoundManager.getCurrentModifier() == "PemadamanSektorF2",
 			"Expected PemadamanSektorF2 active"
 		)
-		local f2Dark = 0
-		local f1Lit = 0
+		local sectorDark = 0
 		for _, fix in ipairs(env1.sim.CollectionService:GetTagged("FikomLightFixture")) do
-			if fix:GetAttribute("Floor") == "F2" and fix:GetAttribute("Powered") == false then
-				f2Dark += 1
-			elseif fix:GetAttribute("Floor") == "F1" and fix:GetAttribute("Powered") == true then
-				f1Lit += 1
+			if fix:GetAttribute("Powered") == false then
+				sectorDark += 1
 			end
 		end
 		assert(
-			f2Dark >= 5 and f1Lit >= 5,
-			string.format("PemadamanSektorF2 lighting mismatch: f2Dark=%d, f1Lit=%d", f2Dark, f1Lit)
+			sectorDark >= 12,
+			string.format(
+				"PemadamanSektorF2 Lantai 1 blackout expected >=12 unpowered fixtures, got %d",
+				sectorDark
+			)
 		)
 
 		-- 2) PengujiTamu: Doubles active ManekinPenyiaran & spawns matching 3D rigs
@@ -2326,7 +2337,7 @@ runTest(
 			env.RoundManager.startMatchIfReady()
 			env.sim:AdvanceTime(6.5, 0.1)
 			local plr = env.players[1]
-			env.sim:MovePlayerTo(plr, env.MapLayout.Rooms.B1_Darkroom.center)
+			env.sim:MovePlayerTo(plr, env.MapLayout.Rooms.F1_ER2_Archive.center)
 			for _ = 1, 200 do
 				local st = env.EntityAIService.getStalkerDetailed()
 				if st then

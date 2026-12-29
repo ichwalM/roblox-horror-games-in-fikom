@@ -43,11 +43,15 @@ BASEPART_CLASSES = {
 }
 
 EXPECTED_FLOOR_FOLDERS = (
-    "Basement_B1",
-    "Floor1_LobbyTUAuditorium",
-    "Floor2_ClassesAndLabs",
-    "Floor3_BroadcastingWing",
+    "Floor1_DekanatWS",
+    "Floor2_ICLabs",
+    "Floor3_AulaKelasLibrary",
+    "Floor4_Classrooms",
 )
+
+ACTIVE_FLOOR_FOLDERS = {
+    "Floor1_DekanatWS": 900,
+}
 
 EXPECTED_SHARED_MODULES = (
     "Constants",
@@ -66,25 +70,31 @@ EXPECTED_LIGHTING_EFFECTS = (
 
 INDONESIAN_SIGN_KEYWORDS = (
     "FIKOM",
+    "UMI",
+    "UNIVERSITAS",
     "LANTAI",
     "RUANG",
-    "LABORATORIUM",
-    "LAB",
-    "STUDIO",
+    "DEKAN",
+    "WAKIL",
+    "RAPAT",
+    "WORKING SPACE",
+    "PRODI",
+    "INFORMATIKA",
+    "SISTEM INFORMASI",
+    "DOSEN",
+    "ADMINISTRASI",
     "ARSIP",
-    "TATA USAHA",
-    "AUDITORIUM",
+    "LOGISTIK",
+    "WAREHOUSE",
+    "MUSHOLLA",
+    "WUDHU",
+    "GAZEBO",
+    "KOPERASI",
+    "BEM",
     "MADING",
     "DARURAT",
-    "KAMAR GELAP",
-    "PENYIARAN",
-    "SIDANG",
-    "SKRIPSI",
-    "KEAMANAN",
     "CCTV",
-    "MUSHOLLA",
-    "KANTIN",
-    "PARKIR",
+    "TANGGA",
     "KELUAR",
     "PANEL",
 )
@@ -339,9 +349,10 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
                         if it.attrib.get("class") in BASEPART_CLASSES
                     )
                     floor_part_counts[floor_folder_name] = f_parts
-                    if f_parts < 40:
+                    min_parts = ACTIVE_FLOOR_FOLDERS.get(floor_folder_name, 0)
+                    if f_parts < min_parts:
                         errors.append(
-                            f"Floor {floor_folder_name} has too few 3D parts ({f_parts} < 40)"
+                            f"Active floor {floor_folder_name} has too few 3D parts ({f_parts} < {min_parts})"
                         )
 
             all_ws_items = list(iter_descendant_items(workspace))
@@ -350,9 +361,9 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
             spawn_count = class_counts["SpawnLocation"]
             surface_guis = [it for it in all_ws_items if it.attrib.get("class") == "SurfaceGui"]
 
-            if total_parts <= 400:
+            if total_parts < 900:
                 errors.append(
-                    f"Gedung FIKOM 3D BasePart count ({total_parts}) must exceed 400 across 4 floors"
+                    f"Gedung FIKOM UMI Lantai 1 3D BasePart count ({total_parts}) must be >= 900"
                 )
             if spawn_count < 20:
                 errors.append(
@@ -369,15 +380,20 @@ def verify_build(rbxl_path: pathlib.Path, rbxlx_path: pathlib.Path, wave1_only: 
                             if any(kw in upper_txt for kw in INDONESIAN_SIGN_KEYWORDS):
                                 indo_sign_texts.append(txt)
 
-            if len(surface_guis) < 8 or len(indo_sign_texts) < 8:
+            if len(surface_guis) < 40 or len(indo_sign_texts) < 25:
                 errors.append(
-                    f"Expected >= 8 Indonesian campus SurfaceGui signs; found {len(surface_guis)} SurfaceGuis and {len(indo_sign_texts)} matching Indonesian labels"
+                    f"Expected >= 40 SurfaceGuis and >= 25 FIKOM UMI Makassar signs; found {len(surface_guis)} SurfaceGuis and {len(indo_sign_texts)} matching labels"
                 )
 
             tag_counter: Counter[str] = Counter()
             for it in all_ws_items:
                 for t in decode_tags(it):
                     tag_counter[t] += 1
+
+            if tag_counter.get("FikomCCTV", 0) < 16:
+                errors.append(
+                    f"Expected >= 16 FikomCCTV tagged instances (CAM-01..CAM-16), got {tag_counter.get('FikomCCTV', 0)}"
+                )
 
             notes.append(
                 f"3D Geometry verified: {total_parts} BaseParts across floors {floor_part_counts}, "

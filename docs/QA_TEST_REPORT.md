@@ -81,3 +81,20 @@
 - **Checkpoint 2 (Wave 2 v1.0.0 Build):** `feat/map-gedung-fikom` (`6145af2`), `feat/client-net-ui` (`bd4508c`), `feat/server-gameplay-ai` (`2b36b35`), Meeting 3 Sign-Off (`018b1c7`).
 - **Checkpoint 3 (Meeting 4 v1.1.0 Contracts):** `feat/v1.1-pm-contracts` (`90aab28`), MockRoblox `VoiceChatService` + `buffer` telemetry (`1ffb988`), 16% quota checkpoint (`a0ba62f`).
 - **Checkpoint 4 (Wave 4 v1.1.0 Production Polish):** `feat/v1.1-map-prompts` (`5b46adc`), `feat/v1.1-net-ui-polish` (`33501b7`), `feat/v1.1-server-polish` (`bea1021`).
+
+
+---
+
+## 6. `v1.2.0-F1` Upgrade Audit — High-Fidelity Gedung FIKOM UMI Makassar (Lantai 1)
+
+**Release Scope:** Rebuilt the active playspace 1:1 from `reference/dena/lantai1.jpeg` as **Fakultas Ilmu Komputer — Universitas Muslim Indonesia (FIKOM UMI Makassar, Kampus II Jl. Urip Sumoharjo Km. 5, `WITA` UTC+8)** (`Floor1_DekanatWS` active + structural floor hooks `Floor2_ICLabs`, `Floor3_AulaKelasLibrary`, `Floor4_Classrooms`):
+
+| `v1.2.0-F1` Verification Gate | Result | Verified Metric |
+| :--- | :---: | :--- |
+| **Formatting (`stylua --check src tests`)** | **PASS** | `0` formatting diffs across all `src/` & `tests/` |
+| **Static Linting (`selene src`)** | **PASS** | `0` errors, `0` warnings, `0` parse errors |
+| **Headless 20P Simulation (`lune run tests/run_all.luau`)** | **PASS** | **`32 / 32 PASSED` (`0` failed, `0` runtime errors)** |
+| **20P Binary `VitalsCodec` @ 10Hz** | **PASS** | **`406 B/tick` (`408 B` wire) = `3.98 KB/s`** (`< 6.00 KB/s`, `29` F1 rooms in 5-bit `roomIdx`) |
+| **Full Active 20P Match Egress (12 Remotes)** | **PASS** | **`10.14 KB/s` per client** (`< 28.00 KB/s` cap) |
+| **3D Geometry (`tests/verify_rbxlx.py`)** | **PASS** | **`1,060` anchored BaseParts** in `Floor1_DekanatWS`, `20` `SpawnLocation`s, **`47` `SurfaceGui`s**, **`16` physical CCTVs (`CAM-01`..`CAM-16`)** + `1` `CCTV_TERMINAL`, **`62` bidirectional waypoints**, **`101` Indonesian `ProximityPrompt`s**, `14/14` baked tags, `4/4` `Lighting` post-effects, `28` embedded scripts |
+| **Wave 5A & 5B `--no-ff` Merges on `main`** | **PASS** | `feat/v1.2-f1-contracts` (`2fd7872`), `feat/v1.2-f1-assets-lore` (`7b1b970`), `feat/v1.2-f1-world-gfx`, `feat/v1.2-f1-ui-cctv`, `feat/v1.2-f1-gameplay` |
