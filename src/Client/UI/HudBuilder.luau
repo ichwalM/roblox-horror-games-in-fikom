@@ -394,10 +394,15 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	end
 
 	-- ========================================================================
-	-- 2. Top-Left: Phase Timer & Objective Checklist
+	-- 2. Top-Center: Phase Timer & Objective Checklist (clear of Roblox Topbar & Chat!)
 	-- ========================================================================
-	local objPanel =
-		makePanel("ObjectivePanel", screenGui, UDim2.fromOffset(300, 194), UDim2.fromOffset(14, 14))
+	local objPanel = makePanel(
+		"ObjectivePanel",
+		screenGui,
+		UDim2.fromOffset(320, 194),
+		UDim2.new(0.5, 0, 0, 14),
+		Vector2.new(0.5, 0)
+	)
 	objPanel.ZIndex = 10
 
 	local phaseTitleLbl = makeLabel(
@@ -526,13 +531,13 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local batteryFill, batteryLbl = makeStatBar("Battery", vitalsPanel, "SENTER", 98, C.AccentAmber)
 
 	-- ========================================================================
-	-- 4. Top-Right: 20-Player Squad Status Roster (Compact 4x5 Grid)
+	-- 4. Top-Right: 20-Player Squad Status Roster (Compact 4x5 Grid, clear of topbar)
 	-- ========================================================================
 	local rosterPanel = makePanel(
 		"SquadRosterPanel",
 		screenGui,
 		UDim2.fromOffset(270, 196),
-		UDim2.new(1, -14, 0, 14),
+		UDim2.new(1, -14, 0, 56),
 		Vector2.new(1, 0)
 	)
 	rosterPanel.ZIndex = 10

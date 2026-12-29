@@ -323,8 +323,8 @@ function EntityRigBuilder.updateRigPose(
 	local swing = if isMoving then math.sin(parts.animPhase) * (if isHunt then 0.55 else 0.3) else 0
 	local bob = if isMoving then math.abs(math.cos(parts.animPhase)) * 0.16 else 0
 
-	local baseCF = CFrame.new(position.X, position.Y + bob, position.Z)
-		* CFrame.Angles(0, yawRad, 0)
+	local groundedY = if position.Y >= -1.0 and position.Y < 2.65 then 2.65 else position.Y
+	local baseCF = CFrame.new(position.X, groundedY + bob, position.Z) * CFrame.Angles(0, yawRad, 0)
 	parts.root.CFrame = baseCF
 
 	if entityType == Constants.Entities.SangPengujiMalam then

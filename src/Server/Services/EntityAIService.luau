@@ -84,6 +84,7 @@ local MAX_MANNEQUINS = 2
 
 local CATCH_DIST_STALKER = 5.5
 local CATCH_DIST_MANNEQUIN = 4.8
+local MANNEQUIN_ENGAGE_RANGE = 68.0
 local STALK_DETECT_RANGE = 42.0
 local HUNT_DETECT_RANGE = 30.0
 local SEARCH_DURATION_SEC = 5.0
@@ -782,7 +783,7 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 	for _, pState in pairs(DEPS.playerStateService.getAllStates()) do
 		if pState.status == Constants.PlayerStatuses.Alive then
 			local d = (pState.position - mannequin.position).Magnitude
-			if d < nearestDist then
+			if d <= MANNEQUIN_ENGAGE_RANGE and d < nearestDist then
 				nearestDist = d
 				nearestState = pState
 			end
@@ -799,14 +800,19 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 	local speed = SCALING.mannequinSpeed or 15.0
 	mannequin.currentSpeed = speed
 
-	local delta = nearestState.position - mannequin.position
+	-- Keep mannequin grounded on floor plane (do not sink Y when target is crouching/downed)
+	local targetY = if math.abs(nearestState.position.Y - mannequin.position.Y) < 6.0
+		then math.max(mannequin.position.Y, 2.75)
+		else nearestState.position.Y
+	local targetPos = Vector3.new(nearestState.position.X, targetY, nearestState.position.Z)
+	local delta = targetPos - mannequin.position
 	local dist = delta.Magnitude
 	local stepDist = speed * dt
 	if dist > 1e-3 then
 		mannequin.yawRad = math.atan2(-delta.X, -delta.Z)
 	end
 	if dist <= stepDist then
-		mannequin.position = nearestState.position
+		mannequin.position = targetPos
 	elseif dist > 1e-4 then
 		mannequin.position += delta.Unit * stepDist
 	end

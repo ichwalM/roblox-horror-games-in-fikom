@@ -873,8 +873,8 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     build_gazebo(f1, refs, st, "Gazebo_East", 1.0, 58.0)
 
     # 7. Rich Authentic Room Interiors (>450 furniture/prop parts!)
-    # Working Space (WS): Cafe tables, benches, reception pillar, warm tungsten pendants!
-    for i, (wx, wz) in enumerate([(18, -22), (36, -22), (28, -8), (22, -40)]):
+    # Working Space (WS): Cafe tables, benches, reception pillar, warm tungsten pendants! (Keep north spawn zone Z<-34 clear!)
+    for i, (wx, wz) in enumerate([(18, -22), (36, -22), (34, -8), (18, -8)]):
         build_cafe_table(f1, refs, st, f"WSCafe_{i}", wx, wz)
         build_light_fixture(f1, refs, st, f"Light_WS_Pendant_{i}", wx, wz, WARM_TUNGSTEN, 1.05, 28.0, pendant=True, shadows=(i in (0, 2)))
     # Dean of Senate (DS): Executive desk, UMI crest backdrop, bookshelf, leather sofa
@@ -968,9 +968,9 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
         build_light_fixture(f1, refs, st, f"Light_{rid}", cx, cz, lrgb, 0.95, 32.0, shadows=(rid in hero_shadow_rooms))
 
     # 10. Interactive Gameplay Anchors (100% synced with SHARED_CONTRACTS.md Section 6!)
-    # 20 Spawns in F1_WS_WorkingSpace
+    # 20 Spawns in F1_WS_WorkingSpace (flush & invisible so marble floor looks clean)
     for i, (sx, sy, sz) in enumerate(SPAWN_POSITIONS, start=1):
-        part(f1, refs, st, f"Spawn_{i:02d}", (sx, sy, sz), (4.6, 0.7, 4.6), UMI_EMERALD, "SmoothPlastic", cls="SpawnLocation", trans=0.4, tags=["FikomSpawn"])
+        part(f1, refs, st, f"Spawn_{i:02d}", (sx, 0.25, sz), (4.0, 0.2, 4.0), UMI_EMERALD, "SmoothPlastic", cls="SpawnLocation", collide=False, shadow=False, trans=1.0, tags=["FikomSpawn"])
     # 24 Doors
     for did, _, dx, dz, dw, rot_deg in DOORS:
         part(f1, refs, st, did, (dx, 4.75, dz), (dw - 0.3, 9.5, 0.7), DARK_TEAK, "Wood", rot=rot_y(rot_deg), tags=["FikomDoor"])
