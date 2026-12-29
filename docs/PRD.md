@@ -1,22 +1,22 @@
 # Product Requirements Document (PRD): MALAM DI GEDUNG FIKOM
 
-> **Project Code:** `FikomHorror20P`  
+> **Project Code:** `FikomHorror20P` (`v1.2.0-F1`)  
 > **Platform:** Roblox (PC, Mobile, Tablet — Cross-Platform Cooperative Multiplayer)  
 > **Capacity:** 1–20 Players per Server Instance (`Constants.MAX_PLAYERS = 20`, `Constants.MIN_PLAYERS_TO_START = 1`)  
-> **Setting:** Gedung Fakultas Ilmu Komunikasi (FIKOM) — 4 Levels (`B1`, `F1`, `F2`, `F3`), ~124,000 sq studs  
+> **Setting:** **Gedung Fakultas Ilmu Komputer — Universitas Muslim Indonesia (FIKOM UMI Makassar, Kampus II Jl. Urip Sumoharjo Km. 5, `23:45 WITA`)** — `v1.2.0-F1` High-Fidelity Lantai 1 (`Floor1_DekanatWS`, 29 Rooms, 16 CCTVs) with vertical hooks to `Floor2_ICLabs`, `Floor3_AulaKelasLibrary`, and `Floor4_Classrooms`  
 > **Document Owner:** Product Manager & Chief Architect (`pm`)
 
 ---
 
 ## 1. Executive Summary & Vision
 
-**"MALAM DI GEDUNG FIKOM"** (*Night at the Faculty of Communication Sciences Building*) is a 20-player cooperative Indonesian university survival horror experience on Roblox. Trapped inside a sprawling, brutalist-tropical four-level campus building at **23:45 WIB** during a torrential monsoon storm and anomalous campus lockdown, up to 20 students (*mahasiswa lembur*) must self-organize into small tactical squads, investigate 12 forbidden thesis recordings (*Rekaman & Berkas Skripsi Terlarang*), restore emergency electrical power, transmit an SOS distress signal from **Studio Radio FIKOM FM**, and survive a full-building blackout descent to the **Basement B1 Parking Shutter**.
+**"MALAM DI GEDUNG FIKOM"** (*Night at the Faculty of Computer Science Building — UMI Makassar*) is a 20-player cooperative Indonesian university survival horror experience on Roblox. Trapped inside the industrial-modern **Gedung Fakultas Ilmu Komputer Universitas Muslim Indonesia (FIKOM UMI Makassar)** at **23:45 WITA** during a fierce Makassar monsoon storm and anomalous campus lockdown, up to 20 students (*mahasiswa lembur*) must self-organize into small tactical squads, investigate **12 forbidden files & flash drives** (*Arsip & Flashdisk Investigasi FIKOM UMI*), restore emergency electrical power, transmit an emergency distress alert from the server/broadcast console, and survive a full-building blackout escape through the sealed perimeter gates (`F1_OS_Front` / `F1_OS_West`).
 
 ### Core Design Pillars
-1. **Authentic Indonesian Campus Horror:** Grounded in recognizable Indonesian university spaces — *Loket Tata Usaha (TU)*, *Ruang Sidang Skripsi*, *Kantin Malam & Musholla B1*, *Kamar Gelap Fotografi*, *Mading Kampus*, *Lab Multimedia*, *Studio Green Screen TV*, and *Studio FIKOM FM*.
-2. **20-Player Anti-Zerg Tactical Co-op:** Designed specifically to solve the 20-player horror "zerg blob" problem via opposing **Squad Sanity Aura** (punishing solo isolation) and **Crowd-Noise Heat** (super-linearly punishing groups larger than 5 players), naturally splitting 20 players into **4–5 squads of 3–5 players** across 4 floors.
-3. **Zero Dead-Time Elimination Loop:** Downed teammates have a 45-second cooperative revive window; eliminated or spectating players transition into **CCTV Overwatch** (`CAM-01`..`CAM-08`), actively pinging entity sightings and guiding surviving squads.
-4. **100% Self-Contained & Network-Disciplined:** Uses 100% built-in `rbxasset://` procedural audio chains (zero 403 errors) and a strict 10Hz batched networking budget (`< 28 KB/s` server egress per client at 20 concurrent players).
+1. **Authentic FIKOM UMI Makassar Architecture (`reference/dena/lantai1.jpeg`):** Built directly from the real Lantai 1 blueprint — *Working Space (`WS`)* industrial cafe atrium, *Ruang Dekan (`DS`)* & *Wakil Dekan I–IV (`VD1`–`VD4`)*, *Ruang Rapat (`MR`)*, *Administrasi (`AR`)*, *Prodi Teknik Informatika (`HE`/`SE`/`IE`)* & *Prodi Sistem Informasi (`HS`/`SS`/`IS`)*, *Logistik (`ER1`)* & *Arsip (`ER2`)*, *Sekretariat BEM/BLM (`EL`)*, *Musholla & Area Wudhu (`PR`/`AA`)*, *Ruang Dosen (`LR`)*, *Small Shop (`SS`)*, *Outdoor Space (`OS`)*, and twin *Gazebos (`GZ`)*.
+2. **20-Player Anti-Zerg Tactical Co-op:** Designed specifically to solve the 20-player horror "zerg blob" problem via opposing **Squad Sanity Aura** (punishing solo isolation) and **Crowd-Noise Heat** (super-linearly punishing groups larger than 5 players), naturally splitting 20 players into **4–5 squads of 3–5 players** across the West Deanery, Central Working Space, NE Prodi Wing, and SE Faculty/Musholla Wing.
+3. **Zero Dead-Time Elimination Loop:** Downed teammates have a 45-second cooperative revive window; eliminated or spectating players transition into **16-Camera CCTV Overwatch** (`CAM-01`..`CAM-16` matching all 16 orange camera markers on `lantai1.jpeg`), actively pinging entity sightings and guiding surviving squads.
+4. **100% Self-Contained & Network-Disciplined:** Uses 100% built-in `rbxasset://` procedural audio chains (zero 403 errors) and a strict 10Hz Luau `buffer` networking budget (`VitalsCodec` `3.98 KB/s`, total active 20P egress `10.16 KB/s < 28 KB/s`).
 
 ---
 
@@ -80,81 +80,36 @@ To keep 20-player horror tense rather than chaotic, player survival depends on f
 
 ---
 
-## 5. Gedung FIKOM 4-Floor Spatial Layout (~124,000 sq studs)
+## 5. Gedung FIKOM UMI Makassar Spatial Layout (`v1.2.0-F1` High-Fidelity Lantai 1 + `F2`–`F4` Hooks)
 
-All map geometry resides under `Workspace.FikomMap` organized into four canonical floor folders (`Constants.FloorFolders`) and **21 named rooms** (`Constants.Rooms`), interconnected by main central stairs, a vertical void atrium (`F2_VoidBalcony` overlooking `F1_MainLobby`), and the east emergency stairwell (`F3_EmergencyStair` down to `B1`).
-
-```mermaid
-flowchart TD
-    subgraph F3["Floor 3: Floor3_BroadcastingWing"]
-        F3A["F3_TVGreenScreenStudio"] --- F3B["F3_MasterControlRoom"]
-        F3B --- F3C["F3_FikomFMRadio (SOS Console)"]
-        F3C --- F3D["F3_EmergencyStair"]
-    end
-
-    subgraph F2["Floor 2: Floor2_ClassesAndLabs"]
-        F2A["F2_Classroom201"] --- F2F["F2_VoidBalcony"]
-        F2B["F2_Classroom202"] --- F2F
-        F2C["F2_Classroom203"] --- F2D["F2_MultimediaLab"]
-        F2D --- F2E["F2_ThesisDefenseRoom (Ruang Sidang)"]
-    end
-
-    subgraph F1["Floor 1: Floor1_LobbyTUAuditorium"]
-        F1A["F1_MainLobby (20 Spawns)"] --- F1E["F1_Corridor (Mading)"]
-        F1E --- F1B["F1_TataUsaha (Loket TU)"]
-        F1E --- F1C["F1_Auditorium"]
-        F1E --- F1D["F1_SecurityCCTV (8 Monitors)"]
-        F1E --- F1F["F1_Restroom"]
-    end
-
-    subgraph B1["Basement: Basement_B1"]
-        B1A["B1_Archive (Gudang Skripsi)"] --- B1C["B1_Electrical (Main Panel)"]
-        B1B["B1_Darkroom (Kamar Gelap #8B0000)"] --- B1C
-        B1C --- B1D["B1_CanteenMusholla"]
-        B1D --- B1E["B1_ParkingShutter (Final Exit)"]
-    end
-
-    F3D ==> F2F
-    F2F ==> F1A
-    F1E ==> B1C
-    F3D -. "Emergency Descent" .-> B1E
-```
-
-### Floor-by-Floor Gameplay Role
-- **Basement (`Basement_B1`):** Claustrophobic concrete & rusted archive shelving. Houses the main breaker bank (`B1_Electrical`), crimson-lit photography darkroom (`B1_Darkroom`, `#8B0000`), old thesis storage (`B1_Archive`), night canteen/prayer room (`B1_CanteenMusholla`), and the final escape gate (`B1_ParkingShutter`).
-- **Floor 1 (`Floor1_LobbyTUAuditorium`):** Terrazzo cream tile & dark teak woodwork. Contains the 20-player spawn hub (`F1_MainLobby`), administrative counter (`F1_TataUsaha`), tiered lecture hall (`F1_Auditorium`), central *mading* hallway (`F1_Corridor`), restrooms (`F1_Restroom`), and the physical 8-feed surveillance hub (`F1_SecurityCCTV`).
-- **Floor 2 (`Floor2_ClassesAndLabs`):** Aged academic plaster & slate lab flooring. Features three lecture rooms (`F2_Classroom201`–`203`) rich in `FikomUnderDesk` & `FikomLocker` hiding spots, computer rows (`F2_MultimediaLab`), the high-lore *Ruang Sidang Skripsi* (`F2_ThesisDefenseRoom`), and the atrium overlook (`F2_VoidBalcony`).
-- **Floor 3 (`Floor3_BroadcastingWing`):** Acoustic charcoal foam & `#00B140` chroma-key green screen studio (`F3_TVGreenScreenStudio`), broadcast switcher room (`F3_MasterControlRoom`), the climax holdout room (`F3_FikomFMRadio`), and the vertical escape route (`F3_EmergencyStair`).
+All map geometry resides under `Workspace.FikomMap` organized into four canonical floor folders (`Constants.FloorFolders`):
+- **`Floor1_DekanatWS` (`F1` — Active High-Fidelity in `v1.2.0-F1`):** Reconstructed faithfully from `reference/dena/lantai1.jpeg` across **29 named rooms** (`Constants.RoomOrder` `1..29`) and **16 CCTV cameras (`CAM-01`..`CAM-16`)**:
+  - **Exterior Plaza & Gazebos:** `F1_OS_West`, `F1_OS_Front`, `F1_GZ_West`, `F1_GZ_East` (night Makassar exterior, twin gazebos, and perimeter extraction shutters).
+  - **West Deanery & Admin Wing:** `F1_DS_Dean`, `F1_TL_Dean`, `F1_SS_Shop`, `F1_VD1_Office`, `F1_VD3_Office`, `F1_DeanCorridor`, `F1_MR_Meeting`, `F1_AR_ArchiveMid`, `F1_VD2_Office`, `F1_AR_Admin`.
+  - **Central Industrial Working Space Core:** `F1_WS_WorkingSpace` (20-player staging hub with warm cafe tungsten glow), `F1_KT_Kitchen` (long northern service corridor), `F1_WH_North`, `F1_TL_Mid`, `F1_VD4_Office`, `F1_GR_Guest`.
+  - **NE Study Program Wing:** `F1_ProdiTI` (`HE`/`SE`/`IE`), `F1_ProdiSI` (`HS`/`SS`/`IS`), `F1_AR_ArchiveEast`.
+  - **SE Utility, Student & Faculty Wing:** `F1_ER1_Logistics` (WareHouse/Logistik), `F1_ER2_Archive` (Archive Room), `F1_EL_StudentExec` (BEM/BLM), `F1_PR_Musholla` (`PR` + Men/Women Ablution `AA`), `F1_ST_StairsSouth` (vertical stairwell hook to `F2`), and `F1_LR_Lecturer` (Ruang Dosen).
+- **Multi-Floor Expansion Hooks (`F2`–`F4`):** `Floor2_ICLabs` (next sprint: IC-Labs Lantai 2), `Floor3_AulaKelasLibrary`, and `Floor4_Classrooms` remain reserved in `Constants.FloorFolders` so vertical expansion requires zero breaking schema changes.
 
 ---
 
 ## 6. Entities (Antagonists)
 
 ### 6.1 "Sang Penguji Malam" (*The Midnight Thesis Examiner*)
-- **Role:** Primary building-wide apex stalker and anti-zerg punisher.
-- **Visual & Audio Signature:** Towering gaunt figure in tattered academic toga carrying an echoing brass bell and casting a harsh overhead slide-projector beam. Preceded by rhythmic heavy footsteps, fluorescent light flicker (`FlickerWarning`), and sub-bass heartbeat pressure.
-- **AI State Machine (`Constants.EntityStates`):**
-  - `Patrol`: Traverses `FikomWaypoint` graph across B1–F3 at `stalkerPatrolSpeed(N)`.
-  - `InvestigateNoise`: Triggered when any squad's `CrowdNoiseHeat` exceeds alert threshold or a fuse/radio event fires; pathfinds toward the acoustic origin.
-  - `Hunt`: Triggered by line-of-sight or severe zerg noise (`>5` players); pursues at `stalkerHuntSpeed(N)`. Entering `FikomLocker` or `FikomUnderDesk` out of direct line-of-sight breaks pursuit during `Search`.
-  - `Search` & `Cooldown`: Sweeps nearest hiding waypoints before returning to `Patrol` so squads have fair counterplay windows.
+- **Role:** Primary apex stalker and anti-zerg punisher patrolling Lantai 1 (`Floor1_DekanatWS`).
+- **Visual & Audio Signature:** Procedural 3D multi-part rig (`Workspace.FikomEntities`) — towering silhouette in tattered academic toga carrying an echoing brass bell and harsh slide-projector glare, preceded by heavy footsteps, `FlickerWarning`, and sub-bass heartbeat pressure.
+- **AI State Machine (`Constants.EntityStates`):** `Patrol` (across Lantai 1 `FikomWaypoint` graph) -> `InvestigateNoise` (`CrowdNoiseHeat` spikes / breaker & console triggers) -> `Hunt` (`stalkerHuntSpeed`) -> `Search` -> `Cooldown`.
 
-### 6.2 "Manekin Penyiaran" (*Broadcasting Mannequins*)
-- **Role:** Secondary sightline-denial hazard scaling with lobby size (`mannequinCount(N)`).
-- **Locations:** Concentrated around `F3_TVGreenScreenStudio`, `F2_MultimediaLab`, `F1_Auditorium`, and `B1_Darkroom`.
-- **Weeping-Sightline Mechanic:**
-  - `FrozenObserved`: Completely motionless while inside any nearby alive player's forward view cone (when room lights are active or an active flashlight beam hits within range).
-  - `WeepingStalk`: The instant all observers look away, blink during a `FlickerWarning` pulse, or lose power in `BlackoutHunt`, the mannequin glides rapidly toward the nearest isolated student, dealing heavy Sanity shock and physical damage on contact.
-- **Co-op Synergy:** Encourages two-player buddy movement — one player watches/illuminates the mannequin while the other repairs a `FikomFuseSocket` or operates `FikomRadioConsole`.
+### 6.2 "Manekin Sistem / Manekin Penyiaran" (*Sightline-Locked Anomalies*)
+- **Role:** Secondary sightline-denial hazard scaling with lobby size and doubled by the `PengujiTamu` Night Modifier (`max 4`).
+- **Locations:** Concentrates around `F1_WS_WorkingSpace`, `F1_ProdiTI`/`F1_ProdiSI`, `F1_DeanCorridor`, and `F1_LR_Lecturer`.
+- **Weeping-Sightline Mechanic:** `FrozenObserved` while inside any nearby alive player's FOV cone with unobstructed 3D `Workspace:Raycast` (excluding `Workspace.FikomEntities`), advancing rapidly (`WeepingStalk`) the moment observers look away or lights flicker out.
 
 ---
 
-## 7. CCTV Surveillance & Spectator Overwatch
+## 7. 16-Camera CCTV Surveillance & Spectator Overwatch (`CAM-01`..`CAM-16`)
 
-Eight fixed surveillance cameras (`CAM-01` through `CAM-08` in `LoreData.CCTVCameras`, tagged `FikomCCTV`) cover critical chokepoints from `B1_Archive` up to `F3_FikomFMRadio`:
-
-1. **In-World Operator (`F1_SecurityCCTV`):** Living players interacting with the security desk can view camera status and broadcast tactical `CCTVPingRequest` alerts.
-2. **Eliminated Player Overwatch (`Spectating`):** Players who bleed out transition seamlessly into the CCTV & squad spectator feed. They retain full `CCTVPingRequest` capability (subject to server-enforced `CCTV_PING_COOLDOWN_SEC` via `RateLimiter`), placing a temporary 3D/HUD warning marker for living teammates when spotting an entity or uncollected objective.
+Sixteen fixed surveillance cameras (`CAM-01` through `CAM-16` in `LoreData.CCTVCameras`, tagged `FikomCCTV`) match the exact orange dots `01`–`16` on `reference/dena/lantai1.jpeg` across exterior gates (`OS_West`, `OS_Front`), the Deanery Wing (`SS`, `DeanCorridor`, `MR`, `AR_Admin`), `Working Space` (`WS`), North Service Corridor (`KT`), East Archive (`AR_ArchiveEast`), and `Lecturer Room` (`LR`). Living terminal operators and eliminated `Spectating` players cycle all 16 Makassar `WITA` feeds and send `CCTVPingRequest` warnings (`6s` cooldown).
 
 ---
 
