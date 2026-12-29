@@ -1,9 +1,9 @@
 --!strict
 --[[
 	DirectorService.luau
-	AI Tension Director for "MALAM DI GEDUNG FIKOM".
-	Monitors aggregate Crowd-Noise Heat, floor occupancy, and Sanity across B1-F3.
-	Triggers localized light flickers, Auditorium projector anomalies, radio static cues,
+	AI Tension Director for "MALAM DI GEDUNG FIKOM UMI".
+	Monitors aggregate Crowd-Noise Heat, floor occupancy, and Sanity across F1 (and future F2-F4).
+	Triggers localized light flickers, Meeting Room/Working Space anomalies, server static cues,
 	ambient horror cues, and Blackout Hunts during Phase 3 or extreme zerg spikes.
 ]]
 
@@ -84,6 +84,21 @@ function DirectorService.resetForNewRound()
 	end
 end
 
+local F1_BLACKOUT_SECTOR_ROOMS: { Types.RoomId } = {
+	Constants.Rooms.F1_DS_Dean,
+	Constants.Rooms.F1_VD1_Office,
+	Constants.Rooms.F1_VD2_Office,
+	Constants.Rooms.F1_VD3_Office,
+	Constants.Rooms.F1_DeanCorridor,
+	Constants.Rooms.F1_MR_Meeting,
+	Constants.Rooms.F1_ProdiTI,
+	Constants.Rooms.F1_ProdiSI,
+	Constants.Rooms.F1_AR_ArchiveEast,
+	Constants.Rooms.F1_ER1_Logistics,
+	Constants.Rooms.F1_ER2_Archive,
+	Constants.Rooms.F1_LR_Lecturer,
+}
+
 function DirectorService.setModifierSpec(spec: any)
 	ACTIVE_MODIFIER_SPEC = spec
 	LAST_LIGHTNING_TIME = LAST_CLOCK_SEC
@@ -91,14 +106,23 @@ function DirectorService.setModifierSpec(spec: any)
 		if DEPS.mapControllers and typeof(DEPS.mapControllers.setFloorPower) == "function" then
 			DEPS.mapControllers.setFloorPower(spec.initialBlackoutFloor, false)
 		end
+		-- Flicker / dim East Wing & Dekanat blackout sector rooms on active Lantai 1
+		if spec.initialBlackoutFloor == Constants.Floors.F1 then
+			for _, roomId in ipairs(F1_BLACKOUT_SECTOR_ROOMS) do
+				if
+					DEPS.mapControllers
+					and typeof(DEPS.mapControllers.flickerRoomLights) == "function"
+				then
+					DEPS.mapControllers.flickerRoomLights(roomId, 6.0)
+				end
+			end
+		end
 		DirectorService.broadcastCue({
 			cueType = Constants.DirectorCueTypes.SystemToast,
 			soundKey = "BreakerToggleClunk",
 			floor = spec.initialBlackoutFloor,
-			message = string.format(
-				"PERINGATAN: Sektor %s padam total! Pulihkan daya listrik B1!",
-				tostring(spec.initialBlackoutFloor)
-			),
+			room = Constants.Rooms.F1_DeanCorridor,
+			message = "PERINGATAN: Sayap Timur & Dekanat F1 padam total! Pulihkan Panel Listrik F1!",
 			durationSec = 5.0,
 		})
 	end
@@ -241,7 +265,7 @@ function DirectorService.step(dt: number, ctx: DirectorContext)
 		if (nowSec - LAST_FLICKER_TIME) >= FLICKER_COOLDOWN_SEC then
 			LAST_FLICKER_TIME = nowSec
 			DirectorService.flickerRoom(
-				hotspot.room or Constants.Rooms.F1_Corridor,
+				hotspot.room or Constants.Rooms.F1_DeanCorridor,
 				hotspot.floor,
 				3.5
 			)
@@ -255,20 +279,20 @@ function DirectorService.step(dt: number, ctx: DirectorContext)
 		end
 	end
 
-	-- Auditorium projector anomaly when players occupy F1 or tension rises
+	-- Meeting Room / Working Space anomaly when players occupy F1 or tension rises
 	if
 		(ctx.floorOccupancy.F1 or 0) > 0
 		and TENSION >= 0.35
 		and (nowSec - LAST_PROJECTOR_TIME) >= PROJECTOR_COOLDOWN_SEC
 	then
 		LAST_PROJECTOR_TIME = nowSec
-		DirectorService.flickerRoom(Constants.Rooms.F1_Auditorium, Constants.Floors.F1, 4.0)
+		DirectorService.flickerRoom(Constants.Rooms.F1_MR_Meeting, Constants.Floors.F1, 4.0)
 	end
 
-	-- FIKOM FM radio static cue when F3 is occupied or in Phase 2
+	-- Emergency Server / Archive static cue during Phase 2 or high tension on F1
 	if
 		(
-			(ctx.floorOccupancy.F3 or 0) > 0
+			(ctx.floorOccupancy.F1 or 0) > 0
 			or phase == Constants.RoundPhases.Phase2_PowerAndBroadcast
 		) and (nowSec - LAST_RADIO_STATIC_TIME) >= RADIO_STATIC_COOLDOWN_SEC
 	then
@@ -276,8 +300,8 @@ function DirectorService.step(dt: number, ctx: DirectorContext)
 		DirectorService.broadcastCue({
 			cueType = Constants.DirectorCueTypes.SoundStinger,
 			soundKey = "RadioStaticLoop",
-			floor = Constants.Floors.F3,
-			room = Constants.Rooms.F3_FikomFMRadio,
+			floor = Constants.Floors.F1,
+			room = Constants.Rooms.F1_ER2_Archive,
 			intensity = math.clamp(TENSION, 0.3, 0.9),
 			durationSec = 3.0,
 		})
@@ -290,7 +314,7 @@ function DirectorService.step(dt: number, ctx: DirectorContext)
 			cueType = Constants.DirectorCueTypes.SoundStinger,
 			soundKey = "FootstepEntityHeavy",
 			floor = if hotspot then hotspot.floor else Constants.Floors.F1,
-			room = if hotspot then hotspot.room else Constants.Rooms.F1_Corridor,
+			room = if hotspot then hotspot.room else Constants.Rooms.F1_LR_Lecturer,
 			intensity = TENSION,
 			durationSec = 2.0,
 		})
@@ -306,7 +330,7 @@ function DirectorService.step(dt: number, ctx: DirectorContext)
 		LAST_LIGHTNING_TIME = nowSec
 		local flashRoom = if hotspot and hotspot.room
 			then hotspot.room
-			else Constants.Rooms.F1_MainLobby
+			else Constants.Rooms.F1_WS_WorkingSpace
 		local flashFloor = if hotspot then hotspot.floor else Constants.Floors.F1
 		DirectorService.flickerRoom(flashRoom, flashFloor, 2.2)
 		DirectorService.broadcastCue({

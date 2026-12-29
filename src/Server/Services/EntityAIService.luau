@@ -91,14 +91,14 @@ local ATTACK_COOLDOWN_SEC = 2.8
 local WAYPOINT_REACH_DIST = 2.5
 
 local FALLBACK_PATROL_POINTS: { { floor: Types.FloorId, room: Types.RoomId, pos: Vector3 } } = {
-	{ floor = "B1", room = "B1_Archive", pos = Vector3.new(-30, -14, -20) },
-	{ floor = "B1", room = "B1_Electrical", pos = Vector3.new(25, -14, -10) },
-	{ floor = "F1", room = "F1_Corridor", pos = Vector3.new(0, 4, -25) },
-	{ floor = "F1", room = "F1_Auditorium", pos = Vector3.new(35, 4, -20) },
-	{ floor = "F2", room = "F2_Classroom202", pos = Vector3.new(0, 20, -15) },
-	{ floor = "F2", room = "F2_ThesisDefenseRoom", pos = Vector3.new(30, 20, -20) },
-	{ floor = "F3", room = "F3_TVGreenScreenStudio", pos = Vector3.new(-20, 36, -15) },
-	{ floor = "F3", room = "F3_FikomFMRadio", pos = Vector3.new(25, 36, -20) },
+	{ floor = "F1", room = "F1_DS_Dean", pos = Vector3.new(-68, 4, -18) },
+	{ floor = "F1", room = "F1_DeanCorridor", pos = Vector3.new(-42, 4, -8) },
+	{ floor = "F1", room = "F1_MR_Meeting", pos = Vector3.new(-28, 4, -24) },
+	{ floor = "F1", room = "F1_WS_WorkingSpace", pos = Vector3.new(0, 4, 0) },
+	{ floor = "F1", room = "F1_ProdiTI", pos = Vector3.new(34, 4, -24) },
+	{ floor = "F1", room = "F1_ER1_Logistics", pos = Vector3.new(58, 4, -6) },
+	{ floor = "F1", room = "F1_EL_StudentExec", pos = Vector3.new(30, 4, 24) },
+	{ floor = "F1", room = "F1_LR_Lecturer", pos = Vector3.new(52, 4, 28) },
 }
 
 local FALLBACK_INDEX = 1
@@ -415,24 +415,24 @@ local function rebuildMannequins(count: number)
 	table.clear(MANNEQUINS)
 	local manSpawns = {
 		{
-			room = Constants.Rooms.F3_TVGreenScreenStudio,
-			floor = Constants.Floors.F3,
-			pos = Vector3.new(-20, 36, -15),
-		},
-		{
-			room = Constants.Rooms.F2_MultimediaLab,
-			floor = Constants.Floors.F2,
-			pos = Vector3.new(-25, 20, -10),
-		},
-		{
-			room = Constants.Rooms.F1_Auditorium,
+			room = Constants.Rooms.F1_LR_Lecturer,
 			floor = Constants.Floors.F1,
-			pos = Vector3.new(35, 4, -20),
+			pos = Vector3.new(52, 4, 28),
 		},
 		{
-			room = Constants.Rooms.F3_MasterControlRoom,
-			floor = Constants.Floors.F3,
-			pos = Vector3.new(10, 36, -18),
+			room = Constants.Rooms.F1_ProdiTI,
+			floor = Constants.Floors.F1,
+			pos = Vector3.new(34, 4, -24),
+		},
+		{
+			room = Constants.Rooms.F1_MR_Meeting,
+			floor = Constants.Floors.F1,
+			pos = Vector3.new(-28, 4, -24),
+		},
+		{
+			room = Constants.Rooms.F1_EL_StudentExec,
+			floor = Constants.Floors.F1,
+			pos = Vector3.new(30, 4, 24),
 		},
 	}
 	for i = 1, count do
@@ -503,14 +503,15 @@ function EntityAIService.spawnForRound(scaling: Types.MatchScaling)
 	FALLBACK_INDEX = 1
 	EntityRigBuilder.destroyAll()
 
-	local stalkerStart = Vector3.new(-30, -14, -20)
-	local stalkerFloor: Types.FloorId = Constants.Floors.B1
-	local stalkerRoom: Types.RoomId? = Constants.Rooms.B1_Archive
+	local stalkerStart = Vector3.new(-68, 4, -18)
+	local stalkerFloor: Types.FloorId = Constants.Floors.F1
+	local stalkerRoom: Types.RoomId? = Constants.Rooms.F1_DS_Dean
 
 	if DEPS.mapLayout and typeof(DEPS.mapLayout.Rooms) == "table" then
-		local archive = DEPS.mapLayout.Rooms[Constants.Rooms.B1_Archive]
-		if archive and archive.center then
-			stalkerStart = archive.center
+		local deanRoom = DEPS.mapLayout.Rooms[Constants.Rooms.F1_DS_Dean]
+			or DEPS.mapLayout.Rooms[Constants.Rooms.F1_DeanCorridor]
+		if deanRoom and deanRoom.center then
+			stalkerStart = deanRoom.center
 		end
 	end
 

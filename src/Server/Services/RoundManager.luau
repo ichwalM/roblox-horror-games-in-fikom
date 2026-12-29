@@ -161,7 +161,7 @@ local function enterPhase(newPhase: Types.RoundPhase, durationSec: number)
 		DEPS.directorService.broadcastCue({
 			cueType = Constants.DirectorCueTypes.SystemToast,
 			soundKey = "RadioStaticLoop",
-			message = "FASE 2: Pulihkan listrik B1 & mulai siaran darurat FIKOM FM (F3)!",
+			message = "FASE 2: Pulihkan Panel Listrik F1 & aktifkan Terminal Darurat Arsip (ER2)!",
 			durationSec = 5.0,
 		})
 	elseif newPhase == Constants.RoundPhases.Phase3_BlackoutEscape then

@@ -2,9 +2,9 @@
 --[[
 	ObjectiveService.luau
 	Server-authoritative dynamic 1-20P objective progression for "MALAM DI GEDUNG FIKOM":
-	- Phase1_Investigation: Thesis Tapes (FikomThesisTape) & Fuses (FikomFuseItem -> FikomFuseSocket)
-	- Phase2_PowerAndBroadcast: 3 Basement Master Breakers (FikomBreaker) & FIKOM FM Radio Console
-	- Phase3_BlackoutEscape: 2 Exit Shutters (FikomExitShutter) & extraction safe zones
+	- Phase1_Investigation: 12 FIKOM UMI logs/flashdisks (FikomThesisTape) & Fuses (FikomFuseItem -> FikomFuseSocket)
+	- Phase2_PowerAndBroadcast: 3 F1 Master Breakers (FikomBreaker) & F1_ER2_Archive Emergency Terminal (FikomRadioConsole)
+	- Phase3_BlackoutEscape: 2 Exit Shutters (FikomExitShutter) & extraction safe zones on F1_OS_Front / F1_OS_West
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -125,7 +125,7 @@ end
 local function getFloorFromInstance(inst: Instance?): Types.FloorId
 	if inst then
 		local attr = inst:GetAttribute("Floor")
-		if attr == "B1" or attr == "F1" or attr == "F2" or attr == "F3" then
+		if attr == "F1" or attr == "F2" or attr == "F3" or attr == "F4" then
 			return attr
 		end
 	end
@@ -172,8 +172,8 @@ local function checkPowerRestored()
 			cueType = Constants.DirectorCueTypes.SystemToast,
 			soundKey = "BreakerToggleClunk",
 			message = LoreData.BroadcastDialogue.PowerRestored,
-			floor = Constants.Floors.B1,
-			room = Constants.Rooms.B1_Electrical,
+			floor = Constants.Floors.F1,
+			room = Constants.Rooms.F1_ER1_Logistics,
 		}, nil)
 		if DEPS.onPowerRestored then
 			DEPS.onPowerRestored()
@@ -212,8 +212,8 @@ local function completeRadioBroadcast()
 		cueType = Constants.DirectorCueTypes.SoundStinger,
 		soundKey = "EmergencyBroadcastSiren",
 		message = LoreData.BroadcastDialogue.BroadcastComplete,
-		floor = Constants.Floors.F3,
-		room = Constants.Rooms.F3_FikomFMRadio,
+		floor = Constants.Floors.F1,
+		room = Constants.Rooms.F1_ER2_Archive,
 	}, nil)
 
 	if DEPS.onBroadcastComplete then
@@ -388,9 +388,9 @@ function ObjectiveService.tryExtractPlayer(player: Player): boolean
 	table.insert(ESCAPED_USER_IDS, player.UserId)
 	emitCue({
 		cueType = Constants.DirectorCueTypes.SystemToast,
-		message = string.format("%s berhasil keluar dari Gedung FIKOM!", player.Name),
-		floor = Constants.Floors.B1,
-		room = Constants.Rooms.B1_ParkingShutter,
+		message = string.format("%s berhasil keluar dari Gedung FIKOM UMI!", player.Name),
+		floor = Constants.Floors.F1,
+		room = Constants.Rooms.F1_OS_Front,
 	}, nil)
 	markDirty()
 	return true
@@ -590,7 +590,7 @@ function ObjectiveService.handleInteract(
 		emitCue({
 			cueType = Constants.DirectorCueTypes.SystemToast,
 			soundKey = "UIClick",
-			message = "Sekring diambil — pasang di Panel Listrik B1!",
+			message = "Sekring diambil — pasang di Panel Listrik F1!",
 			floor = floor,
 			room = room,
 		}, player)
@@ -658,7 +658,7 @@ function ObjectiveService.handleInteract(
 		RADIO_OPERATOR_LAST_PING[player.UserId] = nowSec or LAST_CLOCK_SEC
 		inst:SetAttribute("Active", true)
 		if DEPS.onNoiseEvent and targetPos then
-			DEPS.onNoiseEvent(targetPos, Constants.Floors.F3, 72)
+			DEPS.onNoiseEvent(targetPos, Constants.Floors.F1, 72)
 		end
 		markDirty()
 		return true, "RadioTransmitting"
@@ -687,7 +687,7 @@ function ObjectiveService.step(dt: number, nowSec: number?)
 	local clockNow = nowSec or (LAST_CLOCK_SEC + dt)
 	LAST_CLOCK_SEC = clockNow
 
-	-- Advance FIKOM FM emergency radio broadcast when powered and latched by an operator nearby
+	-- Advance F1_ER2_Archive emergency broadcast/server terminal when powered and latched
 	if POWER_RESTORED and not RADIO_BROADCAST_COMPLETE then
 		local consoleList = CollectionService:GetTagged(Constants.Tags.FikomRadioConsole)
 		local consolePos = if #consoleList > 0 then getInstancePosition(consoleList[1]) else nil
@@ -725,8 +725,8 @@ function ObjectiveService.step(dt: number, nowSec: number?)
 					cueType = Constants.DirectorCueTypes.SystemToast,
 					soundKey = "RadioStaticLoop",
 					message = LoreData.BroadcastDialogue.BroadcastHalfway,
-					floor = Constants.Floors.F3,
-					room = Constants.Rooms.F3_FikomFMRadio,
+					floor = Constants.Floors.F1,
+					room = Constants.Rooms.F1_ER2_Archive,
 				}, nil)
 			end
 			DIRTY = true
