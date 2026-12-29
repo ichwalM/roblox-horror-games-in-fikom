@@ -37,6 +37,7 @@ export type PlayerRuntimeState = {
 	tapesCollected: number,
 	collectedTapeIds: { [string]: boolean },
 	hidingSpotId: string?,
+	hidingTag: Types.FikomTag?,
 	hidingEnteredAt: number,
 	seenEnteringHide: boolean,
 	reviveTargetUserId: number?,
@@ -51,6 +52,8 @@ export type PlayerRuntimeState = {
 	flashlightAimDirty: boolean,
 	lookDirection: Vector3?,
 	lastHeadLook: Vector3?,
+	voiceNoise: number,
+	voiceActive: boolean,
 	lastNoiseAlertTime: number,
 }
 
@@ -87,6 +90,8 @@ local STATES: { [number]: PlayerRuntimeState } = {}
 local DEPS: ServiceDeps = {}
 local LAST_HOTSPOT: NoiseHotspot? = nil
 local LAST_CLOCK_SEC = 0.0
+local SANITY_DRAIN_MULTIPLIER = 1.0
+local VOICE_CHAT_INITIALIZED = false
 local ZERG_ALERT_COOLDOWN_SEC = 5.0
 local ENTITY_NEAR_RANGE_STUDS = 36.0
 local MAX_FUSES_CARRIED = 1
@@ -113,6 +118,34 @@ local function getCharacterHumanoid(player: Player): Humanoid?
 		return nil
 	end
 	return character:FindFirstChildOfClass("Humanoid")
+end
+
+local function setRootAnchored(player: Player, anchored: boolean)
+	local root = getCharacterRoot(player)
+	if root then
+		root.Anchored = anchored
+	end
+end
+
+local function mirrorPlayerAttributes(state: PlayerRuntimeState)
+	local player = state.player
+	if not player then
+		return
+	end
+	local revivePct = math.clamp(
+		math.floor((state.incomingReviveProgress / BalanceConfig.REVIVE_DURATION_SEC) * 100 + 0.5),
+		0,
+		100
+	)
+	player:SetAttribute(Constants.PlayerAttributes.Status, state.status)
+	player:SetAttribute(Constants.PlayerAttributes.HidingSpotId, state.hidingSpotId or "")
+	player:SetAttribute(Constants.PlayerAttributes.HidingTag, state.hidingTag or "")
+	player:SetAttribute(Constants.PlayerAttributes.ReviveProgress, revivePct)
+	player:SetAttribute(
+		Constants.PlayerAttributes.ReviveTargetUserId,
+		state.reviveTargetUserId or 0
+	)
+	player:SetAttribute(Constants.PlayerAttributes.VoiceNoise, math.floor(state.voiceNoise + 0.5))
 end
 
 local function applyWalkSpeed(state: PlayerRuntimeState)
@@ -144,15 +177,17 @@ local function emitCue(payload: Types.DirectorCuePayload, targetPlayer: Player?)
 	end
 end
 
-local function emitStatusChanged(userId: number, status: Types.PlayerStatus)
+local function emitStatusChanged(state: PlayerRuntimeState)
+	mirrorPlayerAttributes(state)
 	if DEPS.onPlayerStateChanged then
-		DEPS.onPlayerStateChanged(userId, status)
+		DEPS.onPlayerStateChanged(state.userId, state.status)
 	end
 end
 
 local function clearMedicReviveLink(medic: PlayerRuntimeState)
 	medic.reviveTargetUserId = nil
 	medic.reviveHoldActive = false
+	mirrorPlayerAttributes(medic)
 end
 
 local function cancelIncomingRevives(targetUserId: number)
@@ -167,6 +202,44 @@ function PlayerStateService.init(deps: ServiceDeps?)
 	if deps then
 		DEPS = deps
 	end
+	PlayerStateService.initVoiceChatHook()
+end
+
+function PlayerStateService.setSanityDrainMultiplier(mult: number)
+	if isFiniteNumber(mult) and mult > 0 then
+		SANITY_DRAIN_MULTIPLIER = mult
+	else
+		SANITY_DRAIN_MULTIPLIER = 1.0
+	end
+end
+
+function PlayerStateService.getSanityDrainMultiplier(): number
+	return SANITY_DRAIN_MULTIPLIER
+end
+
+function PlayerStateService.initVoiceChatHook(): boolean
+	if VOICE_CHAT_INITIALIZED then
+		return true
+	end
+	VOICE_CHAT_INITIALIZED = true
+	if not Constants.VoiceNoise.ENABLED_BY_DEFAULT then
+		return false
+	end
+	local ok, vcs = pcall(function()
+		return game:GetService("VoiceChatService")
+	end)
+	return ok and vcs ~= nil
+end
+
+function PlayerStateService.reportVoiceActivity(userId: number, level: number)
+	local state = STATES[userId]
+	if not state or not isFiniteNumber(level) then
+		return
+	end
+	local clamped = math.clamp(level, 0, 100)
+	state.voiceNoise = clamped
+	state.voiceActive = clamped > 5
+	state.player:SetAttribute(Constants.PlayerAttributes.VoiceNoise, math.floor(clamped + 0.5))
 end
 
 function PlayerStateService.getState(userId: number): PlayerRuntimeState?
@@ -220,6 +293,7 @@ function PlayerStateService.registerPlayer(player: Player): PlayerRuntimeState
 		tapesCollected = 0,
 		collectedTapeIds = {},
 		hidingSpotId = nil,
+		hidingTag = nil,
 		hidingEnteredAt = 0,
 		seenEnteringHide = false,
 		reviveTargetUserId = nil,
@@ -234,12 +308,42 @@ function PlayerStateService.registerPlayer(player: Player): PlayerRuntimeState
 		flashlightAimDirty = false,
 		lookDirection = nil,
 		lastHeadLook = nil,
+		voiceNoise = 0,
+		voiceActive = false,
 		lastNoiseAlertTime = -100,
 	}
 
 	STATES[userId] = state
 	applyWalkSpeed(state)
+	mirrorPlayerAttributes(state)
 	return state
+end
+
+function PlayerStateService.onCharacterAdded(
+	player: Player,
+	_character: Model,
+	spawnPositions: { Vector3 }?
+)
+	local state = STATES[player.UserId]
+	if not state then
+		state = PlayerStateService.registerPlayer(player)
+	end
+	if state.status == Constants.PlayerStatuses.Hidden then
+		setRootAnchored(player, true)
+	else
+		setRootAnchored(player, false)
+		if spawnPositions and #spawnPositions > 0 then
+			local idx = (math.abs(player.UserId) % #spawnPositions) + 1
+			local pos = spawnPositions[idx]
+			local root = getCharacterRoot(player)
+			if root then
+				root.CFrame = CFrame.new(pos)
+			end
+			state.position = pos
+		end
+	end
+	applyWalkSpeed(state)
+	mirrorPlayerAttributes(state)
 end
 
 function PlayerStateService.unregisterPlayer(playerOrUserId: Player | number)
@@ -251,11 +355,14 @@ function PlayerStateService.unregisterPlayer(playerOrUserId: Player | number)
 		return
 	end
 
-	if state.hidingSpotId and DEPS.mapControllers then
-		if typeof(DEPS.mapControllers.forceEvictPlayer) == "function" then
-			DEPS.mapControllers.forceEvictPlayer(userId)
-		elseif typeof(DEPS.mapControllers.exitHidingSpot) == "function" then
-			DEPS.mapControllers.exitHidingSpot(state.hidingSpotId, userId)
+	if state.hidingSpotId then
+		setRootAnchored(state.player, false)
+		if DEPS.mapControllers then
+			if typeof(DEPS.mapControllers.forceEvictPlayer) == "function" then
+				DEPS.mapControllers.forceEvictPlayer(userId)
+			elseif typeof(DEPS.mapControllers.exitHidingSpot) == "function" then
+				DEPS.mapControllers.exitHidingSpot(state.hidingSpotId, userId)
+			end
 		end
 	end
 
@@ -268,6 +375,7 @@ function PlayerStateService.resetAllForNewRound(spawnPositions: { Vector3 }?)
 	local index = 0
 	for _, state in pairs(STATES) do
 		index += 1
+		setRootAnchored(state.player, false)
 		if state.hidingSpotId and DEPS.mapControllers then
 			if typeof(DEPS.mapControllers.forceEvictPlayer) == "function" then
 				DEPS.mapControllers.forceEvictPlayer(state.userId)
@@ -290,6 +398,7 @@ function PlayerStateService.resetAllForNewRound(spawnPositions: { Vector3 }?)
 		state.tapesCollected = 0
 		table.clear(state.collectedTapeIds)
 		state.hidingSpotId = nil
+		state.hidingTag = nil
 		state.hidingEnteredAt = 0
 		state.seenEnteringHide = false
 		clearMedicReviveLink(state)
@@ -298,6 +407,8 @@ function PlayerStateService.resetAllForNewRound(spawnPositions: { Vector3 }?)
 		state.cctvPingsSent = 0
 		state.peakCrowdNoise = 0
 		state.chaseSurvivalSec = 0
+		state.voiceNoise = 0
+		state.voiceActive = false
 		state.lastNoiseAlertTime = -100
 
 		if spawnPositions and #spawnPositions > 0 then
@@ -316,6 +427,7 @@ function PlayerStateService.resetAllForNewRound(spawnPositions: { Vector3 }?)
 			hum.Health = hum.MaxHealth > 0 and hum.MaxHealth or 100
 		end
 		applyWalkSpeed(state)
+		mirrorPlayerAttributes(state)
 	end
 	LAST_HOTSPOT = nil
 end
@@ -458,7 +570,8 @@ function PlayerStateService.enterHiding(
 	player: Player,
 	spotId: string,
 	hidePosition: Vector3?,
-	seenByEntity: boolean?
+	seenByEntity: boolean?,
+	hidingTag: Types.FikomTag?
 ): boolean
 	local state = STATES[player.UserId]
 	if not state or state.status ~= Constants.PlayerStatuses.Alive then
@@ -472,6 +585,7 @@ function PlayerStateService.enterHiding(
 	state.status = Constants.PlayerStatuses.Hidden
 	state.movement = Constants.MovementStates.Hidden
 	state.hidingSpotId = spotId
+	state.hidingTag = hidingTag or Constants.Tags.FikomLocker
 	state.hidingEnteredAt = LAST_CLOCK_SEC
 	state.seenEnteringHide = seenByEntity == true
 	state.flashlightOn = false
@@ -482,6 +596,7 @@ function PlayerStateService.enterHiding(
 			root.CFrame = CFrame.new(hidePosition)
 		end
 	end
+	setRootAnchored(player, true)
 	applyWalkSpeed(state)
 	emitCue({
 		cueType = Constants.DirectorCueTypes.SoundStinger,
@@ -490,7 +605,7 @@ function PlayerStateService.enterHiding(
 		floor = state.floor,
 		worldPosition = state.position,
 	}, nil)
-	emitStatusChanged(state.userId, state.status)
+	emitStatusChanged(state)
 	return true
 end
 
@@ -501,9 +616,11 @@ function PlayerStateService.exitHiding(player: Player, exitPosition: Vector3?): 
 	end
 	local spotId = state.hidingSpotId
 	state.hidingSpotId = nil
+	state.hidingTag = nil
 	state.seenEnteringHide = false
 	state.status = Constants.PlayerStatuses.Alive
 	state.movement = Constants.MovementStates.Walk
+	setRootAnchored(player, false)
 	if exitPosition then
 		state.position = exitPosition
 		local root = getCharacterRoot(player)
@@ -512,7 +629,7 @@ function PlayerStateService.exitHiding(player: Player, exitPosition: Vector3?): 
 		end
 	end
 	applyWalkSpeed(state)
-	emitStatusChanged(state.userId, state.status)
+	emitStatusChanged(state)
 	return true, spotId
 end
 
@@ -549,7 +666,9 @@ function PlayerStateService.downPlayer(
 			DEPS.mapControllers.forceEvictPlayer(userId)
 		end
 	end
+	setRootAnchored(state.player, false)
 	state.hidingSpotId = nil
+	state.hidingTag = nil
 	state.seenEnteringHide = false
 
 	clearMedicReviveLink(state)
@@ -577,7 +696,7 @@ function PlayerStateService.downPlayer(
 		worldPosition = state.position,
 	}, nil)
 
-	emitStatusChanged(state.userId, state.status)
+	emitStatusChanged(state)
 	return true
 end
 
@@ -620,6 +739,7 @@ function PlayerStateService.handleReviveRequest(
 
 	medicState.reviveTargetUserId = targetUserId
 	medicState.reviveHoldActive = true
+	mirrorPlayerAttributes(medicState)
 	return true
 end
 
@@ -635,15 +755,17 @@ function PlayerStateService.markEscaped(player: Player): boolean
 		return false
 	end
 
+	setRootAnchored(state.player, false)
 	clearMedicReviveLink(state)
 	cancelIncomingRevives(state.userId)
 	state.hidingSpotId = nil
+	state.hidingTag = nil
 	state.status = Constants.PlayerStatuses.Escaped
 	state.movement = Constants.MovementStates.Walk
 	state.crowdNoise = 0
 	state.noiseBand = Constants.NoiseBands.Quiet
 	applyWalkSpeed(state)
-	emitStatusChanged(state.userId, state.status)
+	emitStatusChanged(state)
 	return true
 end
 
@@ -662,12 +784,14 @@ function PlayerStateService.markDeadOrSpectating(playerOrUserId: Player | number
 		return
 	end
 
+	setRootAnchored(state.player, false)
 	if state.hidingSpotId and DEPS.mapControllers then
 		if typeof(DEPS.mapControllers.forceEvictPlayer) == "function" then
 			DEPS.mapControllers.forceEvictPlayer(userId)
 		end
 	end
 	state.hidingSpotId = nil
+	state.hidingTag = nil
 	clearMedicReviveLink(state)
 	cancelIncomingRevives(userId)
 	state.status = Constants.PlayerStatuses.Spectating
@@ -678,7 +802,7 @@ function PlayerStateService.markDeadOrSpectating(playerOrUserId: Player | number
 	state.crowdNoise = 0
 	state.noiseBand = Constants.NoiseBands.Quiet
 	applyWalkSpeed(state)
-	emitStatusChanged(state.userId, state.status)
+	emitStatusChanged(state)
 end
 
 function PlayerStateService.addFuse(userId: number): boolean
@@ -829,10 +953,23 @@ function PlayerStateService.step(dt: number, ctx: StepContext?): NoiseHotspot?
 			end
 		end
 
-		local heat = if state.status == Constants.PlayerStatuses.Hidden
+		-- VoiceChatService mic-noise decay
+		if state.voiceNoise > 0 then
+			state.voiceNoise =
+				math.max(0, state.voiceNoise - Constants.VoiceNoise.DECAY_PER_SEC * dt)
+			state.voiceActive = state.voiceNoise > 5
+			state.player:SetAttribute(
+				Constants.PlayerAttributes.VoiceNoise,
+				math.floor(state.voiceNoise + 0.5)
+			)
+		end
+
+		local baseHeat = if state.status == Constants.PlayerStatuses.Hidden
 				and sprintingCount == 0
 			then math.min(10, BalanceConfig.calculateCrowdNoise(nearbyPlayers, 0) * 0.25)
 			else BalanceConfig.calculateCrowdNoise(nearbyPlayers, sprintingCount)
+		local voiceBonus = (state.voiceNoise / 100) * Constants.VoiceNoise.MAX_BONUS_HEAT
+		local heat = math.clamp(baseHeat + voiceBonus, 0, 100)
 		state.crowdNoise = math.floor(heat * 10 + 0.5) / 10
 		state.noiseBand = BalanceConfig.getNoiseBand(state.crowdNoise)
 		if state.crowdNoise > state.peakCrowdNoise then
@@ -894,6 +1031,9 @@ function PlayerStateService.step(dt: number, ctx: StepContext?): NoiseHotspot?
 			state.status == Constants.PlayerStatuses.Downed,
 			isEntityNear
 		)
+		if sanityDelta < 0 then
+			sanityDelta *= SANITY_DRAIN_MULTIPLIER
+		end
 		state.sanity = math.clamp(state.sanity + sanityDelta * dt, 0, BalanceConfig.MAX_SANITY)
 
 		-- Downed 45s bleed-out countdown
@@ -952,7 +1092,9 @@ function PlayerStateService.step(dt: number, ctx: StepContext?): NoiseHotspot?
 					floor = target.floor,
 					worldPosition = target.position,
 				}, nil)
-				emitStatusChanged(target.userId, target.status)
+				emitStatusChanged(target)
+			else
+				mirrorPlayerAttributes(target)
 			end
 		end
 	end
@@ -965,6 +1107,7 @@ function PlayerStateService.step(dt: number, ctx: StepContext?): NoiseHotspot?
 			and state.incomingReviveProgress > 0
 		then
 			state.incomingReviveProgress = math.max(0, state.incomingReviveProgress - dt * 0.5)
+			mirrorPlayerAttributes(state)
 		end
 	end
 
@@ -993,6 +1136,13 @@ function PlayerStateService.getPlayerRecord(userId: number): Types.PlayerVitalRe
 		bleedoutRemaining = math.floor(state.bleedoutRemaining * 10 + 0.5) / 10,
 		carryingFuse = state.carryingFuse,
 		tapesCollected = state.tapesCollected,
+		reviveProgress = math.clamp(
+			state.incomingReviveProgress / BalanceConfig.REVIVE_DURATION_SEC,
+			0,
+			1
+		),
+		voiceActive = state.voiceActive,
+		voiceNoise = math.floor(state.voiceNoise + 0.5),
 	}
 end
 

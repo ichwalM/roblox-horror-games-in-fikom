@@ -38,6 +38,7 @@ export type ServiceDeps = {
 	objectiveService: any,
 	directorService: any,
 	entityAIService: any,
+	profileService: any?,
 	mapControllers: any?,
 	mapLayout: any?,
 	onRoundStateChanged: ((payload: Types.RoundStatePayload) -> ())?,
@@ -55,6 +56,8 @@ local ROUND_NUMBER = 1
 local LAST_MATCH_SUMMARY: ExtendedMatchSummaryPayload? = nil
 local CCTV_PING_COOLDOWNS: { [number]: number } = {}
 local LAST_CLOCK_SEC = 0.0
+local CURRENT_MODIFIER: Types.NightModifierId = Constants.NightModifiers.NormalLockdown
+local NEXT_MODIFIER_OVERRIDE: Types.NightModifierId? = nil
 
 local LOBBY_COUNTDOWN_SEC = 5.0
 local INTRO_DURATION_SEC = 6.0
@@ -84,6 +87,38 @@ local function emitRoundState()
 	end
 end
 
+local function selectRoundModifier(): Types.NightModifierId
+	if NEXT_MODIFIER_OVERRIDE and Constants.NightModifiers[NEXT_MODIFIER_OVERRIDE] ~= nil then
+		local chosen = NEXT_MODIFIER_OVERRIDE
+		NEXT_MODIFIER_OVERRIDE = nil
+		return chosen
+	end
+	local order = Constants.NightModifierOrder
+	local idx = ((ROUND_NUMBER - 1) % #order) + 1
+	return order[idx] :: Types.NightModifierId
+end
+
+local function getModifierSpec(): any
+	return Constants.NightModifierSpecs[CURRENT_MODIFIER]
+		or Constants.NightModifierSpecs.NormalLockdown
+end
+
+local function applyActiveModifier()
+	local spec = getModifierSpec()
+	if typeof(DEPS.playerStateService.setSanityDrainMultiplier) == "function" then
+		DEPS.playerStateService.setSanityDrainMultiplier(spec.sanityDrainMultiplier or 1.0)
+	end
+	if typeof(DEPS.objectiveService.setRadioDurationMultiplier) == "function" then
+		DEPS.objectiveService.setRadioDurationMultiplier(spec.radioDurationMultiplier or 1.0)
+	end
+	if typeof(DEPS.directorService.setModifierSpec) == "function" then
+		DEPS.directorService.setModifierSpec(spec)
+	end
+	if typeof(DEPS.entityAIService.applyModifierSpec) == "function" then
+		DEPS.entityAIService.applyModifierSpec(spec)
+	end
+end
+
 local function enterPhase(newPhase: Types.RoundPhase, durationSec: number)
 	PHASE = newPhase
 	PHASE_TIME_REMAINING = durationSec
@@ -101,21 +136,25 @@ local function enterPhase(newPhase: Types.RoundPhase, durationSec: number)
 		end
 	elseif newPhase == Constants.RoundPhases.LockdownIntro then
 		ELAPSED_MATCH_SEC = 0
+		CURRENT_MODIFIER = selectRoundModifier()
+		local spec = getModifierSpec()
 		local playerCount = math.max(1, DEPS.playerStateService.getActivePlayerCount())
 		local scaling = BalanceConfig.getMatchScaling(playerCount)
 		DEPS.playerStateService.resetAllForNewRound(getSpawnPositions())
 		DEPS.objectiveService.configureForLobby(scaling)
 		DEPS.directorService.resetForNewRound()
+		applyActiveModifier()
 		DEPS.directorService.applyLightingPreset(Constants.LightingPresets.LockdownAmbient)
 		DEPS.directorService.broadcastCue({
 			cueType = Constants.DirectorCueTypes.SystemToast,
 			soundKey = "DoorLockedRattle",
-			message = LoreData.BroadcastDialogue.IntroPA,
+			message = string.format("%s [%s]", LoreData.BroadcastDialogue.IntroPA, spec.title),
 			durationSec = 5.0,
 		})
 	elseif newPhase == Constants.RoundPhases.Phase1_Investigation then
 		local playerCount = math.max(1, DEPS.playerStateService.getActivePlayerCount())
 		local scaling = BalanceConfig.getMatchScaling(playerCount)
+		applyActiveModifier()
 		DEPS.entityAIService.spawnForRound(scaling)
 	elseif newPhase == Constants.RoundPhases.Phase2_PowerAndBroadcast then
 		DEPS.directorService.applyLightingPreset(Constants.LightingPresets.FlickerWarning)
@@ -133,12 +172,32 @@ local function enterPhase(newPhase: Types.RoundPhase, durationSec: number)
 		DEPS.entityAIService.stopAll()
 		local summary = RoundManager.buildMatchSummary()
 		LAST_MATCH_SUMMARY = summary
+		if DEPS.profileService and typeof(DEPS.profileService.recordMatchResult) == "function" then
+			for _, st in ipairs(summary.playerStats) do
+				DEPS.profileService.recordMatchResult(
+					st.userId,
+					st,
+					st.finalStatus == Constants.PlayerStatuses.Escaped,
+					CURRENT_MODIFIER
+				)
+			end
+		end
 		if DEPS.onMatchSummary then
 			DEPS.onMatchSummary(summary)
 		end
 	end
 
 	emitRoundState()
+end
+
+function RoundManager.setNextModifier(modifierId: Types.NightModifierId?)
+	if modifierId == nil or Constants.NightModifiers[modifierId] ~= nil then
+		NEXT_MODIFIER_OVERRIDE = modifierId
+	end
+end
+
+function RoundManager.getCurrentModifier(): Types.NightModifierId
+	return CURRENT_MODIFIER
 end
 
 function RoundManager.init(deps: ServiceDeps)
@@ -227,6 +286,7 @@ function RoundManager.buildMatchSummary(): ExtendedMatchSummaryPayload
 			ChaseSurvivor = chaseSurvivor,
 			CCTVSpotter = cctvSpotter,
 		},
+		modifierId = CURRENT_MODIFIER,
 	}
 end
 
@@ -399,6 +459,7 @@ end
 function RoundManager.getState(): Types.RoundStatePayload
 	local total, aliveCount, downedCount, escapedCount = DEPS.playerStateService.getCounts()
 	local prompt = LoreData.getPhasePrompt(PHASE)
+	local spec = getModifierSpec()
 	return {
 		phase = PHASE,
 		phaseTimeRemaining = math.floor(PHASE_TIME_REMAINING * 10 + 0.5) / 10,
@@ -408,6 +469,9 @@ function RoundManager.getState(): Types.RoundStatePayload
 		escapedCount = escapedCount,
 		promptTitle = if prompt then prompt.title else nil,
 		promptSubtitle = if prompt then prompt.subtitle else nil,
+		modifierId = CURRENT_MODIFIER,
+		modifierTitle = if spec then spec.title else nil,
+		modifierSubtitle = if spec then spec.subtitle else nil,
 	}
 end
 

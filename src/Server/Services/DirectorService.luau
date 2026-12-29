@@ -52,7 +52,9 @@ local LAST_CROWD_WARN_TIME = -100
 local LAST_AMBIENT_TIME = -100
 local LAST_PROJECTOR_TIME = -100
 local LAST_RADIO_STATIC_TIME = -100
+local LAST_LIGHTNING_TIME = 0.0
 local LAST_CLOCK_SEC = 0.0
+local ACTIVE_MODIFIER_SPEC: any = nil
 
 local FLICKER_COOLDOWN_SEC = 10.0
 local CROWD_WARN_COOLDOWN_SEC = 9.0
@@ -75,8 +77,30 @@ function DirectorService.resetForNewRound()
 	LAST_AMBIENT_TIME = -100
 	LAST_PROJECTOR_TIME = -100
 	LAST_RADIO_STATIC_TIME = -100
+	LAST_LIGHTNING_TIME = LAST_CLOCK_SEC
+	ACTIVE_MODIFIER_SPEC = nil
 	if DEPS.mapControllers and typeof(DEPS.mapControllers.setBuildingBlackout) == "function" then
 		DEPS.mapControllers.setBuildingBlackout(false)
+	end
+end
+
+function DirectorService.setModifierSpec(spec: any)
+	ACTIVE_MODIFIER_SPEC = spec
+	LAST_LIGHTNING_TIME = LAST_CLOCK_SEC
+	if spec and spec.initialBlackoutFloor then
+		if DEPS.mapControllers and typeof(DEPS.mapControllers.setFloorPower) == "function" then
+			DEPS.mapControllers.setFloorPower(spec.initialBlackoutFloor, false)
+		end
+		DirectorService.broadcastCue({
+			cueType = Constants.DirectorCueTypes.SystemToast,
+			soundKey = "BreakerToggleClunk",
+			floor = spec.initialBlackoutFloor,
+			message = string.format(
+				"PERINGATAN: Sektor %s padam total! Pulihkan daya listrik B1!",
+				tostring(spec.initialBlackoutFloor)
+			),
+			durationSec = 5.0,
+		})
 	end
 end
 
@@ -269,6 +293,29 @@ function DirectorService.step(dt: number, ctx: DirectorContext)
 			room = if hotspot then hotspot.room else Constants.Rooms.F1_Corridor,
 			intensity = TENSION,
 			durationSec = 2.0,
+		})
+	end
+
+	-- Storm lightning modifier ("HujanBadaiPetir")
+	if
+		ACTIVE_MODIFIER_SPEC
+		and typeof(ACTIVE_MODIFIER_SPEC.lightningIntervalSec) == "number"
+		and ACTIVE_MODIFIER_SPEC.lightningIntervalSec > 0
+		and (nowSec - LAST_LIGHTNING_TIME) >= ACTIVE_MODIFIER_SPEC.lightningIntervalSec
+	then
+		LAST_LIGHTNING_TIME = nowSec
+		local flashRoom = if hotspot and hotspot.room
+			then hotspot.room
+			else Constants.Rooms.F1_MainLobby
+		local flashFloor = if hotspot then hotspot.floor else Constants.Floors.F1
+		DirectorService.flickerRoom(flashRoom, flashFloor, 2.2)
+		DirectorService.broadcastCue({
+			cueType = Constants.DirectorCueTypes.SoundStinger,
+			soundKey = "FootstepEntityHeavy",
+			floor = flashFloor,
+			room = flashRoom,
+			intensity = 0.85,
+			durationSec = 1.5,
 		})
 	end
 

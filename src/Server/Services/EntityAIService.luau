@@ -19,6 +19,8 @@ local BalanceConfig = require(Shared:WaitForChild("BalanceConfig"))
 local Constants = require(Shared:WaitForChild("Constants"))
 local Types = require(Shared:WaitForChild("Types"))
 
+local EntityRigBuilder = require(script.Parent:WaitForChild("EntityRigBuilder"))
+
 export type StalkerInternalState =
 	"Patrol"
 	| "InvestigateNoise"
@@ -34,6 +36,7 @@ export type StalkerAgent = {
 	floor: Types.FloorId,
 	room: Types.RoomId?,
 	position: Vector3,
+	yawRad: number,
 	currentWaypointId: string?,
 	pathQueue: { Vector3 },
 	targetUserId: number?,
@@ -53,6 +56,7 @@ export type MannequinAgent = {
 	floor: Types.FloorId,
 	room: Types.RoomId?,
 	position: Vector3,
+	yawRad: number,
 	targetUserId: number?,
 	attackCooldown: number,
 	currentSpeed: number,
@@ -74,6 +78,9 @@ local MANNEQUINS: { MannequinAgent } = {}
 local ENRAGED_BLACKOUT = false
 local ACTIVE = false
 local LAST_CLOCK_SEC = 0.0
+local STALKER_SPEED_MULTIPLIER = 1.0
+local MANNEQUIN_MULTIPLIER = 1.0
+local MAX_MANNEQUINS = 2
 
 local CATCH_DIST_STALKER = 5.5
 local CATCH_DIST_MANNEQUIN = 4.8
@@ -364,10 +371,14 @@ local function isMannequinObserved(mannequin: MannequinAgent): (boolean, number?
 				local lookVec = DEPS.playerStateService.getPlayerLookVector(userId)
 				local dot = lookVec:Dot(toMannequin.Unit)
 				if dot >= dotThreshold then
-					-- Check unobstructed line of sight via Workspace:Raycast
+					-- Check unobstructed line of sight via Workspace:Raycast (excluding entity rigs!)
 					local filter: { Instance } = {}
 					if pState.player and pState.player.Character then
 						table.insert(filter, pState.player.Character)
+					end
+					local entitiesRoot = EntityRigBuilder.getRoot()
+					if entitiesRoot then
+						table.insert(filter, entitiesRoot)
 					end
 					rayParams.FilterDescendantsInstances = filter
 					local hit = Workspace:Raycast(pPos, toMannequin, rayParams)
@@ -400,11 +411,97 @@ function EntityAIService.init(deps: ServiceDeps)
 	DEPS = deps
 end
 
+local function rebuildMannequins(count: number)
+	table.clear(MANNEQUINS)
+	local manSpawns = {
+		{
+			room = Constants.Rooms.F3_TVGreenScreenStudio,
+			floor = Constants.Floors.F3,
+			pos = Vector3.new(-20, 36, -15),
+		},
+		{
+			room = Constants.Rooms.F2_MultimediaLab,
+			floor = Constants.Floors.F2,
+			pos = Vector3.new(-25, 20, -10),
+		},
+		{
+			room = Constants.Rooms.F1_Auditorium,
+			floor = Constants.Floors.F1,
+			pos = Vector3.new(35, 4, -20),
+		},
+		{
+			room = Constants.Rooms.F3_MasterControlRoom,
+			floor = Constants.Floors.F3,
+			pos = Vector3.new(10, 36, -18),
+		},
+	}
+	for i = 1, count do
+		local def = manSpawns[((i - 1) % #manSpawns) + 1]
+		local spawnPos = def.pos
+		if DEPS.mapLayout and typeof(DEPS.mapLayout.Rooms) == "table" then
+			local roomSpec = DEPS.mapLayout.Rooms[def.room]
+			if roomSpec and roomSpec.center then
+				spawnPos = roomSpec.center
+			end
+		end
+		local id = string.format("ManekinPenyiaran_%d", i)
+		table.insert(MANNEQUINS, {
+			id = id,
+			entityType = Constants.Entities.ManekinPenyiaran,
+			state = "FrozenObserved",
+			floor = def.floor :: Types.FloorId,
+			room = def.room :: Types.RoomId,
+			position = spawnPos,
+			yawRad = 0,
+			targetUserId = nil,
+			attackCooldown = 0,
+			currentSpeed = 0,
+			observedByUserId = nil,
+		})
+		EntityRigBuilder.createRig(id, Constants.Entities.ManekinPenyiaran, spawnPos)
+	end
+end
+
+function EntityAIService.applyModifierSpec(spec: any)
+	if not spec then
+		STALKER_SPEED_MULTIPLIER = 1.0
+		MANNEQUIN_MULTIPLIER = 1.0
+		MAX_MANNEQUINS = 2
+		return
+	end
+	STALKER_SPEED_MULTIPLIER = if typeof(spec.stalkerSpeedMultiplier) == "number"
+		then spec.stalkerSpeedMultiplier
+		else 1.0
+	MANNEQUIN_MULTIPLIER = if typeof(spec.mannequinMultiplier) == "number"
+		then spec.mannequinMultiplier
+		else 1.0
+	MAX_MANNEQUINS = if typeof(spec.maxMannequins) == "number" then spec.maxMannequins else 2
+
+	if ACTIVE then
+		local desired = math.clamp(
+			math.floor(math.max(1, SCALING.mannequinCount) * MANNEQUIN_MULTIPLIER + 0.5),
+			1,
+			MAX_MANNEQUINS
+		)
+		if #MANNEQUINS ~= desired then
+			-- Recreate only mannequins cleanly, keeping stalker rig intact
+			for _, m in ipairs(MANNEQUINS) do
+				local oldRig = EntityRigBuilder.getRig(m.id)
+				if oldRig then
+					oldRig:Destroy()
+				end
+			end
+			rebuildMannequins(desired)
+		end
+	end
+end
+
 function EntityAIService.spawnForRound(scaling: Types.MatchScaling)
 	SCALING = scaling
 	ENRAGED_BLACKOUT = false
 	ACTIVE = true
 	FALLBACK_INDEX = 1
+	EntityRigBuilder.destroyAll()
 
 	local stalkerStart = Vector3.new(-30, -14, -20)
 	local stalkerFloor: Types.FloorId = Constants.Floors.B1
@@ -424,6 +521,7 @@ function EntityAIService.spawnForRound(scaling: Types.MatchScaling)
 		floor = stalkerFloor,
 		room = stalkerRoom,
 		position = stalkerStart,
+		yawRad = 0,
 		currentWaypointId = findNearestWaypointId(stalkerStart, stalkerFloor),
 		pathQueue = {},
 		targetUserId = nil,
@@ -431,47 +529,18 @@ function EntityAIService.spawnForRound(scaling: Types.MatchScaling)
 		noiseTargetFloor = nil,
 		stateTimer = 0,
 		attackCooldown = 0,
-		currentSpeed = scaling.stalkerPatrolSpeed,
+		currentSpeed = scaling.stalkerPatrolSpeed * STALKER_SPEED_MULTIPLIER,
 		lastTargetSwitchTime = 0,
 		recentlyTargeted = {},
 	}
+	EntityRigBuilder.createRig(STALKER.id, Constants.Entities.SangPengujiMalam, stalkerStart)
 
-	table.clear(MANNEQUINS)
-	local manCount = math.max(1, scaling.mannequinCount)
-	local manSpawns = {
-		{
-			room = Constants.Rooms.F3_TVGreenScreenStudio,
-			floor = Constants.Floors.F3,
-			pos = Vector3.new(-20, 36, -15),
-		},
-		{
-			room = Constants.Rooms.F2_MultimediaLab,
-			floor = Constants.Floors.F2,
-			pos = Vector3.new(-25, 20, -10),
-		},
-	}
-	for i = 1, manCount do
-		local def = manSpawns[((i - 1) % #manSpawns) + 1]
-		local spawnPos = def.pos
-		if DEPS.mapLayout and typeof(DEPS.mapLayout.Rooms) == "table" then
-			local roomSpec = DEPS.mapLayout.Rooms[def.room]
-			if roomSpec and roomSpec.center then
-				spawnPos = roomSpec.center
-			end
-		end
-		table.insert(MANNEQUINS, {
-			id = string.format("ManekinPenyiaran_%d", i),
-			entityType = Constants.Entities.ManekinPenyiaran,
-			state = "FrozenObserved",
-			floor = def.floor :: Types.FloorId,
-			room = def.room :: Types.RoomId,
-			position = spawnPos,
-			targetUserId = nil,
-			attackCooldown = 0,
-			currentSpeed = 0,
-			observedByUserId = nil,
-		})
-	end
+	local manCount = math.clamp(
+		math.floor(math.max(1, scaling.mannequinCount) * MANNEQUIN_MULTIPLIER + 0.5),
+		1,
+		MAX_MANNEQUINS
+	)
+	rebuildMannequins(manCount)
 end
 
 function EntityAIService.stopAll()
@@ -485,6 +554,7 @@ function EntityAIService.stopAll()
 		m.currentSpeed = 0
 		m.state = "FrozenObserved"
 	end
+	EntityRigBuilder.destroyAll()
 end
 
 function EntityAIService.setEnragedBlackout(enabled: boolean)
@@ -635,9 +705,26 @@ local function stepStalker(stalker: StalkerAgent, dt: number, nowSec: number)
 		end
 	end
 
-	stalker.currentSpeed = speed
-	moveAlongPath(stalker, speed, dt)
+	stalker.currentSpeed = speed * STALKER_SPEED_MULTIPLIER
+	local prevPos = stalker.position
+	moveAlongPath(stalker, stalker.currentSpeed, dt)
+	local moveDelta = stalker.position - prevPos
+	if moveDelta.Magnitude > 1e-3 then
+		stalker.yawRad = math.atan2(-moveDelta.X, -moveDelta.Z)
+	end
 	updateLocation(stalker)
+	local stalkerRig = EntityRigBuilder.getRig(stalker.id)
+	if stalkerRig then
+		EntityRigBuilder.updateRigPose(
+			stalkerRig,
+			stalker.entityType,
+			stalker.position,
+			stalker.yawRad,
+			stalker.internalState,
+			dt,
+			false
+		)
+	end
 
 	-- Attack check
 	if stalker.attackCooldown <= 0 and bestTarget then
@@ -673,6 +760,18 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 	if observed then
 		mannequin.state = "FrozenObserved"
 		mannequin.currentSpeed = 0
+		local frozenRig = EntityRigBuilder.getRig(mannequin.id)
+		if frozenRig then
+			EntityRigBuilder.updateRigPose(
+				frozenRig,
+				mannequin.entityType,
+				mannequin.position,
+				mannequin.yawRad,
+				"FrozenObserved",
+				dt,
+				true
+			)
+		end
 		return
 	end
 
@@ -702,12 +801,27 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 	local delta = nearestState.position - mannequin.position
 	local dist = delta.Magnitude
 	local stepDist = speed * dt
+	if dist > 1e-3 then
+		mannequin.yawRad = math.atan2(-delta.X, -delta.Z)
+	end
 	if dist <= stepDist then
 		mannequin.position = nearestState.position
 	elseif dist > 1e-4 then
 		mannequin.position += delta.Unit * stepDist
 	end
 	updateLocation(mannequin)
+	local manRig = EntityRigBuilder.getRig(mannequin.id)
+	if manRig then
+		EntityRigBuilder.updateRigPose(
+			manRig,
+			mannequin.entityType,
+			mannequin.position,
+			mannequin.yawRad,
+			"WeepingStalk",
+			dt,
+			false
+		)
+	end
 
 	if mannequin.attackCooldown <= 0 then
 		if (nearestState.position - mannequin.position).Magnitude <= CATCH_DIST_MANNEQUIN then
@@ -764,8 +878,11 @@ function EntityAIService.getSnapshots(): { Types.EntityRuntimeSnapshot }
 			floor = STALKER.floor,
 			room = STALKER.room,
 			position = STALKER.position,
+			yawRad = STALKER.yawRad,
 			targetUserId = STALKER.targetUserId,
 			currentSpeed = STALKER.currentSpeed,
+			rigName = STALKER.id,
+			isObserved = false,
 		})
 	end
 	for _, m in ipairs(MANNEQUINS) do
@@ -776,8 +893,11 @@ function EntityAIService.getSnapshots(): { Types.EntityRuntimeSnapshot }
 			floor = m.floor,
 			room = m.room,
 			position = m.position,
+			yawRad = m.yawRad,
 			targetUserId = m.targetUserId,
 			currentSpeed = m.currentSpeed,
+			rigName = m.id,
+			isObserved = m.observedByUserId ~= nil,
 		})
 	end
 	return snaps
