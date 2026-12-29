@@ -7,7 +7,7 @@
     <Item class="Atmosphere" referent="RBX000002">
       <Properties>
         <string name="Name">FikomAtmosphere</string>
-        <float name="Density">0.4400</float>
+        <float name="Density">0.4200</float>
         <float name="Offset">0.1500</float>
         <Color3 name="Color">
           <R>0.0941</R>
@@ -20,18 +20,18 @@
           <B>0.0706</B>
         </Color3>
         <float name="Glare">0.0500</float>
-        <float name="Haze">2.4000</float>
+        <float name="Haze">2.2000</float>
       </Properties>
     </Item>
     <Item class="ColorCorrectionEffect" referent="RBX000003">
       <Properties>
         <string name="Name">FikomColorCorrection</string>
-        <float name="Brightness">-0.0500</float>
-        <float name="Contrast">0.1400</float>
-        <float name="Saturation">-0.2800</float>
+        <float name="Brightness">-0.0400</float>
+        <float name="Contrast">0.1500</float>
+        <float name="Saturation">-0.2500</float>
         <Color3 name="TintColor">
-          <R>0.8314</R>
-          <G>0.8784</G>
+          <R>0.8471</R>
+          <G>0.8863</G>
           <B>0.9098</B>
         </Color3>
         <bool name="Enabled">true</bool>
@@ -42,7 +42,7 @@
         <string name="Name">FikomBloom</string>
         <float name="Intensity">0.3500</float>
         <float name="Size">18.0000</float>
-        <float name="Threshold">1.6000</float>
+        <float name="Threshold">1.5500</float>
         <bool name="Enabled">true</bool>
       </Properties>
     </Item>

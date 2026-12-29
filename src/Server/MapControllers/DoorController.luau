@@ -1,7 +1,7 @@
 --!strict
 --[[
 	DoorController.luau
-	Server-side controller for FikomDoor (24 interior doors) and FikomExitShutter (2 B1 exit shutters).
+	Server-side controller for FikomDoor (24 interior doors) and FikomExitShutter (2 F1 exit gates).
 ]]
 
 local CollectionService = game:GetService("CollectionService")

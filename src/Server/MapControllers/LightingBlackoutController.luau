@@ -2,7 +2,7 @@
 --[[
 	LightingBlackoutController.luau
 	Controls floor-level fluorescent fixtures, localized room flickers, Phase 3 blackout surges,
-	and AssetManifest.LightingPresets transitions across Gedung FIKOM (B1..F3).
+	and AssetManifest.LightingPresets transitions across Gedung FIKOM UMI Makassar (F1..F4).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -27,10 +27,10 @@ local LightingBlackoutController = {}
 
 local fixtures: { FixtureRecord } = {}
 local floorPower: { [Types.FloorId]: boolean } = {
-	B1 = true,
 	F1 = true,
 	F2 = true,
 	F3 = true,
+	F4 = true,
 }
 local buildingBlackout = false
 local roomFlickerTimers: { [string]: number } = {}
@@ -110,7 +110,7 @@ function LightingBlackoutController.bind(mapRoot: Folder)
 	table.clear(fixtures)
 	table.clear(roomFlickerTimers)
 	buildingBlackout = false
-	floorPower = { B1 = true, F1 = true, F2 = true, F3 = true }
+	floorPower = { F1 = true, F2 = true, F3 = true, F4 = true }
 	ensureActivePostEffects()
 
 	for _, desc in ipairs(mapRoot:GetDescendants()) do
@@ -125,7 +125,7 @@ function LightingBlackoutController.bind(mapRoot: Folder)
 				else "F1"
 			local room: Types.RoomId = if typeof(roomAttr) == "string"
 				then roomAttr :: Types.RoomId
-				else "F1_MainLobby"
+				else "F1_WS_WorkingSpace"
 			local lightInst = desc:FindFirstChildWhichIsA("Light")
 			local baseBright = if lightInst then lightInst.Brightness else 1.0
 			table.insert(fixtures, {
@@ -144,6 +144,20 @@ function LightingBlackoutController.setFloorPower(floor: Types.FloorId, powered:
 	floorPower[floor] = powered
 	for _, rec in ipairs(fixtures) do
 		if rec.floor == floor then
+			local isOn = (not buildingBlackout) and powered
+			rec.powered = isOn
+			applyFixtureVisual(rec, isOn, 1.0)
+		end
+	end
+end
+
+function LightingBlackoutController.setRoomsPower(roomIds: { Types.RoomId }, powered: boolean)
+	local lookup: { [string]: boolean } = {}
+	for _, rid in ipairs(roomIds) do
+		lookup[rid] = true
+	end
+	for _, rec in ipairs(fixtures) do
+		if lookup[rec.room] then
 			local isOn = (not buildingBlackout) and powered
 			rec.powered = isOn
 			applyFixtureVisual(rec, isOn, 1.0)
@@ -234,7 +248,7 @@ end
 
 function LightingBlackoutController.reset()
 	buildingBlackout = false
-	floorPower = { B1 = true, F1 = true, F2 = true, F3 = true }
+	floorPower = { F1 = true, F2 = true, F3 = true, F4 = true }
 	table.clear(roomFlickerTimers)
 	refreshAllFixtures()
 	LightingBlackoutController.setLightingPreset("LockdownAmbient")
