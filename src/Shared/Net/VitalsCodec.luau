@@ -98,7 +98,7 @@ function VitalsCodec.encodeBatch(payload: Types.PlayerVitalsBatchPayload): buffe
 
 		local statusIdx = STATUS_TO_INDEX[rec.status] or 0
 		local moveIdx = MOVEMENT_TO_INDEX[rec.movement] or 0
-		local floorIdx = FLOOR_TO_INDEX[rec.floor] or 1
+		local floorIdx = FLOOR_TO_INDEX[rec.floor] or 0
 		local flashBit = if rec.flashlightOn then 1 else 0
 		local flagsA = bit32.bor(
 			bit32.band(statusIdx, 0x07),

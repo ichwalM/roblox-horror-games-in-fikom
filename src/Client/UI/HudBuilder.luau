@@ -4,7 +4,7 @@
 	Responsive PC + Mobile Indonesian Campus Horror HUD for "MALAM DI GEDUNG FIKOM" (20P).
 	Styled strictly with AssetManifest.UITheme.
 	Includes:
-	  - Phase Timer & Objective Checklist (Rekaman Skripsi, Sekring, Panel Listrik B1, FIKOM FM, Pintu Keluar)
+	  - Phase Timer & Objective Checklist (Arsip & Flashdisk, Sekring, Panel Listrik F1, Sinyal Darurat Admin, Gerbang Utama OS)
 	  - Stamina / Sanity / Crowd-Noise-Heat (Quiet/Elevated/Loud/ZergBeacon) / Battery bars
 	  - 20-Player Squad Status Roster (Mahasiswa Bertahan: X/20) with compact 4x5 grid & Downed SOS
 	  - Mobile Touch Action Buttons (Sprint, Crouch, Senter, Interaksi, CCTV)
@@ -85,7 +85,9 @@ export type HudHandle = {
 		cameraLabel: string,
 		statusHint: string,
 		pingCooldownSec: number,
-		spectatingName: string?
+		spectatingName: string?,
+		cameraIndex: number?,
+		cameraCount: number?
 	) -> (),
 	showReviveProgress: (self: HudHandle, progress01: number, targetName: string?) -> (),
 	showToast: (self: HudHandle, title: string, message: string, urgent: boolean?) -> (),
@@ -424,7 +426,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local phaseObjLbl = makeLabel(
 		"PhaseObjective",
 		objPanel,
-		"Bersiap di Lobi Utama Gedung FIKOM.",
+		"Bersiap di Working Space (WS) Gedung FIKOM UMI.",
 		UDim2.new(1, -20, 0, 30),
 		UDim2.fromOffset(10, 28),
 		F.Body,
@@ -455,7 +457,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local checkBreakerLbl = makeLabel(
 		"CheckBreaker",
 		objPanel,
-		"[ ] Panel Listrik B1: 0/3",
+		"[ ] Panel Listrik F1: 0/3",
 		UDim2.new(1, -20, 0, 18),
 		UDim2.fromOffset(10, 102),
 		F.Mono,
@@ -465,7 +467,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local checkRadioLbl = makeLabel(
 		"CheckRadio",
 		objPanel,
-		"[ ] Siaran FIKOM FM: 0%",
+		"[ ] Sinyal Darurat Admin: 0%",
 		UDim2.new(1, -20, 0, 18),
 		UDim2.fromOffset(10, 122),
 		F.Mono,
@@ -475,7 +477,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local checkExitLbl = makeLabel(
 		"CheckExit",
 		objPanel,
-		"[ ] Pintu Keluar B1: TERKUNCI",
+		"[ ] Gerbang Utama OS: TERKUNCI",
 		UDim2.new(1, -20, 0, 18),
 		UDim2.fromOffset(10, 142),
 		F.Mono,
@@ -486,7 +488,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local modifierBadgeLbl = makeLabel(
 		"ModifierBadge",
 		objPanel,
-		"MODIFIER: LOCKDOWN REGULER",
+		"MODIFIER: LOCKDOWN REGULER FIKOM UMI",
 		UDim2.new(1, -20, 0, 20),
 		UDim2.fromOffset(10, 166),
 		F.Mono,
@@ -763,7 +765,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local cctvCamLbl = makeLabel(
 		"CCTVCameraLabel",
 		cctvOverlay,
-		"CAM-01 // GUDANG ARSIP B1",
+		"CAM-01 // OS BARAT UTARA // 23:45 WITA",
 		UDim2.new(1, -180, 0, 24),
 		UDim2.fromOffset(12, 8),
 		F.Mono,
@@ -1006,7 +1008,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	makeLabel(
 		"IntroSubtitle",
 		introCard,
-		"LOCKDOWN PUKUL 23:45 WIB — ROLLING DOOR B1 TERKUNCI OTOMATIS",
+		"LOCKDOWN PUKUL 23:45 WITA — GERBANG UTAMA OS TERKUNCI OTOMATIS",
 		UDim2.new(1, -40, 0, 30),
 		UDim2.new(0, 20, 0.52, 0),
 		F.Mono,
@@ -1018,7 +1020,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local introModifierLbl = makeLabel(
 		"IntroModifierLabel",
 		introCard,
-		"JADWAL SIDANG: LOCKDOWN REGULER",
+		"JADWAL SIDANG: LOCKDOWN REGULER FIKOM UMI",
 		UDim2.new(1, -40, 0, 26),
 		UDim2.new(0, 20, 0.58, 0),
 		F.Signage,
@@ -1327,7 +1329,9 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 			then Constants.NightModifierSpecs[payload.modifierId]
 			else nil
 		local modTitle = payload.modifierTitle
-			or (if modSpec then modSpec.title else "LOCKDOWN REGULER")
+			or (
+				if modSpec then modSpec.title else Constants.NightModifierSpecs.NormalLockdown.title
+			)
 		local modSub = payload.modifierSubtitle or (if modSpec then modSpec.subtitle else "")
 		modifierBadgeLbl.Text = "MODIFIER: " .. modTitle
 		introModifierLbl.Text = if #modSub > 0
@@ -1370,7 +1374,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		local breakerDone = payload.breakersFlipped >= payload.breakersRequired
 			or payload.powerRestored
 		checkBreakerLbl.Text = string.format(
-			"[%s] Panel Listrik B1: %d/%d",
+			"[%s] Panel Listrik F1: %d/%d",
 			if breakerDone then "X" else " ",
 			payload.breakersFlipped,
 			payload.breakersRequired
@@ -1385,7 +1389,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 			)
 			else 0
 		checkRadioLbl.Text = string.format(
-			"[%s] Siaran FIKOM FM: %d%%",
+			"[%s] Sinyal Darurat Admin: %d%%",
 			if payload.radioBroadcastComplete then "X" else " ",
 			radioPct
 		)
@@ -1394,7 +1398,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 			else C.TextPrimary
 
 		checkExitLbl.Text = string.format(
-			"[%s] Pintu Keluar B1: %s",
+			"[%s] Gerbang Utama OS: %s",
 			if payload.exitShutterOpen then "!" else " ",
 			if payload.exitShutterOpen then "TERBUKA!" else "TERKUNCI"
 		)
@@ -1539,12 +1543,18 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		cameraLabel: string,
 		statusHint: string,
 		pingCooldownSec: number,
-		spectatingName: string?
+		spectatingName: string?,
+		cameraIndex: number?,
+		cameraCount: number?
 	)
 		cctvOverlay.Visible = (mode == "CCTV")
 		spectatorBar.Visible = (mode == "Spectator")
 		if mode == "CCTV" then
-			cctvCamLbl.Text = cameraLabel
+			local totalCams = cameraCount or #LoreData.CCTVCameras
+			local idxLabel = if cameraIndex
+				then string.format("CAM %d/%d  •  %s", cameraIndex, totalCams, cameraLabel)
+				else cameraLabel
+			cctvCamLbl.Text = idxLabel
 			cctvHintLbl.Text = statusHint
 			if pingCooldownSec > 0 then
 				btnPing.Text = string.format("COOLDOWN %.1fs", pingCooldownSec)

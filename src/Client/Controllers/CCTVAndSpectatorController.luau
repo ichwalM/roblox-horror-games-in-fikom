@@ -1,9 +1,9 @@
 --!strict
 --[[
 	CCTVAndSpectatorController.luau
-	8-camera FIKOM night-vision CCTV switcher (CAM-01..CAM-08) & Spectator Overwatch controller.
-	Supports Security/MCR terminal access, Dead/Spectating camera loop across alive teammates,
-	and CCTVPingRequest entity warning pings with BalanceConfig cooldown feedback.
+	16-camera FIKOM UMI Makassar Lantai 1 night-vision CCTV switcher (CAM-01..CAM-16, WITA)
+	& Spectator Overwatch controller. Supports Admin/Security terminal access, Dead/Spectating
+	camera loop across alive teammates, and CCTVPingRequest entity warning pings with cooldown.
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -19,6 +19,8 @@ local Types = require(Shared:WaitForChild("Types"))
 export type CameraViewState = {
 	mode: "Gameplay" | "CCTV" | "Spectator",
 	cameraId: string,
+	cameraIndex: number,
+	cameraCount: number,
 	cameraLabel: string,
 	cameraFloor: Types.FloorId,
 	statusHint: string,
@@ -143,10 +145,10 @@ function CCTVAndSpectatorController._resolveCameraCFrame(self: any, camId: strin
 		end
 	end
 
-	-- 4. Safe default elevated campus overview
-	local floorHeights = { B1 = 8, F1 = 22, F2 = 38, F3 = 54 }
-	local floorY = if loreCam then (floorHeights[loreCam.floor] or 22) else 22
-	local fallback = CFrame.lookAt(Vector3.new(36, floorY, 36), Vector3.new(0, floorY - 6, 0))
+	-- 4. Safe default elevated FIKOM UMI Makassar campus overview
+	local floorHeights = { F1 = 16, F2 = 34, F3 = 52, F4 = 70 }
+	local floorY = if loreCam then (floorHeights[loreCam.floor] or 16) else 16
+	local fallback = CFrame.lookAt(Vector3.new(48, floorY, 48), Vector3.new(0, floorY - 6, 0))
 	self._camCFrames[camId] = fallback
 	return fallback
 end
@@ -155,7 +157,7 @@ function CCTVAndSpectatorController._setNightVision(self: any, enabled: boolean)
 	if enabled then
 		if not self._nightVisionEffect or self._nightVisionEffect.Parent == nil then
 			local cc = Instance.new("ColorCorrectionEffect")
-			cc.Name = "FikomCCTVNightVision"
+			cc.Name = Constants.LightingEffectNames.CCTVNightVision
 			cc.Brightness = 0.22
 			cc.Contrast = 0.25
 			cc.Saturation = -0.82
@@ -172,12 +174,19 @@ function CCTVAndSpectatorController._setNightVision(self: any, enabled: boolean)
 end
 
 function CCTVAndSpectatorController.getState(self: any): CameraViewState
+	local camCount = math.max(1, #LoreData.CCTVCameras)
 	local camSpec = LoreData.CCTVCameras[self._camIndex] or LoreData.CCTVCameras[1]
+	local rawLabel = if camSpec then camSpec.label else "CAM-01 // OS BARAT UTARA"
+	local labelWithTime = if string.find(rawLabel, "WITA", 1, true)
+		then rawLabel
+		else (rawLabel .. " // 23:45 WITA")
 	return {
 		mode = self._mode,
 		cameraId = if camSpec then camSpec.id else "CAM-01",
-		cameraLabel = if camSpec then camSpec.label else "CAM-01 // GUDANG ARSIP B1",
-		cameraFloor = if camSpec then camSpec.floor :: Types.FloorId else "B1",
+		cameraIndex = math.clamp(self._camIndex, 1, camCount),
+		cameraCount = camCount,
+		cameraLabel = labelWithTime,
+		cameraFloor = if camSpec then camSpec.floor :: Types.FloorId else "F1",
 		statusHint = if camSpec then camSpec.statusHint else "",
 		pingCooldownRemaining = math.max(0, self._pingCooldownRemaining),
 		spectatingUserId = self._spectatingUserId,
