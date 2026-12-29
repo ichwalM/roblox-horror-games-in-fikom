@@ -25,6 +25,7 @@ export type ServiceDeps = {
 	onNoiseEvent: ((position: Vector3, floor: Types.FloorId, heat: number) -> ())?,
 	onPowerRestored: (() -> ())?,
 	onBroadcastComplete: (() -> ())?,
+	onTapeUnlocked: ((player: Player, tapeId: string) -> ())?,
 }
 
 local ObjectiveService = {}
@@ -57,7 +58,8 @@ local ESCAPED_SET: { [number]: boolean } = {}
 
 local DIRTY = false
 local LAST_CLOCK_SEC = 0.0
-local RADIO_HOLD_TIMEOUT_SEC = 1.8
+local RADIO_DURATION_MULTIPLIER = 1.0
+local EFFECTIVE_RADIO_SEC = 45.0
 
 local function isFiniteNumber(value: any): boolean
 	return typeof(value) == "number" and value == value and math.abs(value) < math.huge
@@ -186,12 +188,12 @@ local function completeRadioBroadcast()
 	end
 	RADIO_BROADCAST_COMPLETE = true
 	RADIO_ACTIVE = false
-	RADIO_PROGRESS_SEC = SCALING.radioBroadcastSeconds
+	RADIO_PROGRESS_SEC = EFFECTIVE_RADIO_SEC
 	EXIT_SHUTTER_OPEN = true
 
 	for _, console in ipairs(CollectionService:GetTagged(Constants.Tags.FikomRadioConsole)) do
 		console:SetAttribute("Active", false)
-		console:SetAttribute("ProgressSec", SCALING.radioBroadcastSeconds)
+		console:SetAttribute("ProgressSec", EFFECTIVE_RADIO_SEC)
 	end
 
 	for _, shutter in ipairs(CollectionService:GetTagged(Constants.Tags.FikomExitShutter)) do
@@ -220,12 +222,46 @@ local function completeRadioBroadcast()
 	markDirty()
 end
 
+local function setPropCollectedVisual(inst: Instance, collected: boolean)
+	if DEPS.mapControllers and typeof(DEPS.mapControllers.setPropCollected) == "function" then
+		DEPS.mapControllers.setPropCollected(inst, collected)
+	end
+	if inst:IsA("BasePart") then
+		inst.Transparency = if collected then 1 else 0
+		if collected then
+			inst.CanCollide = false
+		end
+	elseif inst:IsA("Model") then
+		for _, desc in ipairs(inst:GetDescendants()) do
+			if desc:IsA("BasePart") then
+				desc.Transparency = if collected then 1 else 0
+				if collected then
+					desc.CanCollide = false
+				end
+			end
+		end
+	end
+	for _, desc in ipairs(inst:GetDescendants()) do
+		if desc:IsA("ProximityPrompt") then
+			desc.Enabled = not collected
+		end
+	end
+	if inst:IsA("ProximityPrompt") then
+		inst.Enabled = not collected
+	end
+end
+
 local function resetWorldAttributes()
+	if DEPS.mapControllers and typeof(DEPS.mapControllers.resetInteractiveProps) == "function" then
+		DEPS.mapControllers.resetInteractiveProps()
+	end
 	for _, tape in ipairs(CollectionService:GetTagged(Constants.Tags.FikomThesisTape)) do
 		tape:SetAttribute("Collected", false)
+		setPropCollectedVisual(tape, false)
 	end
 	for _, fuse in ipairs(CollectionService:GetTagged(Constants.Tags.FikomFuseItem)) do
 		fuse:SetAttribute("PickedUp", false)
+		setPropCollectedVisual(fuse, false)
 	end
 	for _, socket in ipairs(CollectionService:GetTagged(Constants.Tags.FikomFuseSocket)) do
 		socket:SetAttribute("HasFuse", false)
@@ -242,6 +278,17 @@ local function resetWorldAttributes()
 	end
 end
 
+function ObjectiveService.setRadioDurationMultiplier(mult: number)
+	if isFiniteNumber(mult) and mult > 0 then
+		RADIO_DURATION_MULTIPLIER = mult
+	else
+		RADIO_DURATION_MULTIPLIER = 1.0
+	end
+	EFFECTIVE_RADIO_SEC =
+		math.max(10, math.floor(SCALING.radioBroadcastSeconds * RADIO_DURATION_MULTIPLIER + 0.5))
+	markDirty()
+end
+
 function ObjectiveService.init(deps: ServiceDeps)
 	DEPS = deps
 end
@@ -256,6 +303,8 @@ end
 
 function ObjectiveService.configureForLobby(scaling: Types.MatchScaling)
 	SCALING = scaling
+	EFFECTIVE_RADIO_SEC =
+		math.max(10, math.floor(SCALING.radioBroadcastSeconds * RADIO_DURATION_MULTIPLIER + 0.5))
 	TAPES_COLLECTED = 0
 	table.clear(COLLECTED_TAPE_IDS)
 	table.clear(COLLECTED_TAPE_SET)
@@ -355,9 +404,6 @@ function ObjectiveService.handleInteract(
 	if typeof(payload) ~= "table" then
 		return false, "InvalidPayload"
 	end
-	if typeof(payload.targetId) ~= "string" or #payload.targetId == 0 or #payload.targetId > 96 then
-		return false, "InvalidTargetId"
-	end
 	if typeof(payload.tag) ~= "string" or Constants.Tags[payload.tag] == nil then
 		return false, "InvalidTag"
 	end
@@ -371,13 +417,19 @@ function ObjectiveService.handleInteract(
 	end
 
 	local action = payload.action
-	local tag = payload.tag
-	local targetId = payload.targetId
+	local tag: Types.FikomTag = payload.tag
+	local targetId: string = if typeof(payload.targetId) == "string" then payload.targetId else ""
 
-	-- Alive-state authorization
+	-- P0-1: Authoritatively resolve ExitHide spotId & tag (allows empty targetId & Locker/UnderDesk)
 	if action == Constants.InteractActions.ExitHide then
 		if pState.status ~= Constants.PlayerStatuses.Hidden then
 			return false, "NotHidden"
+		end
+		if #targetId == 0 and pState.hidingSpotId then
+			targetId = pState.hidingSpotId
+		end
+		if pState.hidingTag then
+			tag = pState.hidingTag
 		end
 	elseif action == Constants.InteractActions.AccessCCTV then
 		if
@@ -392,7 +444,20 @@ function ObjectiveService.handleInteract(
 		end
 	end
 
+	if #targetId == 0 or #targetId > 96 then
+		return false, "InvalidTargetId"
+	end
+
 	local inst = resolveTaggedInstance(targetId, tag, payload.targetInstance)
+	if not inst and action == Constants.InteractActions.ExitHide then
+		local altTag: Types.FikomTag = if tag == Constants.Tags.FikomLocker
+			then Constants.Tags.FikomUnderDesk
+			else Constants.Tags.FikomLocker
+		inst = resolveTaggedInstance(targetId, altTag, nil)
+		if inst then
+			tag = altTag
+		end
+	end
 	if not inst then
 		return false, "TargetNotFound"
 	end
@@ -463,7 +528,7 @@ function ObjectiveService.handleInteract(
 		if not ok then
 			return false, "HidingSpotOccupied"
 		end
-		DEPS.playerStateService.enterHiding(player, targetId, hidePos, false)
+		DEPS.playerStateService.enterHiding(player, targetId, hidePos, false, tag)
 		return true, "EnteredHide"
 	elseif
 		action == Constants.InteractActions.ExitHide
@@ -495,7 +560,11 @@ function ObjectiveService.handleInteract(
 		table.insert(COLLECTED_TAPE_IDS, targetId)
 		TAPES_COLLECTED += 1
 		inst:SetAttribute("Collected", true)
+		setPropCollectedVisual(inst, true)
 		DEPS.playerStateService.recordTapeCollected(player.UserId, targetId)
+		if DEPS.onTapeUnlocked then
+			DEPS.onTapeUnlocked(player, targetId)
+		end
 		emitCue({
 			cueType = Constants.DirectorCueTypes.LoreUnlocked,
 			soundKey = "ThesisTapePickup",
@@ -517,6 +586,7 @@ function ObjectiveService.handleInteract(
 		end
 		PICKED_UP_FUSES[targetId] = true
 		inst:SetAttribute("PickedUp", true)
+		setPropCollectedVisual(inst, true)
 		emitCue({
 			cueType = Constants.DirectorCueTypes.SystemToast,
 			soundKey = "UIClick",
@@ -583,6 +653,7 @@ function ObjectiveService.handleInteract(
 		if RADIO_BROADCAST_COMPLETE then
 			return true, "BroadcastAlreadyComplete"
 		end
+		-- P0-4: Latch/toggle radio transmission cleanly so players don't spam E
 		RADIO_ACTIVE = true
 		RADIO_OPERATOR_LAST_PING[player.UserId] = nowSec or LAST_CLOCK_SEC
 		inst:SetAttribute("Active", true)
@@ -616,24 +687,20 @@ function ObjectiveService.step(dt: number, nowSec: number?)
 	local clockNow = nowSec or (LAST_CLOCK_SEC + dt)
 	LAST_CLOCK_SEC = clockNow
 
-	-- Advance FIKOM FM emergency radio broadcast when powered and operated
+	-- Advance FIKOM FM emergency radio broadcast when powered and latched by an operator nearby
 	if POWER_RESTORED and not RADIO_BROADCAST_COMPLETE then
 		local consoleList = CollectionService:GetTagged(Constants.Tags.FikomRadioConsole)
 		local consolePos = if #consoleList > 0 then getInstancePosition(consoleList[1]) else nil
 		local activeOperators = 0
 
-		for userId, lastPing in pairs(RADIO_OPERATOR_LAST_PING) do
+		for userId in pairs(RADIO_OPERATOR_LAST_PING) do
 			local pState = DEPS.playerStateService.getState(userId)
-			if
-				pState
-				and pState.status == Constants.PlayerStatuses.Alive
-				and (clockNow - lastPing) <= RADIO_HOLD_TIMEOUT_SEC
-			then
+			if pState and pState.status == Constants.PlayerStatuses.Alive then
 				local near = true
 				if consolePos then
 					local pPos = DEPS.playerStateService.getPlayerPosition(userId)
 					near = pPos ~= nil
-						and (pPos - consolePos).Magnitude <= Constants.MAX_INTERACT_DISTANCE + 2
+						and (pPos - consolePos).Magnitude <= Constants.MAX_INTERACT_DISTANCE + 4
 				end
 				if near then
 					activeOperators += 1
@@ -647,15 +714,12 @@ function ObjectiveService.step(dt: number, nowSec: number?)
 
 		if activeOperators > 0 then
 			RADIO_ACTIVE = true
-			RADIO_PROGRESS_SEC = math.min(SCALING.radioBroadcastSeconds, RADIO_PROGRESS_SEC + dt)
+			RADIO_PROGRESS_SEC = math.min(EFFECTIVE_RADIO_SEC, RADIO_PROGRESS_SEC + dt)
 			for _, console in ipairs(consoleList) do
 				console:SetAttribute("Active", true)
 				console:SetAttribute("ProgressSec", math.floor(RADIO_PROGRESS_SEC * 10 + 0.5) / 10)
 			end
-			if
-				not RADIO_HALFWAY_ANNOUNCED
-				and RADIO_PROGRESS_SEC >= SCALING.radioBroadcastSeconds * 0.5
-			then
+			if not RADIO_HALFWAY_ANNOUNCED and RADIO_PROGRESS_SEC >= EFFECTIVE_RADIO_SEC * 0.5 then
 				RADIO_HALFWAY_ANNOUNCED = true
 				emitCue({
 					cueType = Constants.DirectorCueTypes.SystemToast,
@@ -666,7 +730,7 @@ function ObjectiveService.step(dt: number, nowSec: number?)
 				}, nil)
 			end
 			DIRTY = true
-			if RADIO_PROGRESS_SEC >= SCALING.radioBroadcastSeconds then
+			if RADIO_PROGRESS_SEC >= EFFECTIVE_RADIO_SEC then
 				completeRadioBroadcast()
 			end
 		elseif RADIO_ACTIVE then
@@ -718,6 +782,73 @@ function ObjectiveService.step(dt: number, nowSec: number?)
 	end
 end
 
+function ObjectiveService.handlePromptTriggered(
+	prompt: ProximityPrompt,
+	player: Player,
+	nowSec: number?
+): (boolean, string?)
+	if not prompt or not player then
+		return false, "InvalidPrompt"
+	end
+	local parent = prompt.Parent
+	if not parent then
+		return false, "NoParent"
+	end
+	local tagAttr = prompt:GetAttribute("FikomTag") or prompt:GetAttribute("Tag")
+	local idAttr = prompt:GetAttribute("TargetId") or prompt:GetAttribute("PropId")
+	local resolvedTag: Types.FikomTag? = nil
+	if typeof(tagAttr) == "string" and Constants.Tags[tagAttr] ~= nil then
+		resolvedTag = tagAttr :: Types.FikomTag
+	else
+		for tagName in pairs(Constants.Tags) do
+			if CollectionService:HasTag(parent, tagName) then
+				resolvedTag = tagName :: Types.FikomTag
+				break
+			end
+		end
+	end
+	if not resolvedTag then
+		return false, "NoTag"
+	end
+	local targetId = if typeof(idAttr) == "string" and #idAttr > 0
+		then idAttr
+		else (getInstanceId(parent, resolvedTag) or parent.Name)
+	local pState = DEPS.playerStateService.getState(player.UserId)
+	local action: Types.InteractAction = Constants.InteractActions.ToggleDoor
+	if resolvedTag == Constants.Tags.FikomDoor then
+		action = Constants.InteractActions.ToggleDoor
+	elseif
+		resolvedTag == Constants.Tags.FikomLocker
+		or resolvedTag == Constants.Tags.FikomUnderDesk
+	then
+		action = if pState and pState.status == Constants.PlayerStatuses.Hidden
+			then Constants.InteractActions.ExitHide
+			else Constants.InteractActions.EnterHide
+	elseif resolvedTag == Constants.Tags.FikomThesisTape then
+		action = Constants.InteractActions.CollectTape
+	elseif resolvedTag == Constants.Tags.FikomFuseItem then
+		action = Constants.InteractActions.PickupFuse
+	elseif resolvedTag == Constants.Tags.FikomFuseSocket then
+		action = Constants.InteractActions.InsertFuse
+	elseif resolvedTag == Constants.Tags.FikomBreaker then
+		action = Constants.InteractActions.FlipBreaker
+	elseif resolvedTag == Constants.Tags.FikomRadioConsole then
+		action = Constants.InteractActions.OperateRadio
+	elseif resolvedTag == Constants.Tags.FikomCCTV then
+		action = Constants.InteractActions.AccessCCTV
+	elseif resolvedTag == Constants.Tags.FikomExitShutter then
+		action = Constants.InteractActions.TriggerExit
+	else
+		return false, "UnsupportedTag"
+	end
+	return ObjectiveService.handleInteract(player, {
+		targetId = targetId,
+		tag = resolvedTag,
+		action = action,
+		targetInstance = parent,
+	}, nowSec)
+end
+
 function ObjectiveService.getSnapshot(): Types.ObjectiveSyncPayload
 	local tapeCopy = table.clone(COLLECTED_TAPE_IDS)
 	local escapedCopy = table.clone(ESCAPED_USER_IDS)
@@ -732,7 +863,7 @@ function ObjectiveService.getSnapshot(): Types.ObjectiveSyncPayload
 		breakersRequired = SCALING.breakersRequired,
 		powerRestored = POWER_RESTORED,
 		radioProgressSec = math.floor(RADIO_PROGRESS_SEC * 10 + 0.5) / 10,
-		radioRequiredSec = SCALING.radioBroadcastSeconds,
+		radioRequiredSec = EFFECTIVE_RADIO_SEC,
 		radioBroadcastComplete = RADIO_BROADCAST_COMPLETE,
 		exitShutterOpen = EXIT_SHUTTER_OPEN,
 		escapedUserIds = escapedCopy,

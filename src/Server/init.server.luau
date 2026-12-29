@@ -7,6 +7,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -21,12 +22,25 @@ local NetFolder = Shared:WaitForChild("Net")
 local RateLimiter = require(NetFolder:WaitForChild("RateLimiter"))
 local Remotes = require(NetFolder:WaitForChild("Remotes"))
 
+local VitalsCodec: any = nil
+do
+	local codecInst = NetFolder:FindFirstChild("VitalsCodec")
+	if codecInst then
+		local ok, mod = pcall(require, codecInst)
+		if ok and mod then
+			VitalsCodec = mod
+		end
+	end
+end
+
 local MapControllers = require(script:WaitForChild("MapControllers"))
 local Services = script:WaitForChild("Services")
 local PlayerStateService = require(Services:WaitForChild("PlayerStateService"))
 local ObjectiveService = require(Services:WaitForChild("ObjectiveService"))
 local DirectorService = require(Services:WaitForChild("DirectorService"))
 local EntityAIService = require(Services:WaitForChild("EntityAIService"))
+local EntityRigBuilder = require(Services:WaitForChild("EntityRigBuilder"))
+local ProfileService = require(Services:WaitForChild("ProfileService"))
 local RoundManager = require(Services:WaitForChild("RoundManager"))
 
 local function isFiniteNumber(value: any): boolean
@@ -49,6 +63,15 @@ local ReviveRequest: RemoteEvent = Remotes.getEvent(Constants.Remotes.ReviveRequ
 local CCTVPingRequest: RemoteEvent = Remotes.getEvent(Constants.Remotes.CCTVPingRequest)
 local DirectorCue: RemoteEvent = Remotes.getEvent(Constants.Remotes.DirectorCue)
 local MatchSummarySync: RemoteEvent = Remotes.getEvent(Constants.Remotes.MatchSummarySync)
+local ProfileSync: RemoteEvent? = nil
+do
+	local ok, evt = pcall(function()
+		return Remotes.getEvent(Constants.Remotes.ProfileSync)
+	end)
+	if ok and evt then
+		ProfileSync = evt
+	end
+end
 local FlashlightAimUnreliable: UnreliableRemoteEvent =
 	Remotes.getUnreliableEvent(Constants.Remotes.FlashlightAimUnreliable)
 
@@ -81,7 +104,15 @@ local function sendCueOptional(payload: Types.DirectorCuePayload, targetPlayer: 
 	end
 end
 
--- Wire all 5 core services cleanly via dependency injection
+-- Wire all services cleanly via dependency injection
+ProfileService.init({
+	onProfileSync = function(player, payload)
+		if ProfileSync then
+			ProfileSync:FireClient(player, payload)
+		end
+	end,
+})
+
 PlayerStateService.init({
 	mapLayout = MapLayout,
 	mapControllers = MapControllers,
@@ -101,6 +132,9 @@ ObjectiveService.init({
 	end,
 	onObjectiveChanged = function(snapshot)
 		ObjectiveSync:FireAllClients(snapshot)
+	end,
+	onTapeUnlocked = function(player, tapeId)
+		ProfileService.unlockTape(player.UserId, tapeId)
 	end,
 })
 
@@ -127,6 +161,7 @@ RoundManager.init({
 	objectiveService = ObjectiveService,
 	directorService = DirectorService,
 	entityAIService = EntityAIService,
+	profileService = ProfileService,
 	mapControllers = MapControllers,
 	mapLayout = MapLayout,
 	onRoundStateChanged = function(payload)
@@ -141,8 +176,69 @@ RoundManager.init({
 ObjectiveService.configureForLobby(BalanceConfig.getMatchScaling(1))
 
 -- RemoteEvent handlers (server-authoritative, type/finite-number/rate validated)
+local PLAYER_CONNECTIONS: { [number]: { RBXScriptConnection } } = {}
+
+local function getSpawnList(): { Vector3 }?
+	if typeof(MapLayout.SpawnPoints) == "table" and #MapLayout.SpawnPoints > 0 then
+		return MapLayout.SpawnPoints
+	end
+	if typeof(MapLayout.SpawnPositions) == "table" and #MapLayout.SpawnPositions > 0 then
+		return MapLayout.SpawnPositions
+	end
+	return nil
+end
+
+local function disconnectPlayerConnections(userId: number)
+	local list = PLAYER_CONNECTIONS[userId]
+	if not list then
+		return
+	end
+	for _, conn in ipairs(list) do
+		conn:Disconnect()
+	end
+	PLAYER_CONNECTIONS[userId] = nil
+end
+
+local function bindCharacter(player: Player, character: Model)
+	local userId = player.UserId
+	local conns = PLAYER_CONNECTIONS[userId]
+	if not conns then
+		conns = {}
+		PLAYER_CONNECTIONS[userId] = conns
+	end
+	PlayerStateService.onCharacterAdded(player, character, getSpawnList())
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		table.insert(
+			conns,
+			hum.Died:Connect(function()
+				PlayerStateService.markDeadOrSpectating(player)
+			end)
+		)
+	end
+end
+
 local function bindPlayer(player: Player)
+	local userId = player.UserId
+	disconnectPlayerConnections(userId)
+	local conns: { RBXScriptConnection } = {}
+	PLAYER_CONNECTIONS[userId] = conns
+
 	PlayerStateService.registerPlayer(player)
+	ProfileService.loadProfile(player)
+
+	if player.Character then
+		bindCharacter(player, player.Character)
+	end
+	if player.CharacterAdded then
+		table.insert(
+			conns,
+			player.CharacterAdded:Connect(function(character)
+				bindCharacter(player, character)
+			end)
+		)
+	end
+
 	task.defer(function()
 		if player.Parent == Players then
 			RoundStateSync:FireClient(player, RoundManager.getState())
@@ -153,11 +249,13 @@ end
 
 local function unbindPlayer(player: Player)
 	local userId = player.UserId
+	disconnectPlayerConnections(userId)
 	if typeof(limiter.removePlayer) == "function" then
 		limiter:removePlayer(userId)
 	elseif typeof(limiter.resetPlayer) == "function" then
 		limiter:resetPlayer(userId)
 	end
+	ProfileService.removePlayer(userId)
 	RoundManager.removePlayer(userId)
 	PlayerStateService.unregisterPlayer(player)
 end
@@ -272,6 +370,33 @@ for _, existingPlayer in ipairs(Players:GetPlayers()) do
 	bindPlayer(existingPlayer)
 end
 
+-- P0-4: Wire world ProximityPrompt.Triggered -> unified server interact handler
+pcall(function()
+	if ProximityPromptService and ProximityPromptService.PromptTriggered then
+		ProximityPromptService.PromptTriggered:Connect(
+			function(prompt: ProximityPrompt, player: Player)
+				if
+					not limiter:allow(
+						player.UserId,
+						Constants.Remotes.InteractRequest,
+						serverTimeSec
+					)
+				then
+					return
+				end
+				ObjectiveService.handlePromptTriggered(prompt, player, serverTimeSec)
+			end
+		)
+	end
+end)
+
+-- Safe shutdown save for persistent DataStore profiles
+pcall(function()
+	game:BindToClose(function()
+		ProfileService.saveAll()
+	end)
+end)
+
 -- Core server step + 10Hz batched network replication loop
 local NETWORK_INTERVAL_SEC = 1.0 / BalanceConfig.NETWORK_HZ
 local CLOCK_SYNC_INTERVAL_SEC = 1.0
@@ -313,12 +438,16 @@ local function stepServer(dt: number)
 		MapControllers.step(clampedDt)
 	end
 
-	-- 10Hz batched replication (keeps egress well under 28 KB/s per client for 20 players)
+	-- 10Hz batched replication (v1.1.0 Luau buffer via VitalsCodec -> ~3.98 KB/s for 20P!)
 	networkAccum += clampedDt
 	if networkAccum >= NETWORK_INTERVAL_SEC then
 		networkAccum -= NETWORK_INTERVAL_SEC
 		local vitalsBatch = PlayerStateService.buildVitalsBatch(serverTimeSec)
-		PlayerVitalsSync:FireAllClients(vitalsBatch)
+		if VitalsCodec and typeof(VitalsCodec.encodeBatch) == "function" then
+			PlayerVitalsSync:FireAllClients(VitalsCodec.encodeBatch(vitalsBatch))
+		else
+			PlayerVitalsSync:FireAllClients(vitalsBatch)
+		end
 
 		local aimBatch = PlayerStateService.buildAimBatch()
 		if aimBatch then
@@ -349,6 +478,8 @@ return {
 		ObjectiveService = ObjectiveService,
 		DirectorService = DirectorService,
 		EntityAIService = EntityAIService,
+		EntityRigBuilder = EntityRigBuilder,
+		ProfileService = ProfileService,
 		RoundManager = RoundManager,
 	},
 	MapControllers = MapControllers,
