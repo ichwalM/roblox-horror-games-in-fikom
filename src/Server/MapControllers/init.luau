@@ -135,6 +135,10 @@ function MapControllers.setFloorPower(floor: Types.FloorId, powered: boolean)
 	LightingBlackoutController.setFloorPower(floor, powered)
 end
 
+function MapControllers.setRoomsPower(roomIds: { Types.RoomId }, powered: boolean)
+	LightingBlackoutController.setRoomsPower(roomIds, powered)
+end
+
 function MapControllers.flickerRoomLights(roomId: Types.RoomId, durationSec: number?)
 	LightingBlackoutController.flickerRoomLights(roomId, durationSec)
 end

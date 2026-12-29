@@ -201,10 +201,7 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 	table.clear(baselinesByInstance)
 
 	-- Detect whether static .rbxmx geometry is already present
-	local hasStaticFloors = (
-		mapRoot:FindFirstChild(Constants.FloorFolders.B1, true) ~= nil
-		and mapRoot:FindFirstChild(Constants.FloorFolders.F1, true) ~= nil
-	)
+	local hasStaticFloors = (mapRoot:FindFirstChild(Constants.FloorFolders.F1, true) ~= nil)
 	local allowFallbackCreate = not hasStaticFloors
 
 	-- Ensure floor folders exist in headless fallback mode
@@ -218,7 +215,7 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 	for idx, pos in ipairs(MapLayout.SpawnPositions) do
 		local name = string.format("Spawn_%02d", idx)
 		local found = mapRoot:FindFirstChild(name, true)
-		local attrs = { SpawnIndex = idx, Floor = "F1", Room = "F1_MainLobby" }
+		local attrs = { SpawnIndex = idx, Floor = "F1", Room = "F1_WS_WorkingSpace" }
 		if found and found:IsA("BasePart") then
 			ensureTag(found, Constants.Tags.FikomSpawn)
 			for k, v in pairs(attrs) do
@@ -314,7 +311,7 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 				spec.room,
 				{
 					actionText = "Pintu Terkunci",
-					objectText = "Pintu Parkir B1",
+					objectText = "Gerbang Utama OS",
 					holdDuration = 0.5,
 					maxDistance = 10,
 					requiresLineOfSight = false,
@@ -393,7 +390,7 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		allowFallbackCreate,
 		{
 			actionText = "Tarik Tuas MCB",
-			objectText = "Panel Listrik B1",
+			objectText = "Panel Listrik F1",
 			holdDuration = 0.75,
 			maxDistance = 8,
 			requiresLineOfSight = false,
@@ -448,8 +445,8 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		end,
 		allowFallbackCreate,
 		{
-			actionText = "Siaran Darurat",
-			objectText = "Konsol FIKOM FM 107.7",
+			actionText = "Aktifkan Server",
+			objectText = "Terminal Server Darurat",
 			holdDuration = 0.8,
 			maxDistance = 9,
 			requiresLineOfSight = false,
@@ -487,7 +484,7 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 		ensureTag(termFound, Constants.Tags.FikomCCTV)
 		termFound:SetAttribute("CameraId", "TERMINAL")
 		termFound:SetAttribute("Floor", "F1")
-		termFound:SetAttribute("Room", "F1_SecurityCCTV")
+		termFound:SetAttribute("Room", "F1_AR_Admin")
 		interactivesById["TERMINAL"] = termFound
 		termPart = termFound
 	elseif allowFallbackCreate then
@@ -496,30 +493,23 @@ function PropBinder.bindAndEnsure(mapRoot: Folder): number
 			ff,
 			"CCTV_TERMINAL",
 			MapLayout.CCTVTerminal.position,
-			Vector3.new(16, 4.4, 4.5),
+			Vector3.new(10, 4.4, 3.8),
 			Constants.Tags.FikomCCTV,
-			{ CameraId = "TERMINAL", Floor = "F1", Room = "F1_SecurityCCTV" }
+			{ CameraId = "TERMINAL", Floor = "F1", Room = "F1_AR_Admin" }
 		)
 		interactivesById["TERMINAL"] = created
 		termPart = created
 	end
 	if termPart then
 		recordBaseline(termPart)
-		ensureProximityPrompt(
-			termPart,
-			"TERMINAL",
-			Constants.Tags.FikomCCTV,
-			"F1",
-			"F1_SecurityCCTV",
-			{
-				actionText = "Pantau CCTV",
-				objectText = "Pos Keamanan F1",
-				holdDuration = 0,
-				maxDistance = 9,
-				requiresLineOfSight = false,
-				action = Constants.InteractActions.AccessCCTV,
-			}
-		)
+		ensureProximityPrompt(termPart, "TERMINAL", Constants.Tags.FikomCCTV, "F1", "F1_AR_Admin", {
+			actionText = "Pantau 16 CCTV",
+			objectText = "Admin & CCTV (AR)",
+			holdDuration = 0,
+			maxDistance = 9,
+			requiresLineOfSight = false,
+			action = Constants.InteractActions.AccessCCTV,
+		})
 	end
 
 	-- Safe Zones

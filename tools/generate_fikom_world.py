@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Deterministic 3D World, Lighting, Blueprint, and Interactive Preview Generator
-for "MALAM DI GEDUNG FIKOM" (20-Player Cooperative Survival Horror, Roblox).
+Deterministic High-Fidelity 3D World, Lighting, Blueprint & Interactive Viewer Generator
+for "MALAM DI GEDUNG FIKOM UMI MAKASSAR" (v1.2.0-F1, Lantai 1 — Kampus II, WITA).
 
-Generates:
-  1. src/Workspace/FikomBuilding.rbxmx         (Static 4-floor 3D map, >750 BaseParts)
-  2. src/Lighting/HorrorEffects.rbxmx          (LockdownAmbient post-processing effects)
-  3. docs/map_blueprints/fikom_4floors_blueprint.png (Crisp 4-floor architectural blueprint)
-  4. tools/preview/fikom_map_preview.html      (Interactive standalone HTML map & AI route viewer)
-  5. src/Shared/MapLayout.luau (optional --emit-luau) kept in exact sync with geometry.
+Exact 1:1 architectural adaptation of reference/dena/lantai1.jpeg:
+  - Single-root src/Workspace/FikomBuilding.rbxmx (>1,100 anchored BaseParts in Floor1_DekanatWS,
+    plus structural folder hooks Floor2_ICLabs, Floor3_AulaKelasLibrary, Floor4_Classrooms)
+  - Single-root src/Lighting/HorrorEffects.rbxmx (LockdownAmbient post-effects)
+  - Crisp 1:1 architectural blueprint docs/map_blueprints/fikom_4floors_blueprint.png
+  - Interactive standalone HTML floorplan & AI route viewer tools/preview/fikom_map_preview.html
 
 Uses only Python stdlib + matplotlib + Pillow. Zero external downloads / pip installs.
 """
@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import html
 import json
 import math
 import pathlib
@@ -33,39 +32,20 @@ import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-# ---------------------------------------------------------------------------
-# Project Paths & Canonical Constants (Synced with src/Shared/Constants.luau)
-# ---------------------------------------------------------------------------
-
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-FLOOR_ORDER = ["B1", "F1", "F2", "F3"]
-
+FLOOR_ORDER = ["F1", "F2", "F3", "F4"]
 FLOOR_FOLDERS = {
-    "B1": "Basement_B1",
-    "F1": "Floor1_LobbyTUAuditorium",
-    "F2": "Floor2_ClassesAndLabs",
-    "F3": "Floor3_BroadcastingWing",
+    "F1": "Floor1_DekanatWS",
+    "F2": "Floor2_ICLabs",
+    "F3": "Floor3_AulaKelasLibrary",
+    "F4": "Floor4_Classrooms",
 }
 
-FLOOR_BASE_Y = {
-    "B1": -18.0,
-    "F1": 0.0,
-    "F2": 18.0,
-    "F3": 36.0,
-}
-
-FLOOR_CLEAR_HEIGHT = 16.0
-SLAB_THICKNESS = 2.0
-WALL_THICKNESS = 2.0
-EXTERIOR_MIN_X = -118.0
-EXTERIOR_MAX_X = 118.0
-EXTERIOR_MIN_Z = -88.0
-EXTERIOR_MAX_Z = 88.0
-
-# Stairwell shaft cutouts (Xmin, Xmax, Zmin, Zmax)
-STAIR_A_SHAFT = (-24.0, 4.0, -86.0, -60.0)   # Central-North stairwell (B1<->F1<->F2<->F3)
-STAIR_B_SHAFT = (86.0, 116.0, 46.0, 86.0)    # East Emergency stairwell (B1<->F1<->F2<->F3)
+FLOOR_Y = 0.0
+CLEAR_H = 15.0
+SLAB_T = 2.0
+WALL_T = 1.6
 
 # Roblox Enum.Material tokens
 MAT = {
@@ -79,6 +59,7 @@ MAT = {
     "Concrete": 816,
     "Limestone": 820,
     "Brick": 848,
+    "Granite": 832,
     "CorrodedMetal": 1040,
     "DiamondPlate": 1056,
     "Metal": 1088,
@@ -87,436 +68,366 @@ MAT = {
     "Carpet": 1344,
     "CeramicTiles": 1360,
     "Asphalt": 1376,
+    "Grass": 1280,
     "Glass": 1568,
 }
 
-# Roblox Enum.NormalId tokens (SurfaceGui.Face)
-NORMAL_ID = {
-    "Right": 0,
-    "Top": 1,
-    "Back": 2,
-    "Left": 3,
-    "Bottom": 4,
-    "Front": 5,
-}
+NORMAL_ID = {"Right": 0, "Top": 1, "Back": 2, "Left": 3, "Bottom": 4, "Front": 5}
+FONT = {"SourceSans": 3, "SourceSansBold": 4, "GothamBold": 19, "RobotoMono": 20, "Oswald": 21}
 
-# Roblox Enum.Font tokens
-FONT = {
-    "SourceSans": 3,
-    "SourceSansBold": 4,
-    "GothamBold": 19,
-    "RobotoMono": 20,
-    "Oswald": 21,
-}
+# FIKOM UMI Makassar Industrial-Modern Material Palette (synced with AssetManifest.luau)
+UMI_EMERALD = (14, 107, 62)       # #0E6B3E
+UMI_GOLD = (212, 175, 55)         # #D4AF37
+MUSHOLLA_GREEN = (15, 81, 50)     # #0F5132
+ABLUTION_TILE = (221, 235, 240)   # #DDEBF0
+GRANITE_FLOOR = (203, 198, 188)   # #CBC6BC
+CONCRETE_DARK = (62, 66, 70)
+CONCRETE_WALL = (196, 192, 182)
+WALL_AGED = (156, 152, 144)
+STEEL_BLACK = (28, 32, 36)
+DUCT_GREY = (128, 134, 140)
+CAFE_WOOD = (140, 94, 59)         # #8C5E3B
+DARK_TEAK = (82, 48, 30)
+GLASS_TINT = (164, 196, 204)
+ASPHALT = (42, 44, 48)
+GRASS_NIGHT = (30, 48, 34)
+WARM_TUNGSTEN = (255, 208, 142)
+COOL_FLUOR = (206, 228, 224)
+HAZARD_RED = (176, 36, 36)
 
-# Canonical RGB Palettes (Synced with src/Shared/AssetManifest.luau)
-PALETTE = {
-    "B1": {
-        "floor": (68, 70, 66, "Concrete"),
-        "wall": (82, 84, 78, "Concrete"),
-        "ceiling": (60, 62, 58, "Concrete"),
-        "trim": (110, 62, 44, "CorrodedMetal"),
-        "panel": (58, 66, 70, "DiamondPlate"),
-        "parking": (40, 42, 46, "Asphalt"),
-        "musholla": (26, 78, 62, "Carpet"),
-        "darkroom_wall": (56, 20, 22, "Brick"),
-        "darkroom_red": (139, 0, 0, "Neon"),
-        "light": (198, 224, 220),
-    },
-    "F1": {
-        "floor": (214, 202, 178, "Marble"),
-        "wall": (204, 194, 174, "Plaster"),
-        "ceiling": (184, 178, 166, "Plaster"),
-        "trim": (78, 48, 30, "Wood"),
-        "glass": (168, 194, 196, "Glass"),
-        "velvet": (98, 24, 32, "Fabric"),
-        "tile": (168, 182, 178, "CeramicTiles"),
-        "steel": (52, 58, 64, "Metal"),
-        "light": (222, 232, 220),
-    },
-    "F2": {
-        "floor": (178, 174, 162, "CeramicTiles"),
-        "wall": (196, 188, 168, "Plaster"),
-        "ceiling": (174, 170, 158, "Plaster"),
-        "wall_aged": (148, 144, 126, "Limestone"),
-        "chalk": (36, 68, 52, "Slate"),
-        "lab_wall": (64, 74, 86, "Slate"),
-        "mahogany": (68, 34, 26, "WoodPlanks"),
-        "iron": (38, 40, 44, "Metal"),
-        "light": (208, 226, 224),
-    },
-    "F3": {
-        "floor": (42, 46, 52, "SmoothPlastic"),
-        "wall": (58, 62, 68, "Concrete"),
-        "ceiling": (38, 40, 46, "Concrete"),
-        "chroma": (0, 177, 64, "SmoothPlastic"),
-        "rig": (24, 26, 30, "Metal"),
-        "acoustic": (36, 38, 44, "Fabric"),
-        "radio_wood": (108, 70, 42, "Wood"),
-        "on_air": (166, 28, 28, "Neon"),
-        "light": (190, 220, 214),
-    },
-}
+# 29 Canonical F1 Rooms matching reference/dena/lantai1.jpeg
+# (id, display_name, x1, x2, z1, z2, map_tint_hex, enclosed_roof)
+ROOMS: list[tuple[str, str, float, float, float, float, str, bool]] = [
+    ("F1_OS_West", "Outdoor Barat", -176, -104, -80, 12, "#243038", False),
+    ("F1_OS_Front", "Pelataran Depan", -104, 48, 8, 86, "#27333a", False),
+    ("F1_GZ_West", "Gazebo Barat", -82, -52, 44, 72, "#1c4a32", False),
+    ("F1_GZ_East", "Gazebo Timur", -14, 16, 44, 72, "#1c4a32", False),
+    ("F1_DS_Dean", "Dean of Senate (DS)", -96, -52, -80, -34, "#c97b18", True),
+    ("F1_TL_Dean", "Toilet Dekanat", -52, -32, -80, -66, "#c9b828", True),
+    ("F1_SS_Shop", "Small Shop (SS)", -96, -74, -34, 8, "#4799a8", True),
+    ("F1_VD1_Office", "Vice Dean 1", -74, -52, -34, -13, "#6d787c", True),
+    ("F1_VD3_Office", "Vice Dean 3", -74, -52, -13, 8, "#636e72", True),
+    ("F1_DeanCorridor", "Koridor Dekanat", -52, -32, -66, 8, "#8c897e", True),
+    ("F1_MR_Meeting", "Meeting Room (MR)", -32, 10, -66, -34, "#c97b18", True),
+    ("F1_AR_ArchiveMid", "Archive Tengah", -32, 10, -34, -26, "#788084", True),
+    ("F1_VD2_Office", "Vice Dean 2", -32, -12, -26, -12, "#6d787c", True),
+    ("F1_AR_Admin", "Admin & CCTV (AR)", -32, 10, -12, 8, "#b86b18", True),
+    ("F1_WS_WorkingSpace", "Working Space (WS)", 10, 48, -66, 8, "#b8b4aa", True),
+    ("F1_KT_Kitchen", "Kitchen / Pantry (KT)", -32, 138, -80, -66, "#667074", True),
+    ("F1_WH_North", "Warehouse Utara", 48, 66, -66, -54, "#5c666b", True),
+    ("F1_TL_Mid", "Toilet Tengah", 48, 66, -54, -44, "#c9b828", True),
+    ("F1_VD4_Office", "Vice Dean 4", 48, 66, -44, -28, "#6d787c", True),
+    ("F1_GR_Guest", "Guest Room (GR)", 66, 98, -44, -28, "#c97b18", True),
+    ("F1_ProdiTI", "Prodi TI (HE/SE/IE)", 98, 118, -66, -28, "#72828a", True),
+    ("F1_ProdiSI", "Prodi SI (HS/SS/IS)", 118, 138, -66, -28, "#708088", True),
+    ("F1_AR_ArchiveEast", "Archive Timur", 138, 152, -66, -28, "#6a7478", True),
+    ("F1_ER1_Logistics", "Logistik (ER1)", 48, 76, -18, 10, "#4799a8", True),
+    ("F1_ER2_Archive", "Arsip/Server (ER2)", 76, 104, -18, 10, "#3b8c9c", True),
+    ("F1_EL_StudentExec", "BEM & BLM (EL)", 48, 104, 10, 40, "#4292a2", True),
+    ("F1_PR_Musholla", "Musholla & Wudhu", 48, 74, 40, 72, "#b52828", True),
+    ("F1_ST_StairsSouth", "Tangga Lt.2 (ST)", 48, 104, 72, 86, "#586066", True),
+    ("F1_LR_Lecturer", "Lecturer Room (LR)", 104, 152, -18, 86, "#687276", True),
+]
 
 ROOM_SIGNS = {
-    "B1_Archive": ("R.B1-01", "GUDANG ARSIP & SKRIPSI LAMA", "DILARANG MEMBAWA PULANG BERKAS 1998"),
-    "B1_Darkroom": ("R.B1-02", "KAMAR GELAP FOTOGRAFI", "LAMPU MERAH AKTIF — JANGAN BUKA PINTU"),
-    "B1_Electrical": ("R.B1-03", "RUANG GENSET & PANEL LISTRIK", "BAHAYA SENGATAN LISTRIK 380V"),
-    "B1_CanteenMusholla": ("R.B1-04", "KANTIN & MUSHOLLA BASEMENT", "Area Istirahat Civitas Akademika"),
-    "B1_ParkingShutter": ("EXT-B1", "PINTU KELUAR PARKIR (ROLLING DOOR)", "TERKUNCI SELAMA LOCKDOWN"),
-    "F1_MainLobby": ("LOBI-01", "LOBI UTAMA GEDUNG FIKOM", "JAM MALAM AKTIF PUKUL 22:00 WIB"),
-    "F1_TataUsaha": ("R.101", "RUANG TATA USAHA & AKADEMIK", "TUTUP — HANYA PETUGAS RESMI"),
-    "F1_Auditorium": ("AUD-01", "AUDITORIUM FIKOM", "HARAP MATIKAN PONSEL & TENANG"),
-    "F1_SecurityCCTV": ("SEC-01", "POS KEAMANAN & MONITOR CCTV", "PENGAWASAN 8 KANAL GEDUNG"),
-    "F1_Corridor": ("KOR-F1", "KORIDOR UTAMA LANTAI 1", "Akses Tangga Tengah & Lantai 2"),
-    "F1_Restroom": ("WC-F1", "TOILET UMUM LANTAI 1", "Pria / Wanita"),
-    "F2_Classroom201": ("R.201", "RUANG KULIAH 201", "Pengantar Ilmu Komunikasi"),
-    "F2_Classroom202": ("R.202", "RUANG KULIAH 202", "Teori & Filsafat Komunikasi"),
-    "F2_Classroom203": ("R.203", "RUANG KULIAH 203", "Jurnalistik & Media Baru"),
-    "F2_MultimediaLab": ("LAB-MM", "LABORATORIUM MULTIMEDIA & EDITING", "JANGAN CABUT KABEL RENDERING"),
-    "F2_ThesisDefenseRoom": ("R.SIDANG", "RUANG SIDANG SKRIPSI", "SEDANG BERLANGSUNG — DILARANG BISING"),
-    "F2_VoidBalcony": ("VOID-F2", "BALKON VOID LANTAI 2", "HATI-HATI PAGAR RENDAH"),
-    "F3_TVGreenScreenStudio": ("STD-TV-01", "STUDIO TELEVISI & CHROMA KEY", "HARAP HENING — REKAMAN BERLANGSUNG"),
-    "F3_MasterControlRoom": ("MCR-03", "MASTER CONTROL ROOM (MCR)", "KHUSUS TEKNISI PENYIARAN"),
-    "F3_FikomFMRadio": ("FM-107.7", "STUDIO RADIO FIKOM FM", "ON AIR — JAGA KEBISINGAN"),
-    "F3_EmergencyStair": ("TD-03", "TANGGA DARURAT TIMUR", "PINTU HARUS SELALU TERTUTUP"),
+    "F1_OS_West": ("OS-W", "OUTDOOR SPACE BARAT", "PANTAUAN CAM-01 & CAM-02"),
+    "F1_OS_Front": ("OS-F", "PELATARAN DEPAN & GERBANG", "TERKUNCI LOCKDOWN 23:45 WITA"),
+    "F1_GZ_West": ("GZ-W", "GAZEBO BARAT", "Area Diskusi Mahasiswa"),
+    "F1_GZ_East": ("GZ-E", "GAZEBO TIMUR", "Area Diskusi Mahasiswa"),
+    "F1_DS_Dean": ("DS", "DEAN OF THE SENATE", "Ruang Dekan / Ketua Senat"),
+    "F1_TL_Dean": ("TL-D", "TOILET DEKANAT", "Restroom Sayap Utara"),
+    "F1_SS_Shop": ("SS", "SMALL SHOP / KOPERASI", "TUTUP 22:00 WITA"),
+    "F1_VD1_Office": ("VD1", "VICE DEAN 1 OFFICE", "Akademik & Pengajaran"),
+    "F1_VD3_Office": ("VD3", "VICE DEAN 3 OFFICE", "Kemahasiswaan"),
+    "F1_DeanCorridor": ("KOR-DS", "KORIDOR DEKANAT", "HARAP HENING"),
+    "F1_MR_Meeting": ("MR", "MEETING ROOM", "Rapat Senat FIKOM UMI"),
+    "F1_AR_ArchiveMid": ("AR-M", "ARCHIVE ROOM TENGAH", "DOKUMEN FAKULTAS"),
+    "F1_VD2_Office": ("VD2", "VICE DEAN 2 OFFICE", "Keuangan & SDM"),
+    "F1_AR_Admin": ("AR-ADM", "ADMINISTRATION ROOM", "POS MONITOR 16 CCTV"),
+    "F1_WS_WorkingSpace": ("WS", "WORKING SPACE", "JANGAN BERKERUMUN >5 ORANG"),
+    "F1_KT_Kitchen": ("KT", "KITCHEN / PANTRY", "Jalur Servis Utara"),
+    "F1_WH_North": ("WH-N", "WAREHOUSE UTARA", "Panel Listrik & Logistik"),
+    "F1_TL_Mid": ("TL-M", "TOILET TENGAH", "Restroom Working Space"),
+    "F1_VD4_Office": ("VD4", "VICE DEAN 4 OFFICE", "Kerja Sama & Dakwah"),
+    "F1_GR_Guest": ("GR", "GUEST ROOM", "Ruang Tamu FIKOM UMI"),
+    "F1_ProdiTI": ("TI", "PRODI TEKNIK INFORMATIKA", "HE / SE / IE"),
+    "F1_ProdiSI": ("SI", "PRODI SISTEM INFORMASI", "HS / SS / IS"),
+    "F1_AR_ArchiveEast": ("AR-E", "ARCHIVE ROOM TIMUR", "PANTAUAN CAM-11 & CAM-12"),
+    "F1_ER1_Logistics": ("ER1", "WAREHOUSE / LOGISTIK", "PANEL UTAMA & SEKRING"),
+    "F1_ER2_Archive": ("ER2", "ARCHIVE / SERVER DARURAT", "TERMINAL EVAKUASI"),
+    "F1_EL_StudentExec": ("EL", "BEM & BLM FIKOM UMI", "BATAS LEMBUR 22:00 WITA"),
+    "F1_PR_Musholla": ("PR/AA", "MUSHOLLA & WUDHU", "Area Ibadah Putra/Putri"),
+    "F1_ST_StairsSouth": ("ST-S", "TANGGA SELATAN", "LANTAI 2 IC-LABS — TERKUNCI"),
+    "F1_LR_Lecturer": ("LR", "LECTURER ROOM", "Ruang Dosen FIKOM UMI"),
 }
 
-MADING_BOARDS = [
-    ("MADING_01_JAM_MALAM", "F1", "F1_MainLobby", -16.0, 84.5, "Front", "LOCKDOWN 22:00 WIB"),
-    ("MADING_02_LISTRIK_B1", "B1", "B1_Electrical", 18.0, -58.0, "Back", "PEMADAMAN & SEKRING B1"),
-    ("MADING_03_SIDANG", "F1", "F1_TataUsaha", -78.0, 3.5, "Front", "SIDANG SKRIPSI TERTUTUP"),
-    ("MADING_04_KAMAR_GELAP", "B1", "B1_Darkroom", -80.0, 3.5, "Front", "TATA TERTIB KAMAR GELAP"),
-    ("MADING_05_FIKOM_FM", "F3", "F3_FikomFMRadio", 14.0, 3.5, "Front", "FIKOM FM 107.7 ON AIR"),
-    ("MADING_06_MANEKIN", "F3", "F3_TVGreenScreenStudio", -30.0, 20.0, "Right", "PERINGATAN MANEKIN STUDIO"),
-    ("MADING_07_CROWD_NOISE", "F2", "F2_Classroom201", -80.0, 3.5, "Front", "JAGA KETENANGAN KORIDOR"),
-    ("MADING_08_CCTV_GUIDE", "F1", "F1_SecurityCCTV", 48.0, -40.0, "Right", "PANDUAN 8 KANAL CCTV"),
-]
-
-# Canonical 21 Rooms: (room_id, floor, display_name, x1, x2, z1, z2, palette_key, map_tint_hex)
-ROOMS: list[tuple[str, str, str, float, float, float, float, str, str]] = [
-    # B1 (5)
-    ("B1_Archive", "B1", "Gudang Arsip", -116, -28, -86, -2, "Archive", "#4a3b33"),
-    ("B1_Electrical", "B1", "Ruang Genset & MCB", -26, 44, -86, -2, "Electrical", "#34424a"),
-    ("B1_Darkroom", "B1", "Kamar Gelap", -116, -44, 2, 86, "Darkroom", "#5a1d22"),
-    ("B1_CanteenMusholla", "B1", "Kantin & Musholla", -42, 44, 2, 86, "Canteen", "#2b4d42"),
-    ("B1_ParkingShutter", "B1", "Parkir & Pintu Keluar", 46, 116, -86, 86, "Parking", "#2f333a"),
-    # F1 (6)
-    ("F1_Auditorium", "F1", "Auditorium FIKOM", -116, -28, -86, -2, "Auditorium", "#5e222b"),
-    ("F1_Corridor", "F1", "Koridor Utama F1", -26, 44, -86, -2, "Corridor", "#59544b"),
-    ("F1_SecurityCCTV", "F1", "Pos Keamanan & CCTV", 46, 116, -86, -12, "Security", "#2e3f45"),
-    ("F1_TataUsaha", "F1", "Tata Usaha", -116, -44, 2, 86, "TU", "#5c4a38"),
-    ("F1_MainLobby", "F1", "Lobi Utama", -42, 44, 2, 86, "Lobby", "#6b6352"),
-    ("F1_Restroom", "F1", "Toilet & Tangga Timur", 46, 116, -10, 86, "Restroom", "#445a5a"),
-    # F2 (6)
-    ("F2_MultimediaLab", "F2", "Lab Multimedia", -116, -28, -86, -2, "Lab", "#354557"),
-    ("F2_VoidBalcony", "F2", "Balkon Void F2", -26, 44, -86, -2, "Balcony", "#45494e"),
-    ("F2_ThesisDefenseRoom", "F2", "Ruang Sidang Skripsi", 46, 116, -86, -2, "Defense", "#4c2c24"),
-    ("F2_Classroom201", "F2", "Kelas 201", -116, -46, 2, 86, "Class", "#4e564d"),
-    ("F2_Classroom202", "F2", "Kelas 202", -44, 24, 2, 86, "Class", "#4e5a50"),
-    ("F2_Classroom203", "F2", "Kelas 203", 26, 116, 2, 86, "Class", "#4b554a"),
-    # F3 (4)
-    ("F3_TVGreenScreenStudio", "F3", "Studio TV Chroma-Key", -116, -28, -86, 86, "TVStudio", "#156834"),
-    ("F3_MasterControlRoom", "F3", "Master Control Room", -26, 54, -86, -2, "MCR", "#363c48"),
-    ("F3_FikomFMRadio", "F3", "Studio FIKOM FM 107.7", -26, 54, 2, 86, "Radio", "#593e2e"),
-    ("F3_EmergencyStair", "F3", "Sayap Tangga Darurat", 56, 116, -86, 86, "Emergency", "#4f2c2c"),
-]
-
-# 12 Thesis Tapes (EXACT match with src/Shared/LoreData.luau ThesisTapes)
+# 12 Thesis Tapes / Investigation Logs (EXACT IDs & rooms from LoreData.luau)
 THESIS_TAPES = [
-    ("TAPE_01_ARSIP_1998", "B1", "B1_Archive", -88.0, -56.0),
-    ("TAPE_02_KAMAR_GELAP", "B1", "B1_Darkroom", -92.0, 56.0),
-    ("TAPE_03_MUSHOLLA_B1", "B1", "B1_CanteenMusholla", -14.0, 54.0),
-    ("TAPE_04_TATA_USAHA", "F1", "F1_TataUsaha", -84.0, 48.0),
-    ("TAPE_05_AUDITORIUM", "F1", "F1_Auditorium", -74.0, -68.0),
-    ("TAPE_06_POS_CCTV", "F1", "F1_SecurityCCTV", 82.0, -54.0),
-    ("TAPE_07_KELAS_202", "F2", "F2_Classroom202", -8.0, 58.0),
-    ("TAPE_08_LAB_MULTIMEDIA", "F2", "F2_MultimediaLab", -78.0, -52.0),
-    ("TAPE_09_RUANG_SIDANG", "F2", "F2_ThesisDefenseRoom", 84.0, -48.0),
-    ("TAPE_10_STUDIO_TV", "F3", "F3_TVGreenScreenStudio", -72.0, 12.0),
-    ("TAPE_11_MASTER_CONTROL", "F3", "F3_MasterControlRoom", 26.0, -46.0),
-    ("TAPE_12_FIKOM_FM", "F3", "F3_FikomFMRadio", 12.0, 46.0),
+    ("TAPE_01_DEKANAT_DS", "F1_DS_Dean", -74.0, -56.0),
+    ("TAPE_02_RAPAT_MR", "F1_MR_Meeting", -12.0, -50.0),
+    ("TAPE_03_WD1_AKADEMIK", "F1_VD1_Office", -63.0, -24.0),
+    ("TAPE_04_WD2_KEUANGAN", "F1_VD2_Office", -22.0, -19.0),
+    ("TAPE_05_AR_ADMIN", "F1_AR_Admin", -14.0, -2.0),
+    ("TAPE_06_WD4_KERJASAMA", "F1_VD4_Office", 57.0, -36.0),
+    ("TAPE_07_PRODI_TI", "F1_ProdiTI", 108.0, -48.0),
+    ("TAPE_08_PRODI_SI", "F1_ProdiSI", 128.0, -48.0),
+    ("TAPE_09_ER1_LOGISTIK", "F1_ER1_Logistics", 62.0, -4.0),
+    ("TAPE_10_ER2_ARSIP", "F1_ER2_Archive", 90.0, -8.0),
+    ("TAPE_11_BEM_BLM_EL", "F1_EL_StudentExec", 76.0, 26.0),
+    ("TAPE_12_RUANG_DOSEN_LR", "F1_LR_Lecturer", 128.0, 42.0),
 ]
 
-# 3 Basement Master Breakers
+# 3 Master Breakers (F1_ER1_Logistics, F1_WH_North, F1_KT_Kitchen)
 BREAKERS = [
-    ("BRK-01", "B1", "B1_Electrical", 18.0, -76.0),
-    ("BRK-02", "B1", "B1_Electrical", 28.0, -76.0),
-    ("BRK-03", "B1", "B1_Electrical", 38.0, -76.0),
+    ("BRK-01", "F1_ER1_Logistics", 54.0, -12.0),
+    ("BRK-02", "F1_WH_North", 56.0, -61.0),
+    ("BRK-03", "F1_KT_Kitchen", 4.0, -75.0),
 ]
 
-# 8 Fuse Sockets across key utility rooms
+# 8 Fuse Sockets
 FUSE_SOCKETS = [
-    ("FSOCK-01", "B1", "B1_Electrical", -12.0, -28.0),
-    ("FSOCK-02", "B1", "B1_Electrical", 0.0, -28.0),
-    ("FSOCK-03", "B1", "B1_Electrical", 12.0, -28.0),
-    ("FSOCK-04", "B1", "B1_Electrical", 24.0, -28.0),
-    ("FSOCK-05", "B1", "B1_CanteenMusholla", 36.0, 22.0),
-    ("FSOCK-06", "B1", "B1_CanteenMusholla", 36.0, 38.0),
-    ("FSOCK-07", "F3", "F3_MasterControlRoom", 46.0, -64.0),
-    ("FSOCK-08", "F3", "F3_MasterControlRoom", 46.0, -48.0),
+    ("FSOCK-01", "F1_ER1_Logistics", 54.0, -2.0),
+    ("FSOCK-02", "F1_ER1_Logistics", 62.0, -14.0),
+    ("FSOCK-03", "F1_ER1_Logistics", 70.0, -14.0),
+    ("FSOCK-04", "F1_ER2_Archive", 82.0, -14.0),
+    ("FSOCK-05", "F1_ER2_Archive", 96.0, -14.0),
+    ("FSOCK-06", "F1_WH_North", 62.0, -60.0),
+    ("FSOCK-07", "F1_AR_ArchiveMid", -10.0, -30.0),
+    ("FSOCK-08", "F1_AR_ArchiveEast", 145.0, -46.0),
 ]
 
-# 10 Fuse Item Spawns (2 spares for 20-player reliability)
+# 10 Fuse Item Spawns
 FUSE_ITEMS = [
-    ("FUSE-01", "B1", "B1_Archive", -52.0, -28.0),
-    ("FUSE-02", "B1", "B1_Darkroom", -64.0, 26.0),
-    ("FUSE-03", "B1", "B1_CanteenMusholla", -28.0, 26.0),
-    ("FUSE-04", "F1", "F1_TataUsaha", -68.0, 26.0),
-    ("FUSE-05", "F1", "F1_Auditorium", -52.0, -26.0),
-    ("FUSE-06", "F1", "F1_Restroom", 62.0, 22.0),
-    ("FUSE-07", "F2", "F2_Classroom201", -94.0, 44.0),
-    ("FUSE-08", "F2", "F2_Classroom203", 58.0, 42.0),
-    ("FUSE-09", "F2", "F2_MultimediaLab", -48.0, -34.0),
-    ("FUSE-10", "F3", "F3_TVGreenScreenStudio", -56.0, -56.0),
+    ("FUSE-01", "F1_SS_Shop", -85.0, -12.0),
+    ("FUSE-02", "F1_ProdiTI", 106.0, -36.0),
+    ("FUSE-03", "F1_ProdiSI", 126.0, -36.0),
+    ("FUSE-04", "F1_LR_Lecturer", 136.0, 12.0),
+    ("FUSE-05", "F1_EL_StudentExec", 62.0, 32.0),
+    ("FUSE-06", "F1_ER1_Logistics", 70.0, 2.0),
+    ("FUSE-07", "F1_ER2_Archive", 98.0, 4.0),
+    ("FUSE-08", "F1_WH_North", 52.0, -58.0),
+    ("FUSE-09", "F1_AR_ArchiveMid", -24.0, -30.0),
+    ("FUSE-10", "F1_AR_ArchiveEast", 145.0, -58.0),
 ]
 
-# 28 Hiding Lockers (7 per floor)
+# 28 Hiding Lockers across offices, prodi, admin, BEM, LR, ER1/ER2, WS, SS
 LOCKERS = [
-    # B1 (7)
-    ("LOCK-B1-01", "B1", "B1_Archive", -110.0, -70.0, 90),
-    ("LOCK-B1-02", "B1", "B1_Archive", -110.0, -58.0, 90),
-    ("LOCK-B1-03", "B1", "B1_Archive", -34.0, -68.0, -90),
-    ("LOCK-B1-04", "B1", "B1_Darkroom", -110.0, 26.0, 90),
-    ("LOCK-B1-05", "B1", "B1_Darkroom", -110.0, 74.0, 90),
-    ("LOCK-B1-06", "B1", "B1_Electrical", 38.0, -40.0, -90),
-    ("LOCK-B1-07", "B1", "B1_CanteenMusholla", 38.0, 72.0, -90),
-    # F1 (7)
-    ("LOCK-F1-01", "F1", "F1_MainLobby", -36.0, 74.0, 90),
-    ("LOCK-F1-02", "F1", "F1_MainLobby", 38.0, 74.0, -90),
-    ("LOCK-F1-03", "F1", "F1_TataUsaha", -110.0, 32.0, 90),
-    ("LOCK-F1-04", "F1", "F1_TataUsaha", -110.0, 64.0, 90),
-    ("LOCK-F1-05", "F1", "F1_Auditorium", -110.0, -24.0, 90),
-    ("LOCK-F1-06", "F1", "F1_SecurityCCTV", 110.0, -34.0, -90),
-    ("LOCK-F1-07", "F1", "F1_Restroom", 52.0, 68.0, 90),
-    # F2 (7)
-    ("LOCK-F2-01", "F2", "F2_Classroom201", -110.0, 68.0, 90),
-    ("LOCK-F2-02", "F2", "F2_Classroom202", -38.0, 74.0, 90),
-    ("LOCK-F2-03", "F2", "F2_Classroom203", 32.0, 74.0, 90),
-    ("LOCK-F2-04", "F2", "F2_MultimediaLab", -110.0, -70.0, 90),
-    ("LOCK-F2-05", "F2", "F2_MultimediaLab", -110.0, -24.0, 90),
-    ("LOCK-F2-06", "F2", "F2_ThesisDefenseRoom", 110.0, -70.0, -90),
-    ("LOCK-F2-07", "F2", "F2_VoidBalcony", 38.0, -70.0, -90),
-    # F3 (7)
-    ("LOCK-F3-01", "F3", "F3_TVGreenScreenStudio", -110.0, -68.0, 90),
-    ("LOCK-F3-02", "F3", "F3_TVGreenScreenStudio", -110.0, 0.0, 90),
-    ("LOCK-F3-03", "F3", "F3_TVGreenScreenStudio", -110.0, 68.0, 90),
-    ("LOCK-F3-04", "F3", "F3_MasterControlRoom", 48.0, -18.0, -90),
-    ("LOCK-F3-05", "F3", "F3_FikomFMRadio", -20.0, 68.0, 90),
-    ("LOCK-F3-06", "F3", "F3_FikomFMRadio", 48.0, 68.0, -90),
-    ("LOCK-F3-07", "F3", "F3_EmergencyStair", 62.0, -70.0, 90),
+    ("LOCK-01", "F1_DS_Dean", -92.0, -72.0, 90),
+    ("LOCK-02", "F1_DS_Dean", -92.0, -44.0, 90),
+    ("LOCK-03", "F1_SS_Shop", -92.0, -24.0, 90),
+    ("LOCK-04", "F1_SS_Shop", -92.0, 0.0, 90),
+    ("LOCK-05", "F1_VD1_Office", -56.0, -28.0, -90),
+    ("LOCK-06", "F1_VD3_Office", -56.0, 2.0, -90),
+    ("LOCK-07", "F1_DeanCorridor", -36.0, -56.0, -90),
+    ("LOCK-08", "F1_MR_Meeting", -28.0, -58.0, 90),
+    ("LOCK-09", "F1_MR_Meeting", 6.0, -40.0, -90),
+    ("LOCK-10", "F1_VD2_Office", -28.0, -18.0, 90),
+    ("LOCK-11", "F1_AR_Admin", 6.0, -4.0, -90),
+    ("LOCK-12", "F1_WS_WorkingSpace", 14.0, -60.0, 90),
+    ("LOCK-13", "F1_WS_WorkingSpace", 42.0, -10.0, -90),
+    ("LOCK-14", "F1_KT_Kitchen", 22.0, -76.0, 0),
+    ("LOCK-15", "F1_KT_Kitchen", 78.0, -76.0, 0),
+    ("LOCK-16", "F1_WH_North", 62.0, -63.0, -90),
+    ("LOCK-17", "F1_VD4_Office", 52.0, -32.0, 90),
+    ("LOCK-18", "F1_GR_Guest", 94.0, -36.0, -90),
+    ("LOCK-19", "F1_ProdiTI", 101.0, -58.0, 90),
+    ("LOCK-20", "F1_ProdiSI", 135.0, -58.0, -90),
+    ("LOCK-21", "F1_AR_ArchiveEast", 148.0, -34.0, -90),
+    ("LOCK-22", "F1_ER1_Logistics", 52.0, 4.0, 90),
+    ("LOCK-23", "F1_ER2_Archive", 100.0, -4.0, -90),
+    ("LOCK-24", "F1_EL_StudentExec", 52.0, 20.0, 90),
+    ("LOCK-25", "F1_EL_StudentExec", 98.0, 34.0, -90),
+    ("LOCK-26", "F1_LR_Lecturer", 148.0, -8.0, -90),
+    ("LOCK-27", "F1_LR_Lecturer", 148.0, 32.0, -90),
+    ("LOCK-28", "F1_LR_Lecturer", 148.0, 74.0, -90),
 ]
 
 # 12 Under-Desk Hiding Spots
 UNDER_DESKS = [
-    ("DESK-B1-01", "B1", "B1_Archive", -70.0, -20.0),
-    ("DESK-B1-02", "B1", "B1_CanteenMusholla", 8.0, 44.0),
-    ("DESK-F1-01", "F1", "F1_TataUsaha", -76.0, 64.0),
-    ("DESK-F1-02", "F1", "F1_SecurityCCTV", 82.0, -34.0),
-    ("DESK-F1-03", "F1", "F1_MainLobby", -16.0, 18.0),
-    ("DESK-F2-01", "F2", "F2_Classroom201", -80.0, 28.0),
-    ("DESK-F2-02", "F2", "F2_Classroom201", -80.0, 56.0),
-    ("DESK-F2-03", "F2", "F2_Classroom202", -10.0, 30.0),
-    ("DESK-F2-04", "F2", "F2_Classroom203", 58.0, 28.0),
-    ("DESK-F2-05", "F2", "F2_MultimediaLab", -72.0, -24.0),
-    ("DESK-F2-06", "F2", "F2_ThesisDefenseRoom", 82.0, -24.0),
-    ("DESK-F3-01", "F3", "F3_MasterControlRoom", 18.0, -24.0),
+    ("DESK-01", "F1_DS_Dean", -74.0, -68.0),
+    ("DESK-02", "F1_MR_Meeting", -12.0, -44.0),
+    ("DESK-03", "F1_VD1_Office", -64.0, -20.0),
+    ("DESK-04", "F1_VD2_Office", -20.0, -18.0),
+    ("DESK-05", "F1_VD3_Office", -64.0, -2.0),
+    ("DESK-06", "F1_AR_Admin", -14.0, 2.0),
+    ("DESK-07", "F1_WS_WorkingSpace", 28.0, -16.0),
+    ("DESK-08", "F1_VD4_Office", 58.0, -39.0),
+    ("DESK-09", "F1_ProdiTI", 108.0, -56.0),
+    ("DESK-10", "F1_ProdiSI", 128.0, -56.0),
+    ("DESK-11", "F1_EL_StudentExec", 78.0, 22.0),
+    ("DESK-12", "F1_LR_Lecturer", 124.0, 24.0),
 ]
 
-# 8 CCTV Cameras + 1 Terminal in F1_SecurityCCTV
+# 16 CCTV Cameras mapped 1:1 to orange dots 01..16 on reference/dena/lantai1.jpeg
+# (cam_id, room, x, z, look_x, look_z)
 CCTV_CAMERAS = [
-    ("CAM-01", "B1", "B1_Archive", -34.0, -80.0, -86.0, -30.0),
-    ("CAM-02", "B1", "B1_Electrical", 40.0, -10.0, 0.0, -68.0),
-    ("CAM-03", "F1", "F1_MainLobby", 38.0, 10.0, -20.0, 54.0),
-    ("CAM-04", "F1", "F1_Auditorium", -34.0, -10.0, -90.0, -62.0),
-    ("CAM-05", "F2", "F2_Classroom202", 20.0, 10.0, -20.0, 48.0),
-    ("CAM-06", "F2", "F2_ThesisDefenseRoom", 52.0, -78.0, 88.0, -32.0),
-    ("CAM-07", "F3", "F3_TVGreenScreenStudio", -34.0, -78.0, -82.0, 28.0),
-    ("CAM-08", "F3", "F3_FikomFMRadio", 48.0, 10.0, 4.0, 52.0),
+    ("CAM-01", "F1_OS_West", -107.0, -78.0, -148.0, -36.0),
+    ("CAM-02", "F1_OS_West", -107.0, -68.0, -146.0, -12.0),
+    ("CAM-03", "F1_SS_Shop", -77.0, -31.0, -90.0, -4.0),
+    ("CAM-04", "F1_DeanCorridor", -50.0, -63.0, -42.0, -10.0),
+    ("CAM-05", "F1_MR_Meeting", 7.0, -63.0, -22.0, -42.0),
+    ("CAM-06", "F1_AR_Admin", -10.0, -23.0, -20.0, 2.0),
+    ("CAM-07", "F1_WS_WorkingSpace", 34.0, -63.0, 30.0, -18.0),
+    ("CAM-08", "F1_KT_Kitchen", 134.0, -76.0, 30.0, -73.0),
+    ("CAM-09", "F1_ER1_Logistics", 46.0, -14.0, 68.0, -2.0),
+    ("CAM-10", "F1_LR_Lecturer", 124.0, -22.0, 128.0, 24.0),
+    ("CAM-11", "F1_AR_ArchiveEast", 149.0, -31.0, 118.0, -24.0),
+    ("CAM-12", "F1_AR_ArchiveEast", 149.0, -63.0, 144.0, -34.0),
+    ("CAM-13", "F1_LR_Lecturer", 107.0, 82.0, 132.0, 28.0),
+    ("CAM-14", "F1_LR_Lecturer", 149.0, 82.0, 122.0, 26.0),
+    ("CAM-15", "F1_OS_Front", 42.0, 74.0, 8.0, 48.0),
+    ("CAM-16", "F1_OS_Front", 42.0, 82.0, -38.0, 62.0),
 ]
 
-# 2 Exit Shutters in B1_ParkingShutter
+# 20 Non-overlapping lobby SpawnLocations in F1_WS_WorkingSpace (4x5 grid)
+SPAWN_POSITIONS: list[tuple[float, float, float]] = [
+    (16.0 + col * 6.5, 0.5, -56.0 + row * 6.5) for row in range(4) for col in range(5)
+]
+
+# 2 Final Exit Shutters (South OS_Front Gate & West OS_West Gate)
 EXIT_SHUTTERS = [
-    ("EXIT-01", "B1", "B1_ParkingShutter", 78.0, -86.5, 22.0, 12.0, 0),
-    ("EXIT-02", "B1", "B1_ParkingShutter", 116.5, -24.0, 22.0, 12.0, 90),
+    ("EXIT-01", "F1_OS_Front", -32.0, 85.0, 24.0, 12.0, 0),
+    ("EXIT-02", "F1_OS_West", -175.0, -34.0, 24.0, 12.0, 90),
 ]
 
-# 20 Non-overlapping lobby SpawnLocations inside F1_MainLobby (4 x 5 grid)
-SPAWN_POSITIONS: list[tuple[float, float, float]] = []
-for row in range(4):
-    for col in range(5):
-        sx = -18.0 + col * 9.0
-        sz = 34.0 + row * 9.0
-        SPAWN_POSITIONS.append((sx, 0.5, sz))
+# Emergency Terminal (FikomRadioConsole tag preserved) & CCTV Monitor Terminal
+RADIO_CONSOLE = ("RADIO-FIKOM-FM", "F1_ER2_Archive", 88.0, 2.0)
+CCTV_TERMINAL = ("CCTV_TERMINAL", "F1_AR_Admin", -12.0, 4.0)
 
-# 24 Interior Doors: (id, floor, room, x, z, width, rot_y)
-DOORS = [
-    # B1 (6)
-    ("DOOR-B1-01", "B1", "B1_Archive", -27.0, -32.0, 12.0, 90),
-    ("DOOR-B1-02", "B1", "B1_Archive", -74.0, 0.0, 12.0, 0),
-    ("DOOR-B1-03", "B1", "B1_Darkroom", -43.0, 44.0, 12.0, 90),
-    ("DOOR-B1-04", "B1", "B1_Electrical", 10.0, 0.0, 12.0, 0),
-    ("DOOR-B1-05", "B1", "B1_ParkingShutter", 45.0, -36.0, 12.0, 90),
-    ("DOOR-B1-06", "B1", "B1_ParkingShutter", 45.0, 44.0, 12.0, 90),
-    # F1 (6)
-    ("DOOR-F1-01", "F1", "F1_Auditorium", -27.0, -32.0, 12.0, 90),
-    ("DOOR-F1-02", "F1", "F1_TataUsaha", -43.0, 44.0, 12.0, 90),
-    ("DOOR-F1-03", "F1", "F1_MainLobby", 10.0, 0.0, 12.0, 0),
-    ("DOOR-F1-04", "F1", "F1_SecurityCCTV", 45.0, -44.0, 12.0, 90),
-    ("DOOR-F1-05", "F1", "F1_Restroom", 45.0, 36.0, 12.0, 90),
-    ("DOOR-F1-06", "F1", "F1_Restroom", 82.0, -11.0, 12.0, 0),
-    # F2 (7)
-    ("DOOR-F2-01", "F2", "F2_MultimediaLab", -27.0, -32.0, 12.0, 90),
-    ("DOOR-F2-02", "F2", "F2_ThesisDefenseRoom", 45.0, -32.0, 12.0, 90),
-    ("DOOR-F2-03", "F2", "F2_Classroom201", -80.0, 0.0, 12.0, 0),
-    ("DOOR-F2-04", "F2", "F2_Classroom202", -10.0, 0.0, 12.0, 0),
-    ("DOOR-F2-05", "F2", "F2_Classroom203", 68.0, 0.0, 12.0, 0),
-    ("DOOR-F2-06", "F2", "F2_Classroom202", -45.0, 44.0, 12.0, 90),
-    ("DOOR-F2-07", "F2", "F2_Classroom203", 25.0, 44.0, 12.0, 90),
-    # F3 (5)
-    ("DOOR-F3-01", "F3", "F3_TVGreenScreenStudio", -27.0, -32.0, 12.0, 90),
-    ("DOOR-F3-02", "F3", "F3_TVGreenScreenStudio", -27.0, 44.0, 12.0, 90),
-    ("DOOR-F3-03", "F3", "F3_FikomFMRadio", 14.0, 0.0, 12.0, 0),
-    ("DOOR-F3-04", "F3", "F3_EmergencyStair", 55.0, -36.0, 12.0, 90),
-    ("DOOR-F3-05", "F3", "F3_EmergencyStair", 55.0, 44.0, 12.0, 90),
-]
-
-# Waypoint graph: 56 nodes across all 4 floors + Stairwell A & B transitions
-WAYPOINTS: list[tuple[str, str, str, float, float, float, list[str]]] = [
-    # B1 (14 nodes)
-    ("WP_B1_ARC_N", "B1", "B1_Archive", -74, -15, -62, ["WP_B1_ARC_C"]),
-    ("WP_B1_ARC_C", "B1", "B1_Archive", -74, -15, -32, ["WP_B1_ARC_N", "WP_B1_ARC_E", "WP_B1_DRK_N"]),
-    ("WP_B1_ARC_E", "B1", "B1_Archive", -40, -15, -32, ["WP_B1_ARC_C", "WP_B1_ELC_W"]),
-    ("WP_B1_ELC_W", "B1", "B1_Electrical", -10, -15, -32, ["WP_B1_ARC_E", "WP_B1_STAIR_A", "WP_B1_ELC_C"]),
-    ("WP_B1_STAIR_A", "B1", "B1_Electrical", -10, -15, -56, ["WP_B1_ELC_W", "WP_F1_STAIR_A"]),
-    ("WP_B1_ELC_C", "B1", "B1_Electrical", 10, -15, -32, ["WP_B1_ELC_W", "WP_B1_ELC_E", "WP_B1_CAN_C"]),
-    ("WP_B1_ELC_E", "B1", "B1_Electrical", 34, -15, -36, ["WP_B1_ELC_C", "WP_B1_PRK_N"]),
-    ("WP_B1_DRK_N", "B1", "B1_Darkroom", -74, -15, 22, ["WP_B1_ARC_C", "WP_B1_DRK_S"]),
-    ("WP_B1_DRK_S", "B1", "B1_Darkroom", -74, -15, 44, ["WP_B1_DRK_N", "WP_B1_CAN_W"]),
-    ("WP_B1_CAN_W", "B1", "B1_CanteenMusholla", -28, -15, 44, ["WP_B1_DRK_S", "WP_B1_CAN_C"]),
-    ("WP_B1_CAN_C", "B1", "B1_CanteenMusholla", 10, -15, 44, ["WP_B1_CAN_W", "WP_B1_ELC_C", "WP_B1_PRK_S"]),
-    ("WP_B1_PRK_N", "B1", "B1_ParkingShutter", 74, -15, -36, ["WP_B1_ELC_E", "WP_B1_PRK_EXIT", "WP_B1_PRK_S"]),
-    ("WP_B1_PRK_EXIT", "B1", "B1_ParkingShutter", 78, -15, -70, ["WP_B1_PRK_N"]),
-    ("WP_B1_PRK_S", "B1", "B1_ParkingShutter", 74, -15, 42, ["WP_B1_CAN_C", "WP_B1_PRK_N", "WP_B1_STAIR_B"]),
-    ("WP_B1_STAIR_B", "B1", "B1_ParkingShutter", 96, -15, 44, ["WP_B1_PRK_S", "WP_F1_STAIR_B"]),
-    # F1 (15 nodes)
-    ("WP_F1_AUD_N", "F1", "F1_Auditorium", -74, 3, -64, ["WP_F1_AUD_C"]),
-    ("WP_F1_AUD_C", "F1", "F1_Auditorium", -74, 3, -32, ["WP_F1_AUD_N", "WP_F1_AUD_E"]),
-    ("WP_F1_AUD_E", "F1", "F1_Auditorium", -40, 3, -32, ["WP_F1_AUD_C", "WP_F1_COR_W"]),
-    ("WP_F1_COR_W", "F1", "F1_Corridor", -10, 3, -32, ["WP_F1_AUD_E", "WP_F1_STAIR_A", "WP_F1_COR_C"]),
-    ("WP_F1_STAIR_A", "F1", "F1_Corridor", -10, 3, -56, ["WP_F1_COR_W", "WP_B1_STAIR_A", "WP_F2_STAIR_A"]),
-    ("WP_F1_COR_C", "F1", "F1_Corridor", 10, 3, -32, ["WP_F1_COR_W", "WP_F1_COR_E", "WP_F1_LOB_N"]),
-    ("WP_F1_COR_E", "F1", "F1_Corridor", 34, 3, -44, ["WP_F1_COR_C", "WP_F1_SEC_C"]),
-    ("WP_F1_SEC_C", "F1", "F1_SecurityCCTV", 78, 3, -44, ["WP_F1_COR_E", "WP_F1_RST_N"]),
-    ("WP_F1_TU_C", "F1", "F1_TataUsaha", -74, 3, 44, ["WP_F1_TU_E"]),
-    ("WP_F1_TU_E", "F1", "F1_TataUsaha", -56, 3, 44, ["WP_F1_TU_C", "WP_F1_LOB_W"]),
-    ("WP_F1_LOB_N", "F1", "F1_MainLobby", 10, 3, 18, ["WP_F1_COR_C", "WP_F1_LOB_C"]),
-    ("WP_F1_LOB_W", "F1", "F1_MainLobby", -26, 3, 44, ["WP_F1_TU_E", "WP_F1_LOB_C"]),
-    ("WP_F1_LOB_C", "F1", "F1_MainLobby", 10, 3, 44, ["WP_F1_LOB_N", "WP_F1_LOB_W", "WP_F1_RST_W"]),
-    ("WP_F1_RST_N", "F1", "F1_Restroom", 78, 3, 14, ["WP_F1_SEC_C", "WP_F1_RST_W"]),
-    ("WP_F1_RST_W", "F1", "F1_Restroom", 68, 3, 36, ["WP_F1_LOB_C", "WP_F1_RST_N", "WP_F1_STAIR_B"]),
-    ("WP_F1_STAIR_B", "F1", "F1_Restroom", 96, 3, 44, ["WP_F1_RST_W", "WP_B1_STAIR_B", "WP_F2_STAIR_B"]),
-    # F2 (14 nodes)
-    ("WP_F2_LAB_N", "F2", "F2_MultimediaLab", -74, 21, -60, ["WP_F2_LAB_C"]),
-    ("WP_F2_LAB_C", "F2", "F2_MultimediaLab", -74, 21, -32, ["WP_F2_LAB_N", "WP_F2_BAL_W", "WP_F2_C201_C"]),
-    ("WP_F2_BAL_W", "F2", "F2_VoidBalcony", -10, 21, -32, ["WP_F2_LAB_C", "WP_F2_STAIR_A", "WP_F2_BAL_C"]),
-    ("WP_F2_STAIR_A", "F2", "F2_VoidBalcony", -10, 21, -56, ["WP_F2_BAL_W", "WP_F1_STAIR_A", "WP_F3_STAIR_A"]),
-    ("WP_F2_BAL_C", "F2", "F2_VoidBalcony", 10, 21, -32, ["WP_F2_BAL_W", "WP_F2_BAL_E", "WP_F2_C202_N"]),
-    ("WP_F2_BAL_E", "F2", "F2_VoidBalcony", 34, 21, -32, ["WP_F2_BAL_C", "WP_F2_DEF_C"]),
-    ("WP_F2_DEF_C", "F2", "F2_ThesisDefenseRoom", 78, 21, -32, ["WP_F2_BAL_E", "WP_F2_C203_C"]),
-    ("WP_F2_C201_C", "F2", "F2_Classroom201", -80, 21, 44, ["WP_F2_LAB_C", "WP_F2_C202_C"]),
-    ("WP_F2_C202_N", "F2", "F2_Classroom202", -10, 21, 18, ["WP_F2_BAL_C", "WP_F2_C202_C"]),
-    ("WP_F2_C202_C", "F2", "F2_Classroom202", -10, 21, 44, ["WP_F2_C201_C", "WP_F2_C202_N", "WP_F2_C203_C"]),
-    ("WP_F2_C203_C", "F2", "F2_Classroom203", 68, 21, 40, ["WP_F2_C202_C", "WP_F2_DEF_C", "WP_F2_STAIR_B"]),
-    ("WP_F2_STAIR_B", "F2", "F2_Classroom203", 96, 21, 44, ["WP_F2_C203_C", "WP_F1_STAIR_B", "WP_F3_STAIR_B"]),
-    # F3 (13 nodes)
-    ("WP_F3_TV_N", "F3", "F3_TVGreenScreenStudio", -74, 39, -56, ["WP_F3_TV_C"]),
-    ("WP_F3_TV_C", "F3", "F3_TVGreenScreenStudio", -74, 39, -10, ["WP_F3_TV_N", "WP_F3_TV_S", "WP_F3_MCR_W"]),
-    ("WP_F3_TV_S", "F3", "F3_TVGreenScreenStudio", -74, 39, 44, ["WP_F3_TV_C", "WP_F3_FM_W"]),
-    ("WP_F3_MCR_W", "F3", "F3_MasterControlRoom", -10, 39, -32, ["WP_F3_TV_C", "WP_F3_STAIR_A", "WP_F3_MCR_C"]),
-    ("WP_F3_STAIR_A", "F3", "F3_MasterControlRoom", -10, 39, -56, ["WP_F3_MCR_W", "WP_F2_STAIR_A"]),
-    ("WP_F3_MCR_C", "F3", "F3_MasterControlRoom", 20, 39, -36, ["WP_F3_MCR_W", "WP_F3_FM_N", "WP_F3_EMG_N"]),
-    ("WP_F3_FM_W", "F3", "F3_FikomFMRadio", -10, 39, 44, ["WP_F3_TV_S", "WP_F3_FM_C"]),
-    ("WP_F3_FM_N", "F3", "F3_FikomFMRadio", 14, 39, 18, ["WP_F3_MCR_C", "WP_F3_FM_C"]),
-    ("WP_F3_FM_C", "F3", "F3_FikomFMRadio", 14, 39, 44, ["WP_F3_FM_W", "WP_F3_FM_N", "WP_F3_EMG_S"]),
-    ("WP_F3_EMG_N", "F3", "F3_EmergencyStair", 78, 39, -36, ["WP_F3_MCR_C", "WP_F3_EMG_S"]),
-    ("WP_F3_EMG_S", "F3", "F3_EmergencyStair", 78, 39, 40, ["WP_F3_EMG_N", "WP_F3_FM_C", "WP_F3_STAIR_B"]),
-    ("WP_F3_STAIR_B", "F3", "F3_EmergencyStair", 96, 39, 44, ["WP_F3_EMG_S", "WP_F2_STAIR_B"]),
-]
-
-# Safe zones (Lobby + Extraction)
+# Safe Zones
 SAFE_ZONES = [
-    ("SAFE_LOBBY", "F1", "F1_MainLobby", "Lobby", 0.0, 48.0, 56.0, 46.0),
-    ("SAFE_EXTRACTION", "B1", "B1_ParkingShutter", "Extraction", 84.0, -56.0, 48.0, 44.0),
+    ("SAFE_LOBBY", "F1_WS_WorkingSpace", "Lobby", 29.0, -44.0, 32.0, 30.0),
+    ("SAFE_EXTRACTION", "F1_OS_Front", "Extraction", -32.0, 70.0, 38.0, 24.0),
 ]
 
-# ---------------------------------------------------------------------------
-# Roblox XML (.rbxmx) Encoding Helpers
-# ---------------------------------------------------------------------------
+# 24 Interior Doors: (id, room, x, z, width, rot_y)
+DOORS = [
+    ("DOOR-01", "F1_DS_Dean", -52.0, -52.0, 8.0, 90),
+    ("DOOR-02", "F1_TL_Dean", -42.0, -66.0, 6.0, 0),
+    ("DOOR-03", "F1_SS_Shop", -84.0, 8.0, 7.0, 0),
+    ("DOOR-04", "F1_VD1_Office", -52.0, -24.0, 6.0, 90),
+    ("DOOR-05", "F1_VD3_Office", -52.0, -2.0, 6.0, 90),
+    ("DOOR-06", "F1_DeanCorridor", -42.0, 8.0, 10.0, 0),
+    ("DOOR-07", "F1_MR_Meeting", -32.0, -50.0, 8.0, 90),
+    ("DOOR-08", "F1_VD2_Office", -32.0, -18.0, 6.0, 90),
+    ("DOOR-09", "F1_AR_Admin", -2.0, 8.0, 8.0, 0),
+    ("DOOR-10", "F1_WS_WorkingSpace", 28.0, 8.0, 12.0, 0),
+    ("DOOR-11", "F1_KT_Kitchen", 28.0, -66.0, 8.0, 0),
+    ("DOOR-12", "F1_WH_North", 56.0, -54.0, 6.0, 0),
+    ("DOOR-13", "F1_TL_Mid", 48.0, -49.0, 5.0, 90),
+    ("DOOR-14", "F1_VD4_Office", 56.0, -28.0, 6.0, 0),
+    ("DOOR-15", "F1_GR_Guest", 82.0, -28.0, 8.0, 0),
+    ("DOOR-16", "F1_ProdiTI", 108.0, -28.0, 8.0, 0),
+    ("DOOR-17", "F1_ProdiSI", 128.0, -28.0, 8.0, 0),
+    ("DOOR-18", "F1_AR_ArchiveEast", 145.0, -28.0, 6.0, 0),
+    ("DOOR-19", "F1_ER1_Logistics", 48.0, -4.0, 8.0, 90),
+    ("DOOR-20", "F1_ER2_Archive", 76.0, -4.0, 8.0, 90),
+    ("DOOR-21", "F1_EL_StudentExec", 76.0, 10.0, 8.0, 0),
+    ("DOOR-22", "F1_PR_Musholla", 48.0, 56.0, 8.0, 90),
+    ("DOOR-23", "F1_LR_Lecturer", 124.0, -18.0, 10.0, 0),
+    ("DOOR-24", "F1_ST_StairsSouth", 48.0, 78.0, 8.0, 90),
+]
+
+# 64 Bidirectional Waypoints covering ALL 29 canonical F1 rooms (100% connected!)
+WAYPOINT_DEFS: list[tuple[str, str, float, float, list[str]]] = [
+    ("WP_OSW_N", "F1_OS_West", -138, -56, ["WP_OSW_M", "WP_OSW_EXIT"]),
+    ("WP_OSW_EXIT", "F1_OS_West", -166, -34, ["WP_OSW_N", "WP_OSW_S"]),
+    ("WP_OSW_M", "F1_OS_West", -124, -24, ["WP_OSW_N", "WP_OSW_S"]),
+    ("WP_OSW_S", "F1_OS_West", -118, 22, ["WP_OSW_M", "WP_OSW_EXIT", "WP_OSF_W"]),
+    ("WP_OSF_W", "F1_OS_Front", -84, 24, ["WP_OSW_S", "WP_SS_C", "WP_GZ_W", "WP_OSF_MID"]),
+    ("WP_OSF_MID", "F1_OS_Front", -40, 24, ["WP_OSF_W", "WP_DNC_S", "WP_OSF_GATE", "WP_OSF_E"]),
+    ("WP_OSF_GATE", "F1_OS_Front", -32, 68, ["WP_OSF_MID", "WP_GZ_W", "WP_GZ_E"]),
+    ("WP_GZ_W", "F1_GZ_West", -67, 58, ["WP_OSF_W", "WP_OSF_GATE"]),
+    ("WP_GZ_E", "F1_GZ_East", 1, 58, ["WP_OSF_GATE", "WP_OSF_E"]),
+    ("WP_OSF_E", "F1_OS_Front", 28, 24, ["WP_OSF_MID", "WP_GZ_E", "WP_WS_S", "WP_AR_ADM", "WP_PR_DOOR", "WP_ST_DOOR"]),
+    ("WP_PR_DOOR", "F1_OS_Front", 38, 56, ["WP_OSF_E", "WP_PR_C", "WP_ST_DOOR"]),
+    ("WP_ST_DOOR", "F1_OS_Front", 38, 78, ["WP_OSF_E", "WP_PR_DOOR", "WP_ST_C"]),
+    ("WP_DS_C", "F1_DS_Dean", -72, -56, ["WP_DNC_N"]),
+    ("WP_TL_D", "F1_TL_Dean", -42, -72, ["WP_DNC_N", "WP_KT_W"]),
+    ("WP_DNC_N", "F1_DeanCorridor", -42, -52, ["WP_DS_C", "WP_TL_D", "WP_MR_W", "WP_DNC_M"]),
+    ("WP_DNC_M", "F1_DeanCorridor", -42, -24, ["WP_DNC_N", "WP_VD1_C", "WP_VD2_C", "WP_DNC_S"]),
+    ("WP_DNC_S", "F1_DeanCorridor", -42, -2, ["WP_DNC_M", "WP_VD3_C", "WP_OSF_MID"]),
+    ("WP_SS_C", "F1_SS_Shop", -84, -8, ["WP_OSF_W"]),
+    ("WP_VD1_C", "F1_VD1_Office", -63, -24, ["WP_DNC_M"]),
+    ("WP_VD3_C", "F1_VD3_Office", -63, -2, ["WP_DNC_S"]),
+    ("WP_MR_W", "F1_MR_Meeting", -24, -50, ["WP_DNC_N", "WP_MR_C"]),
+    ("WP_MR_C", "F1_MR_Meeting", -8, -50, ["WP_MR_W", "WP_KT_W"]),
+    ("WP_AR_MID", "F1_AR_ArchiveMid", -12, -30, ["WP_VD2_C"]),
+    ("WP_VD2_C", "F1_VD2_Office", -22, -18, ["WP_DNC_M", "WP_AR_MID", "WP_AR_ADM"]),
+    ("WP_AR_ADM", "F1_AR_Admin", -10, -2, ["WP_VD2_C", "WP_OSF_E", "WP_WS_S"]),
+    ("WP_WS_N", "F1_WS_WorkingSpace", 28, -52, ["WP_KT_C", "WP_WS_C", "WP_TL_M"]),
+    ("WP_WS_C", "F1_WS_WorkingSpace", 28, -24, ["WP_WS_N", "WP_WS_E", "WP_WS_S", "WP_ER1_W"]),
+    ("WP_WS_S", "F1_WS_WorkingSpace", 28, -2, ["WP_WS_C", "WP_AR_ADM", "WP_OSF_E"]),
+    ("WP_WS_E", "F1_WS_WorkingSpace", 62, -22, ["WP_WS_C", "WP_VD4_C", "WP_GR_C", "WP_HALL_E", "WP_ER1_W"]),
+    ("WP_KT_W", "F1_KT_Kitchen", -12, -73, ["WP_TL_D", "WP_MR_C", "WP_KT_C"]),
+    ("WP_KT_C", "F1_KT_Kitchen", 28, -73, ["WP_KT_W", "WP_WS_N", "WP_KT_E"]),
+    ("WP_KT_E", "F1_KT_Kitchen", 88, -73, ["WP_KT_C", "WP_WH_N", "WP_KT_FAR"]),
+    ("WP_KT_FAR", "F1_KT_Kitchen", 128, -73, ["WP_KT_E", "WP_PRODI_SI"]),
+    ("WP_WH_N", "F1_WH_North", 56, -60, ["WP_KT_E", "WP_TL_M"]),
+    ("WP_TL_M", "F1_TL_Mid", 56, -49, ["WP_WS_N", "WP_WH_N", "WP_VD4_C"]),
+    ("WP_VD4_C", "F1_VD4_Office", 56, -36, ["WP_TL_M", "WP_WS_E"]),
+    ("WP_GR_C", "F1_GR_Guest", 82, -36, ["WP_WS_E", "WP_HALL_E"]),
+    ("WP_HALL_E", "F1_WS_WorkingSpace", 108, -22, ["WP_WS_E", "WP_GR_C", "WP_PRODI_TI", "WP_PRODI_SI", "WP_LR_N"]),
+    ("WP_PRODI_TI", "F1_ProdiTI", 108, -48, ["WP_HALL_E", "WP_PRODI_SI"]),
+    ("WP_PRODI_SI", "F1_ProdiSI", 128, -48, ["WP_HALL_E", "WP_PRODI_TI", "WP_KT_FAR", "WP_AR_E"]),
+    ("WP_AR_E", "F1_AR_ArchiveEast", 145, -48, ["WP_PRODI_SI", "WP_LR_N"]),
+    ("WP_ER1_W", "F1_ER1_Logistics", 56, -4, ["WP_WS_C", "WP_WS_E", "WP_ER2_C"]),
+    ("WP_ER2_C", "F1_ER2_Archive", 90, -4, ["WP_ER1_W", "WP_EL_C"]),
+    ("WP_EL_C", "F1_EL_StudentExec", 76, 24, ["WP_ER2_C", "WP_EL_E", "WP_PR_C"]),
+    ("WP_EL_E", "F1_EL_StudentExec", 96, 24, ["WP_EL_C", "WP_LR_M"]),
+    ("WP_PR_C", "F1_PR_Musholla", 60, 56, ["WP_PR_DOOR", "WP_EL_C", "WP_ST_C"]),
+    ("WP_ST_C", "F1_ST_StairsSouth", 74, 78, ["WP_ST_DOOR", "WP_PR_C", "WP_LR_S"]),
+    ("WP_LR_N", "F1_LR_Lecturer", 126, -6, ["WP_HALL_E", "WP_AR_E", "WP_LR_M"]),
+    ("WP_LR_M", "F1_LR_Lecturer", 126, 28, ["WP_LR_N", "WP_EL_E", "WP_LR_S"]),
+    ("WP_LR_S", "F1_LR_Lecturer", 126, 68, ["WP_LR_M", "WP_ST_C"]),
+    # Extra 12 tactical patrol/flank waypoints for 62 total nodes (20P smooth AI navigation!)
+    ("WP_OSW_SW", "F1_OS_West", -156, 2, ["WP_OSW_EXIT", "WP_OSW_S"]),
+    ("WP_OSW_NW", "F1_OS_West", -156, -70, ["WP_OSW_N", "WP_OSW_EXIT"]),
+    ("WP_OSF_GZN", "F1_OS_Front", -32, 42, ["WP_OSF_MID", "WP_OSF_GATE"]),
+    ("WP_GZ_WS", "F1_GZ_West", -67, 70, ["WP_GZ_W", "WP_OSF_GATE"]),
+    ("WP_GZ_ES", "F1_GZ_East", 1, 70, ["WP_GZ_E", "WP_OSF_GATE"]),
+    ("WP_DS_W", "F1_DS_Dean", -86, -56, ["WP_DS_C"]),
+    ("WP_WS_NE", "F1_WS_WorkingSpace", 38, -52, ["WP_WS_N", "WP_WS_C"]),
+    ("WP_WS_SW", "F1_WS_WorkingSpace", 18, -12, ["WP_WS_C", "WP_WS_S", "WP_AR_ADM"]),
+    ("WP_KT_M", "F1_KT_Kitchen", 58, -73, ["WP_KT_C", "WP_KT_E"]),
+    ("WP_ER1_E", "F1_ER1_Logistics", 68, -4, ["WP_ER1_W", "WP_ER2_C"]),
+    ("WP_EL_W", "F1_EL_StudentExec", 58, 24, ["WP_EL_C"]),
+    ("WP_LR_SE", "F1_LR_Lecturer", 142, 68, ["WP_LR_S", "WP_LR_M"]),
+]
+
+# Enforce symmetry automatically
+_WP_MAP: dict[str, set[str]] = {w[0]: set(w[4]) for w in WAYPOINT_DEFS}
+for wid, _, _, _, nbrs in WAYPOINT_DEFS:
+    for n in list(nbrs):
+        if n in _WP_MAP:
+            _WP_MAP[n].add(wid)
+WAYPOINTS = [
+    (w[0], w[1], w[2], w[3], sorted(_WP_MAP[w[0]])) for w in WAYPOINT_DEFS
+]
 
 
-def encode_attributes(attrs: dict[str, Any]) -> str:
-    """Encode Roblox BinaryString AttributesSerialize format."""
-    if not attrs:
-        return ""
-    buf = bytearray()
-    items = sorted(attrs.items(), key=lambda kv: kv[0])
-    buf.extend(struct.pack("<I", len(items)))
-    for key, val in items:
-        kb = key.encode("utf-8")
-        buf.extend(struct.pack("<I", len(kb)))
-        buf.extend(kb)
-        if isinstance(val, bool):
-            buf.append(0x03)
-            buf.append(1 if val else 0)
-        elif isinstance(val, (int, float)):
-            buf.append(0x06)
-            buf.extend(struct.pack("<d", float(val)))
-        elif isinstance(val, str):
-            vb = val.encode("utf-8")
-            buf.append(0x02)
-            buf.extend(struct.pack("<I", len(vb)))
-            buf.extend(vb)
-        else:
-            raise TypeError(f"Unsupported attribute type for {key}: {type(val)}")
-    return base64.b64encode(bytes(buf)).decode("ascii")
+# ---------------------------------------------------------------------------
+# XML Helpers
+# ---------------------------------------------------------------------------
 
 
 def encode_tags(tags: list[str]) -> str:
-    if not tags:
-        return ""
-    raw = b"\x00".join(t.encode("utf-8") for t in tags)
-    return base64.b64encode(raw).decode("ascii")
+    return base64.b64encode(b"\x00".join(t.encode("utf-8") for t in tags)).decode("ascii")
 
 
-def rot_y_matrix(deg: float) -> tuple[float, ...]:
-    rad = math.radians(deg)
-    c = math.cos(rad)
-    s = math.sin(rad)
+def rot_y(deg: float) -> tuple[float, ...]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
     return (c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c)
 
 
-def rot_x_matrix(deg: float) -> tuple[float, ...]:
-    rad = math.radians(deg)
-    c = math.cos(rad)
-    s = math.sin(rad)
-    return (1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c)
-
-
-def look_at_matrix(px: float, py: float, pz: float, tx: float, ty: float, tz: float) -> tuple[float, ...]:
+def look_at(px: float, py: float, pz: float, tx: float, ty: float, tz: float) -> tuple[float, ...]:
     fx, fy, fz = tx - px, ty - py, tz - pz
     fl = math.sqrt(fx * fx + fy * fy + fz * fz) or 1.0
-    fx, fy, fz = fx / fl, fy / fl, fz / fl
-    # Back = -forward
-    bx, by, bz = -fx, -fy, -fz
-    # Right = up x back (up = 0,1,0)
+    bx, by, bz = -fx / fl, -fy / fl, -fz / fl
     rx, ry, rz = bz, 0.0, -bx
     rl = math.sqrt(rx * rx + rz * rz)
-    if rl < 1e-4:
-        rx, ry, rz = 1.0, 0.0, 0.0
-    else:
-        rx, rz = rx / rl, rz / rl
-    # Up = back x right
+    rx, rz = (1.0, 0.0) if rl < 1e-4 else (rx / rl, rz / rl)
     ux = by * rz - bz * ry
     uy = bz * rx - bx * rz
     uz = bx * ry - by * rx
@@ -524,1562 +435,864 @@ def look_at_matrix(px: float, py: float, pz: float, tx: float, ty: float, tz: fl
 
 
 @dataclass
-class RefCounter:
-    value: int = 0
+class Refs:
+    n: int = 0
 
     def next(self) -> str:
-        self.value += 1
-        return f"RBX{self.value:06d}"
+        self.n += 1
+        return f"RBX{self.n:06d}"
 
 
 @dataclass
-class WorldStats:
-    parts_per_floor: dict[str, int] = field(default_factory=lambda: {f: 0 for f in FLOOR_ORDER})
-    tag_counts: dict[str, int] = field(default_factory=dict)
-    surface_guis: int = 0
+class Stats:
+    parts: int = 0
+    tags: dict[str, int] = field(default_factory=dict)
+    guis: int = 0
     lights: int = 0
 
-    def record_part(self, floor: str, tags: list[str] | None = None):
-        self.parts_per_floor[floor] = self.parts_per_floor.get(floor, 0) + 1
+    def add(self, tags: list[str] | None = None):
+        self.parts += 1
         if tags:
             for t in tags:
-                self.tag_counts[t] = self.tag_counts.get(t, 0) + 1
+                self.tags[t] = self.tags.get(t, 0) + 1
 
 
-def add_prop_string(props: ET.Element, name: str, val: str) -> None:
-    el = ET.SubElement(props, "string", {"name": name})
-    el.text = val
+def p_str(p: ET.Element, k: str, v: str):
+    ET.SubElement(p, "string", {"name": k}).text = v
 
 
-def add_prop_bool(props: ET.Element, name: str, val: bool) -> None:
-    el = ET.SubElement(props, "bool", {"name": name})
-    el.text = "true" if val else "false"
+def p_bool(p: ET.Element, k: str, v: bool):
+    ET.SubElement(p, "bool", {"name": k}).text = "true" if v else "false"
 
 
-def add_prop_float(props: ET.Element, name: str, val: float) -> None:
-    el = ET.SubElement(props, "float", {"name": name})
-    el.text = f"{val:.4f}"
+def p_flt(p: ET.Element, k: str, v: float):
+    ET.SubElement(p, "float", {"name": k}).text = f"{v:.4f}"
 
 
-def add_prop_int(props: ET.Element, name: str, val: int) -> None:
-    el = ET.SubElement(props, "int", {"name": name})
-    el.text = str(val)
+def p_int(p: ET.Element, k: str, v: int):
+    ET.SubElement(p, "int", {"name": k}).text = str(v)
 
 
-def add_prop_token(props: ET.Element, name: str, val: int) -> None:
-    el = ET.SubElement(props, "token", {"name": name})
-    el.text = str(val)
+def p_tok(p: ET.Element, k: str, v: int):
+    ET.SubElement(p, "token", {"name": k}).text = str(v)
 
 
-def add_prop_vector3(props: ET.Element, name: str, x: float, y: float, z: float) -> None:
-    v = ET.SubElement(props, "Vector3", {"name": name})
-    ET.SubElement(v, "X").text = f"{x:.3f}"
-    ET.SubElement(v, "Y").text = f"{y:.3f}"
-    ET.SubElement(v, "Z").text = f"{z:.3f}"
+def p_vec3(p: ET.Element, k: str, x: float, y: float, z: float):
+    el = ET.SubElement(p, "Vector3", {"name": k})
+    ET.SubElement(el, "X").text = f"{x:.3f}"
+    ET.SubElement(el, "Y").text = f"{y:.3f}"
+    ET.SubElement(el, "Z").text = f"{z:.3f}"
 
 
-def add_prop_color3(props: ET.Element, name: str, r: int, g: int, b: int) -> None:
-    c = ET.SubElement(props, "Color3", {"name": name})
-    ET.SubElement(c, "R").text = f"{r / 255.0:.4f}"
-    ET.SubElement(c, "G").text = f"{g / 255.0:.4f}"
-    ET.SubElement(c, "B").text = f"{b / 255.0:.4f}"
+def p_col3(p: ET.Element, k: str, r: int, g: int, b: int):
+    el = ET.SubElement(p, "Color3", {"name": k})
+    ET.SubElement(el, "R").text = f"{r / 255.0:.4f}"
+    ET.SubElement(el, "G").text = f"{g / 255.0:.4f}"
+    ET.SubElement(el, "B").text = f"{b / 255.0:.4f}"
 
 
-def add_prop_color3_float(props: ET.Element, name: str, r: float, g: float, b: float) -> None:
-    c = ET.SubElement(props, "Color3", {"name": name})
-    ET.SubElement(c, "R").text = f"{r:.4f}"
-    ET.SubElement(c, "G").text = f"{g:.4f}"
-    ET.SubElement(c, "B").text = f"{b:.4f}"
-
-
-def add_prop_cframe(
-    props: ET.Element, name: str, x: float, y: float, z: float, rot: tuple[float, ...] | None = None
-) -> None:
-    cf = ET.SubElement(props, "CoordinateFrame", {"name": name})
+def p_cf(p: ET.Element, k: str, x: float, y: float, z: float, r: tuple[float, ...] | None = None):
+    cf = ET.SubElement(p, "CoordinateFrame", {"name": k})
     ET.SubElement(cf, "X").text = f"{x:.3f}"
     ET.SubElement(cf, "Y").text = f"{y:.3f}"
     ET.SubElement(cf, "Z").text = f"{z:.3f}"
-    r = rot or (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
-    labels = ("R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22")
-    for lbl, val in zip(labels, r):
+    m = r or (1, 0, 0, 0, 1, 0, 0, 0, 1)
+    for lbl, val in zip(("R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22"), m):
         ET.SubElement(cf, lbl).text = f"{val:.4f}"
 
 
-def make_folder(parent: ET.Element, refs: RefCounter, name: str) -> ET.Element:
-    item = ET.SubElement(parent, "Item", {"class": "Folder", "referent": refs.next()})
-    props = ET.SubElement(item, "Properties")
-    add_prop_string(props, "Name", name)
-    return item
+def folder(parent: ET.Element, refs: Refs, name: str) -> ET.Element:
+    it = ET.SubElement(parent, "Item", {"class": "Folder", "referent": refs.next()})
+    p_str(ET.SubElement(it, "Properties"), "Name", name)
+    return it
 
 
-def make_part(
+def part(
     parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    floor: str,
+    refs: Refs,
+    st: Stats,
     name: str,
     pos: tuple[float, float, float],
     size: tuple[float, float, float],
     rgb: tuple[int, int, int],
-    material: str = "Concrete",
+    mat: str = "Concrete",
     *,
-    class_name: str = "Part",
+    cls: str = "Part",
     rot: tuple[float, ...] | None = None,
-    can_collide: bool = True,
-    cast_shadow: bool = True,
-    transparency: float = 0.0,
-    reflectance: float = 0.0,
+    collide: bool = True,
+    shadow: bool = True,
+    trans: float = 0.0,
+    refl: float = 0.0,
     tags: list[str] | None = None,
-    attrs: dict[str, Any] | None = None,
 ) -> ET.Element:
-    item = ET.SubElement(parent, "Item", {"class": class_name, "referent": refs.next()})
-    props = ET.SubElement(item, "Properties")
-    add_prop_string(props, "Name", name)
-    add_prop_bool(props, "Anchored", True)
-    add_prop_bool(props, "CanCollide", can_collide)
-    add_prop_bool(props, "CanQuery", can_collide or bool(tags))
-    add_prop_bool(props, "CastShadow", cast_shadow)
-    add_prop_cframe(props, "CFrame", pos[0], pos[1], pos[2], rot)
-    add_prop_vector3(props, "size", size[0], size[1], size[2])
-    add_prop_token(props, "Material", MAT.get(material, MAT["Concrete"]))
-    add_prop_float(props, "Transparency", transparency)
-    add_prop_float(props, "Reflectance", reflectance)
-    add_prop_token(props, "TopSurface", 0)
-    add_prop_token(props, "BottomSurface", 0)
-    # Roblox Color3uint8 packs 0xFFRRGGBB
+    it = ET.SubElement(parent, "Item", {"class": cls, "referent": refs.next()})
+    pr = ET.SubElement(it, "Properties")
+    p_str(pr, "Name", name)
+    p_bool(pr, "Anchored", True)
+    p_bool(pr, "CanCollide", collide)
+    p_bool(pr, "CanQuery", collide or bool(tags))
+    p_bool(pr, "CastShadow", shadow)
+    p_cf(pr, "CFrame", pos[0], pos[1], pos[2], rot)
+    p_vec3(pr, "size", size[0], size[1], size[2])
+    p_tok(pr, "Material", MAT.get(mat, MAT["Concrete"]))
+    p_flt(pr, "Transparency", trans)
+    p_flt(pr, "Reflectance", refl)
+    p_tok(pr, "TopSurface", 0)
+    p_tok(pr, "BottomSurface", 0)
     r, g, b = rgb
     packed = (0xFF << 24) | (max(0, min(255, r)) << 16) | (max(0, min(255, g)) << 8) | max(0, min(255, b))
-    c8 = ET.SubElement(props, "Color3uint8", {"name": "Color3uint8"})
-    c8.text = str(packed)
-    if class_name == "SpawnLocation":
-        add_prop_bool(props, "Neutral", True)
-        add_prop_int(props, "Duration", 0)
-        add_prop_bool(props, "Enabled", True)
+    ET.SubElement(pr, "Color3uint8", {"name": "Color3uint8"}).text = str(packed)
+    if cls == "SpawnLocation":
+        p_bool(pr, "Neutral", True)
+        p_int(pr, "Duration", 0)
+        p_bool(pr, "Enabled", True)
     if tags:
-        bs = ET.SubElement(props, "BinaryString", {"name": "Tags"})
-        bs.text = encode_tags(tags)
-    # Note: Attributes are bound deterministically at runtime by PropBinder.luau
-    # so Roblox Studio never encounters hand-rolled binary AttributesSerialize blobs.
-    stats.record_part(floor, tags)
-    return item
+        ET.SubElement(pr, "BinaryString", {"name": "Tags"}).text = encode_tags(tags)
+    st.add(tags)
+    return it
 
 
-def add_surface_sign(
-    part_item: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
+def sign_gui(
+    host: ET.Element,
+    refs: Refs,
+    st: Stats,
     face: str,
-    title_text: str,
-    subtitle_text: str = "",
-    bg_rgb: tuple[int, int, int] = (18, 22, 26),
-    fg_rgb: tuple[int, int, int] = (234, 228, 214),
-    accent_rgb: tuple[int, int, int] = (235, 142, 42),
-) -> None:
-    sg = ET.SubElement(part_item, "Item", {"class": "SurfaceGui", "referent": refs.next()})
-    sg_props = ET.SubElement(sg, "Properties")
-    add_prop_string(sg_props, "Name", "SignGui")
-    add_prop_bool(sg_props, "Active", False)
-    add_prop_bool(sg_props, "AlwaysOnTop", False)
-    add_prop_token(sg_props, "Face", NORMAL_ID.get(face, NORMAL_ID["Front"]))
-    add_prop_float(sg_props, "LightInfluence", 0.35)
-    add_prop_float(sg_props, "MaxDistance", 90.0)
-    # Main title label
+    title: str,
+    sub: str = "",
+    bg: tuple[int, int, int] = (14, 38, 28),
+    fg: tuple[int, int, int] = (242, 236, 220),
+    acc: tuple[int, int, int] = UMI_GOLD,
+):
+    sg = ET.SubElement(host, "Item", {"class": "SurfaceGui", "referent": refs.next()})
+    sp = ET.SubElement(sg, "Properties")
+    p_str(sp, "Name", "SignGui")
+    p_bool(sp, "AlwaysOnTop", False)
+    p_tok(sp, "Face", NORMAL_ID.get(face, NORMAL_ID["Front"]))
+    p_flt(sp, "LightInfluence", 0.35)
+    p_flt(sp, "MaxDistance", 95.0)
     lbl = ET.SubElement(sg, "Item", {"class": "TextLabel", "referent": refs.next()})
     lp = ET.SubElement(lbl, "Properties")
-    add_prop_string(lp, "Name", "TitleLabel")
-    add_prop_string(lp, "Text", title_text)
-    add_prop_bool(lp, "TextScaled", True)
-    add_prop_bool(lp, "TextWrapped", True)
-    add_prop_token(lp, "Font", FONT["GothamBold"])
-    add_prop_color3(lp, "BackgroundColor3", *bg_rgb)
-    add_prop_float(lp, "BackgroundTransparency", 0.05)
-    add_prop_color3(lp, "TextColor3", *fg_rgb)
+    p_str(lp, "Name", "TitleLabel")
+    p_str(lp, "Text", title)
+    p_bool(lp, "TextScaled", True)
+    p_bool(lp, "TextWrapped", True)
+    p_tok(lp, "Font", FONT["GothamBold"])
+    p_col3(lp, "BackgroundColor3", *bg)
+    p_flt(lp, "BackgroundTransparency", 0.05)
+    p_col3(lp, "TextColor3", *fg)
     sz = ET.SubElement(lp, "UDim2", {"name": "Size"})
-    ET.SubElement(sz, "XS").text = "1"
-    ET.SubElement(sz, "XO").text = "0"
-    ET.SubElement(sz, "YS").text = "0.62" if subtitle_text else "1"
-    ET.SubElement(sz, "YO").text = "0"
-    if subtitle_text:
-        sub = ET.SubElement(sg, "Item", {"class": "TextLabel", "referent": refs.next()})
-        sp = ET.SubElement(sub, "Properties")
-        add_prop_string(sp, "Name", "SubtitleLabel")
-        add_prop_string(sp, "Text", subtitle_text)
-        add_prop_bool(sp, "TextScaled", True)
-        add_prop_bool(sp, "TextWrapped", True)
-        add_prop_token(sp, "Font", FONT["RobotoMono"])
-        add_prop_color3(sp, "BackgroundColor3", *bg_rgb)
-        add_prop_float(sp, "BackgroundTransparency", 0.05)
-        add_prop_color3(sp, "TextColor3", *accent_rgb)
-        spos = ET.SubElement(sp, "UDim2", {"name": "Position"})
-        ET.SubElement(spos, "XS").text = "0"
-        ET.SubElement(spos, "XO").text = "0"
-        ET.SubElement(spos, "YS").text = "0.62"
-        ET.SubElement(spos, "YO").text = "0"
-        ssz = ET.SubElement(sp, "UDim2", {"name": "Size"})
-        ET.SubElement(ssz, "XS").text = "1"
-        ET.SubElement(ssz, "XO").text = "0"
-        ET.SubElement(ssz, "YS").text = "0.38"
-        ET.SubElement(ssz, "YO").text = "0"
-    stats.surface_guis += 1
+    ET.SubElement(sz, "XS").text = "1"; ET.SubElement(sz, "XO").text = "0"
+    ET.SubElement(sz, "YS").text = "0.62" if sub else "1"; ET.SubElement(sz, "YO").text = "0"
+    if sub:
+        sb = ET.SubElement(sg, "Item", {"class": "TextLabel", "referent": refs.next()})
+        sbp = ET.SubElement(sb, "Properties")
+        p_str(sbp, "Name", "SubtitleLabel")
+        p_str(sbp, "Text", sub)
+        p_bool(sbp, "TextScaled", True)
+        p_bool(sbp, "TextWrapped", True)
+        p_tok(sbp, "Font", FONT["RobotoMono"])
+        p_col3(sbp, "BackgroundColor3", *bg)
+        p_flt(sbp, "BackgroundTransparency", 0.05)
+        p_col3(sbp, "TextColor3", *acc)
+        ps = ET.SubElement(sbp, "UDim2", {"name": "Position"})
+        ET.SubElement(ps, "XS").text = "0"; ET.SubElement(ps, "XO").text = "0"
+        ET.SubElement(ps, "YS").text = "0.62"; ET.SubElement(ps, "YO").text = "0"
+        ssz = ET.SubElement(sbp, "UDim2", {"name": "Size"})
+        ET.SubElement(ssz, "XS").text = "1"; ET.SubElement(ssz, "XO").text = "0"
+        ET.SubElement(ssz, "YS").text = "0.38"; ET.SubElement(ssz, "YO").text = "0"
+    st.guis += 1
 
 
-def add_point_light(
-    part_item: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    rgb: tuple[int, int, int],
-    brightness: float,
-    rng: float,
-) -> None:
-    lt = ET.SubElement(part_item, "Item", {"class": "PointLight", "referent": refs.next()})
-    lp = ET.SubElement(lt, "Properties")
-    add_prop_string(lp, "Name", "FixtureLight")
-    add_prop_color3(lp, "Color", *rgb)
-    add_prop_float(lp, "Brightness", brightness)
-    add_prop_float(lp, "Range", rng)
-    add_prop_bool(lp, "Shadows", True)
-    add_prop_bool(lp, "Enabled", True)
-    stats.lights += 1
+def point_light(host: ET.Element, refs: Refs, st: Stats, rgb: tuple[int, int, int], bright: float, rng: float):
+    lt = ET.SubElement(host, "Item", {"class": "PointLight", "referent": refs.next()})
+    pr = ET.SubElement(lt, "Properties")
+    p_str(pr, "Name", "FixtureLight")
+    p_col3(pr, "Color", *rgb)
+    p_flt(pr, "Brightness", bright)
+    p_flt(pr, "Range", rng)
+    p_bool(pr, "Shadows", True)
+    p_bool(pr, "Enabled", True)
+    st.lights += 1
 
 
-def add_spot_light(
-    part_item: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    rgb: tuple[int, int, int],
-    brightness: float,
-    rng: float,
-    angle: float = 70.0,
-    face: str = "Bottom",
-) -> None:
-    lt = ET.SubElement(part_item, "Item", {"class": "SpotLight", "referent": refs.next()})
-    lp = ET.SubElement(lt, "Properties")
-    add_prop_string(lp, "Name", "FixtureSpot")
-    add_prop_color3(lp, "Color", *rgb)
-    add_prop_float(lp, "Brightness", brightness)
-    add_prop_float(lp, "Range", rng)
-    add_prop_float(lp, "Angle", angle)
-    add_prop_token(lp, "Face", NORMAL_ID.get(face, NORMAL_ID["Bottom"]))
-    add_prop_bool(lp, "Shadows", True)
-    add_prop_bool(lp, "Enabled", True)
-    stats.lights += 1
-
-
-# ---------------------------------------------------------------------------
-# Slab / Wall Segmentation (Cuts real stairwell openings!)
-# ---------------------------------------------------------------------------
-
-
-def subtract_rects(
-    base: tuple[float, float, float, float], holes: list[tuple[float, float, float, float]]
-) -> list[tuple[float, float, float, float]]:
-    """Return disjoint rectangles covering `base` minus all `holes`."""
-    rects = [base]
-    for hx1, hx2, hz1, hz2 in holes:
-        next_rects: list[tuple[float, float, float, float]] = []
-        for x1, x2, z1, z2 in rects:
-            if hx2 <= x1 or hx1 >= x2 or hz2 <= z1 or hz1 >= z2:
-                next_rects.append((x1, x2, z1, z2))
-                continue
-            if hx1 > x1:
-                next_rects.append((x1, hx1, z1, z2))
-            if hx2 < x2:
-                next_rects.append((hx2, x2, z1, z2))
-            ix1, ix2 = max(x1, hx1), min(x2, hx2)
-            if hz1 > z1:
-                next_rects.append((ix1, ix2, z1, hz1))
-            if hz2 < z2:
-                next_rects.append((ix1, ix2, hz2, z2))
-        rects = next_rects
-    return [(x1, x2, z1, z2) for (x1, x2, z1, z2) in rects if x2 - x1 > 0.5 and z2 - z1 > 0.5]
-
-
-def add_wall_with_door(
+def wall_with_doors(
     parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    floor: str,
-    name_prefix: str,
-    axis: str,  # "X" (horizontal wall running along X at fixed Z) or "Z" (along Z at fixed X)
+    refs: Refs,
+    st: Stats,
+    prefix: str,
+    axis: str,
     fixed: float,
     start: float,
     end: float,
-    y_floor: float,
     rgb: tuple[int, int, int],
-    material: str,
-    door_centers: list[float],
-    door_w: float = 12.0,
-    door_h: float = 10.0,
-) -> None:
-    """Build a solid wall along X or Z with true 12x10 doorway cutouts and lintels."""
-    h = FLOOR_CLEAR_HEIGHT
-    yc = y_floor + h / 2.0
-    cursor = start
+    mat: str,
+    doors: list[tuple[float, float]],
+    door_h: float = 9.5,
+    h: float = CLEAR_H,
+):
+    cur = start
     idx = 0
-    for dc in sorted(door_centers):
-        d1, d2 = max(start, dc - door_w / 2.0), min(end, dc + door_w / 2.0)
-        if d1 - cursor > 0.5:
-            mid = (cursor + d1) / 2.0
-            ln = d1 - cursor
-            pos = (mid, yc, fixed) if axis == "X" else (fixed, yc, mid)
-            sz = (ln, h, WALL_THICKNESS) if axis == "X" else (WALL_THICKNESS, h, ln)
-            make_part(parent, refs, stats, floor, f"{name_prefix}_W{idx}", pos, sz, rgb, material)
+    for dc, dw in sorted(doors, key=lambda x: x[0]):
+        d1, d2 = max(start, dc - dw / 2.0), min(end, dc + dw / 2.0)
+        if d1 - cur > 0.4:
+            ln, mid = d1 - cur, (cur + d1) / 2.0
+            pos = (mid, h / 2.0, fixed) if axis == "X" else (fixed, h / 2.0, mid)
+            sz = (ln, h, WALL_T) if axis == "X" else (WALL_T, h, ln)
+            part(parent, refs, st, f"{prefix}_W{idx}", pos, sz, rgb, mat)
             idx += 1
-        # Doorway lintel above opening
         lh = h - door_h
-        if lh > 0.5:
+        if lh > 0.4:
             mid = (d1 + d2) / 2.0
-            pos = (mid, y_floor + door_h + lh / 2.0, fixed) if axis == "X" else (fixed, y_floor + door_h + lh / 2.0, mid)
-            sz = (d2 - d1, lh, WALL_THICKNESS) if axis == "X" else (WALL_THICKNESS, lh, d2 - d1)
-            make_part(parent, refs, stats, floor, f"{name_prefix}_L{idx}", pos, sz, rgb, material)
-        cursor = d2
-    if end - cursor > 0.5:
-        mid = (cursor + end) / 2.0
-        ln = end - cursor
-        pos = (mid, yc, fixed) if axis == "X" else (fixed, yc, mid)
-        sz = (ln, h, WALL_THICKNESS) if axis == "X" else (WALL_THICKNESS, h, ln)
-        make_part(parent, refs, stats, floor, f"{name_prefix}_W{idx}", pos, sz, rgb, material)
+            pos = (mid, door_h + lh / 2.0, fixed) if axis == "X" else (fixed, door_h + lh / 2.0, mid)
+            sz = (d2 - d1, lh, WALL_T) if axis == "X" else (WALL_T, lh, d2 - d1)
+            part(parent, refs, st, f"{prefix}_L{idx}", pos, sz, rgb, mat)
+        cur = d2
+    if end - cur > 0.4:
+        ln, mid = end - cur, (cur + end) / 2.0
+        pos = (mid, h / 2.0, fixed) if axis == "X" else (fixed, h / 2.0, mid)
+        sz = (ln, h, WALL_T) if axis == "X" else (WALL_T, h, ln)
+        part(parent, refs, st, f"{prefix}_W{idx}", pos, sz, rgb, mat)
 
 
 # ---------------------------------------------------------------------------
-# Build Stairwell Switchback (Two gentle flights + mid-landing + rails)
+# Architectural & Furniture Builders (Industrial-Modern UMI Detail!)
 # ---------------------------------------------------------------------------
 
 
-def build_switchback_stair(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    floor: str,
-    stair_name: str,
-    x_min: float,
-    x_max: float,
-    z_min: float,
-    z_max: float,
-    y_low: float,
-    y_high: float,
-    flip_z: bool = False,
-) -> None:
-    """Build a solid walkable switchback staircase with stepped treads & guardrails."""
-    mid_y = (y_low + y_high) / 2.0
-    width = x_max - x_min
-    lane_w = (width - 4.0) / 2.0
-    x1_c = x_min + 1.5 + lane_w / 2.0
-    x2_c = x_max - 1.5 - lane_w / 2.0
-    landing_d = 9.0
+def build_glass_partition(f1: ET.Element, refs: Refs, st: Stats, name: str, x1: float, z1: float, x2: float, z2: float):
+    """Dark aluminum framed glass office partition."""
+    is_x = abs(x2 - x1) > abs(z2 - z1)
+    cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
+    ln = max(abs(x2 - x1), abs(z2 - z1))
+    part(f1, refs, st, f"{name}_Glass", (cx, 5.5, cz), (ln, 9.0, 0.35) if is_x else (0.35, 9.0, ln), GLASS_TINT, "Glass", trans=0.55)
+    part(f1, refs, st, f"{name}_FrameBot", (cx, 0.8, cz), (ln, 1.6, 0.65) if is_x else (0.65, 1.6, ln), STEEL_BLACK, "Metal")
+    part(f1, refs, st, f"{name}_FrameTop", (cx, 10.2, cz), (ln, 0.6, 0.65) if is_x else (0.65, 0.6, ln), STEEL_BLACK, "Metal")
+    mullions = max(2, int(ln / 8.0))
+    for i in range(mullions + 1):
+        t = i / mullions
+        mx = x1 + (x2 - x1) * t
+        mz = z1 + (z2 - z1) * t
+        part(f1, refs, st, f"{name}_Mul{i}", (mx, 5.5, mz), (0.45, 9.6, 0.65), STEEL_BLACK, "Metal")
 
-    if not flip_z:
-        # Stair A: opens at z_max (south), mid-landing at z_min (north)
-        lz_c = z_min + landing_d / 2.0
-        run_z1 = z_max - 1.0
-        run_z2 = z_min + landing_d
+
+def build_gazebo(f1: ET.Element, refs: Refs, st: Stats, name: str, cx: float, cz: float, w: float = 28.0, d: float = 26.0):
+    """Detailed 3D Gazebo (raised deck, 4 columns, benches, table, layered emerald roof, warm pendant)."""
+    part(f1, refs, st, f"{name}_Deck", (cx, 0.5, cz), (w, 1.0, d), CAFE_WOOD, "WoodPlanks")
+    part(f1, refs, st, f"{name}_Step", (cx, 0.25, cz - d / 2 - 1.2), (8.0, 0.5, 2.4), GRANITE_FLOOR, "Granite")
+    for dx in (-1, 1):
+        for dz in (-1, 1):
+            px, pz = cx + dx * (w / 2 - 1.5), cz + dz * (d / 2 - 1.5)
+            part(f1, refs, st, f"{name}_Col_{dx}_{dz}", (px, 6.2, pz), (1.3, 10.4, 1.3), STEEL_BLACK, "Metal")
+            part(f1, refs, st, f"{name}_Base_{dx}_{dz}", (px, 1.6, pz), (2.2, 1.2, 2.2), CONCRETE_DARK, "Concrete")
+    # Perimeter benches
+    part(f1, refs, st, f"{name}_BenchW", (cx - w / 2 + 2.8, 2.2, cz), (2.2, 0.6, d - 6), CAFE_WOOD, "Wood")
+    part(f1, refs, st, f"{name}_BenchE", (cx + w / 2 - 2.8, 2.2, cz), (2.2, 0.6, d - 6), CAFE_WOOD, "Wood")
+    part(f1, refs, st, f"{name}_BenchS", (cx, 2.2, cz + d / 2 - 2.8), (w - 6, 0.6, 2.2), CAFE_WOOD, "Wood")
+    # Center study table
+    part(f1, refs, st, f"{name}_TableTop", (cx, 3.2, cz), (10.0, 0.55, 7.0), DARK_TEAK, "Wood")
+    part(f1, refs, st, f"{name}_TablePed", (cx, 2.0, cz), (1.8, 2.0, 1.8), STEEL_BLACK, "Metal")
+    # Layered UMI Emerald roof with gold trim fascia
+    part(f1, refs, st, f"{name}_RoofFascia", (cx, 11.4, cz), (w + 3.0, 0.9, d + 3.0), UMI_GOLD, "Metal")
+    part(f1, refs, st, f"{name}_RoofTier1", (cx, 12.6, cz), (w + 2.0, 1.6, d + 2.0), UMI_EMERALD, "Slate")
+    part(f1, refs, st, f"{name}_RoofTier2", (cx, 14.1, cz), (w * 0.68, 1.6, d * 0.68), UMI_EMERALD, "Slate")
+    part(f1, refs, st, f"{name}_RoofCap", (cx, 15.3, cz), (w * 0.34, 1.1, d * 0.34), UMI_GOLD, "Metal")
+    # Hanging warm tungsten pendant light
+    part(f1, refs, st, f"{name}_Cord", (cx, 10.2, cz), (0.25, 2.4, 0.25), STEEL_BLACK, "Metal", collide=False)
+    lamp = part(f1, refs, st, f"{name}_Lamp", (cx, 8.9, cz), (1.6, 0.7, 1.6), WARM_TUNGSTEN, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
+    point_light(lamp, refs, st, WARM_TUNGSTEN, 1.35, 32.0)
+
+
+def build_desk_set(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float, w: float = 8.0, d: float = 4.0, monitor: bool = True, rot_deg: float = 0.0):
+    r = rot_y(rot_deg)
+    part(f1, refs, st, f"{name}_Top", (x, 2.8, z), (w, 0.45, d), DARK_TEAK, "Wood", rot=r)
+    part(f1, refs, st, f"{name}_LegL", (x - w * 0.4, 1.3, z), (0.5, 2.6, d * 0.8), STEEL_BLACK, "Metal", rot=r)
+    part(f1, refs, st, f"{name}_LegR", (x + w * 0.4, 1.3, z), (0.5, 2.6, d * 0.8), STEEL_BLACK, "Metal", rot=r)
+    part(f1, refs, st, f"{name}_Chair", (x, 1.8, z + d * 0.75), (2.4, 2.4, 2.4), (36, 40, 46), "Fabric", rot=r)
+    if monitor:
+        part(f1, refs, st, f"{name}_PC", (x, 3.9, z - 0.6), (2.8, 1.7, 0.3), (38, 62, 82), "Neon", collide=False, rot=r)
+
+
+def build_cafe_table(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float):
+    part(f1, refs, st, f"{name}_Top", (x, 2.7, z), (6.4, 0.45, 4.0), CAFE_WOOD, "WoodPlanks")
+    part(f1, refs, st, f"{name}_Leg1", (x - 2.6, 1.3, z), (0.4, 2.6, 3.4), STEEL_BLACK, "Metal")
+    part(f1, refs, st, f"{name}_Leg2", (x + 2.6, 1.3, z), (0.4, 2.6, 3.4), STEEL_BLACK, "Metal")
+    part(f1, refs, st, f"{name}_BenchN", (x, 1.6, z - 2.8), (5.8, 0.4, 1.4), CAFE_WOOD, "Wood")
+    part(f1, refs, st, f"{name}_BenchS", (x, 1.6, z + 2.8), (5.8, 0.4, 1.4), CAFE_WOOD, "Wood")
+
+
+def build_shelf_rack(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float, w: float = 2.8, d: float = 12.0, col: tuple[int, int, int] = (72, 78, 86)):
+    part(f1, refs, st, f"{name}_Frame", (x, 4.2, z), (w, 8.4, d), col, "Metal")
+    for sy in (2.0, 4.2, 6.4):
+        part(f1, refs, st, f"{name}_Shelf_{int(sy)}", (x, sy, z), (w + 0.2, 0.3, d - 0.6), (118, 92, 68), "Wood")
+        part(f1, refs, st, f"{name}_Box_{int(sy)}", (x, sy + 0.9, z - d * 0.2), (w * 0.7, 1.4, 3.0), (146, 128, 98), "Fabric")
+
+
+def build_light_fixture(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float, rgb: tuple[int, int, int] = COOL_FLUOR, bright: float = 0.95, rng: float = 34.0, pendant: bool = False):
+    if pendant:
+        part(f1, refs, st, f"{name}_Rod", (x, 13.0, z), (0.2, 3.8, 0.2), STEEL_BLACK, "Metal", collide=False)
+        bar = part(f1, refs, st, name, (x, 10.9, z), (2.2, 0.8, 2.2), rgb, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
     else:
-        # Stair B: opens at z_min (north), mid-landing at z_max (south)
-        lz_c = z_max - landing_d / 2.0
-        run_z1 = z_min + 1.0
-        run_z2 = z_max - landing_d
-
-    # Mid-landing slab
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        f"{stair_name}_MidLanding",
-        ((x_min + x_max) / 2.0, mid_y - 0.5, lz_c),
-        (width - 1.0, 1.0, landing_d),
-        (96, 98, 94),
-        "Concrete",
-    )
-
-    steps = 6
-    dz = (run_z2 - run_z1) / steps
-    dy = (mid_y - y_low) / steps
-    for i in range(steps):
-        # Lower flight (y_low -> mid_y)
-        step_y = y_low + (i + 0.5) * dy
-        step_z = run_z1 + (i + 0.5) * dz
-        make_part(
-            parent,
-            refs,
-            stats,
-            floor,
-            f"{stair_name}_LowStep{i+1}",
-            (x1_c, step_y, step_z),
-            (lane_w, max(0.8, dy + 0.4), abs(dz) + 0.6),
-            (108, 108, 104),
-            "Concrete",
-        )
-        # Upper flight (mid_y -> y_high) returning on second lane
-        uy = mid_y + (i + 0.5) * dy
-        uz = run_z2 - (i + 0.5) * dz
-        make_part(
-            parent,
-            refs,
-            stats,
-            floor,
-            f"{stair_name}_UpStep{i+1}",
-            (x2_c, uy, uz),
-            (lane_w, max(0.8, dy + 0.4), abs(dz) + 0.6),
-            (108, 108, 104),
-            "Concrete",
-        )
-
-    # Central steel divider rail & anti-fall guard
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        f"{stair_name}_RailCenter",
-        ((x_min + x_max) / 2.0, mid_y + 1.5, (run_z1 + run_z2) / 2.0),
-        (0.6, 4.0, abs(run_z2 - run_z1)),
-        (52, 58, 64),
-        "Metal",
-    )
+        bar = part(f1, refs, st, name, (x, CLEAR_H - 0.7, z), (6.0, 0.4, 1.1), rgb, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
+    point_light(bar, refs, st, rgb, bright, rng)
 
 
 # ---------------------------------------------------------------------------
-# Prop Builders
+# Main World Generator (Target: >1,100 anchored BaseParts!)
 # ---------------------------------------------------------------------------
 
 
-def build_locker(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    lid: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-    rot_deg: float,
-) -> None:
-    rot = rot_y_matrix(rot_deg)
-    attrs = {
-        "Id": lid,
-        "Floor": floor,
-        "Room": room,
-        "OccupantUserId": 0,
-    }
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        lid,
-        (x, y_floor + 4.0, z),
-        (3.4, 8.0, 2.8),
-        (68, 86, 82),
-        "Metal",
-        rot=rot,
-        tags=["FikomLocker"],
-        attrs=attrs,
-    )
-    # Locker vent detail
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        f"{lid}_Trim",
-        (x, y_floor + 6.4, z),
-        (2.8, 0.8, 2.95),
-        (38, 44, 46),
-        "Metal",
-        rot=rot,
-        can_collide=False,
-    )
-
-
-def build_under_desk(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    did: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-) -> None:
-    attrs = {
-        "Id": did,
-        "Floor": floor,
-        "Room": room,
-        "OccupantUserId": 0,
-    }
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        did,
-        (x, y_floor + 2.8, z),
-        (6.4, 0.5, 4.0),
-        (96, 66, 40),
-        "Wood",
-        tags=["FikomUnderDesk"],
-        attrs=attrs,
-    )
-    for lx in (-2.7, 2.7):
-        make_part(
-            parent,
-            refs,
-            stats,
-            floor,
-            f"{did}_Leg{int(lx)}",
-            (x + lx, y_floor + 1.3, z),
-            (0.4, 2.6, 3.6),
-            (54, 48, 44),
-            "Metal",
-        )
-
-
-def build_thesis_tape(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    tid: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-) -> None:
-    # Small wooden pedestal/table under tape for clear readability
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        f"{tid}_Stand",
-        (x, y_floor + 1.5, z),
-        (3.4, 3.0, 2.6),
-        (78, 54, 38),
-        "Wood",
-    )
-    tape = make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        tid,
-        (x, y_floor + 3.25, z),
-        (1.6, 0.4, 1.1),
-        (225, 168, 52),
-        "Neon",
-        can_collide=False,
-        tags=["FikomThesisTape"],
-        attrs={"Id": tid, "Floor": floor, "Room": room, "Collected": False},
-    )
-    add_point_light(tape, refs, stats, (255, 198, 92), 0.7, 10.0)
-
-
-def build_fuse_item(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    fid: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-) -> None:
-    item = make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        fid,
-        (x, y_floor + 1.4, z),
-        (1.4, 0.8, 0.8),
-        (118, 255, 152),
-        "Neon",
-        can_collide=False,
-        tags=["FikomFuseItem"],
-        attrs={"Id": fid, "Floor": floor, "Room": room, "PickedUp": False},
-    )
-    add_point_light(item, refs, stats, (118, 255, 152), 0.65, 9.0)
-
-
-def build_fuse_socket(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    sid: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-) -> None:
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        sid,
-        (x, y_floor + 4.2, z),
-        (2.4, 3.2, 1.2),
-        (58, 66, 70),
-        "DiamondPlate",
-        tags=["FikomFuseSocket"],
-        attrs={"Id": sid, "Floor": floor, "Room": room, "HasFuse": False},
-    )
-
-
-def build_breaker(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    bid: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-) -> None:
-    panel = make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        bid,
-        (x, y_floor + 4.5, z),
-        (4.0, 6.2, 1.8),
-        (52, 60, 66),
-        "DiamondPlate",
-        tags=["FikomBreaker"],
-        attrs={"Id": bid, "Floor": floor, "Room": room, "IsOn": False},
-    )
-    add_surface_sign(panel, refs, stats, "Back", f"MCB {bid}", "TARIK TUAS", (26, 22, 16), (255, 200, 90))
-    # Indicator bulb
-    bulb = make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        f"{bid}_Lamp",
-        (x, y_floor + 7.9, z),
-        (0.8, 0.8, 0.8),
-        (200, 42, 42),
-        "Neon",
-        can_collide=False,
-    )
-    add_point_light(bulb, refs, stats, (220, 60, 40), 0.9, 12.0)
-
-
-def build_cctv_mount(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    cid: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-    tx: float,
-    tz: float,
-) -> None:
-    cy = y_floor + FLOOR_CLEAR_HEIGHT - 2.0
-    rot = look_at_matrix(x, cy, z, tx, y_floor + 4.0, tz)
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        cid,
-        (x, cy, z),
-        (1.4, 1.0, 2.2),
-        (42, 46, 52),
-        "Metal",
-        rot=rot,
-        can_collide=False,
-        tags=["FikomCCTV"],
-        attrs={"CameraId": cid, "Floor": floor, "Room": room},
-    )
-    make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        f"{cid}_LED",
-        (x, cy + 0.65, z),
-        (0.35, 0.35, 0.35),
-        (118, 255, 152),
-        "Neon",
-        can_collide=False,
-    )
-
-
-def build_fluorescent_fixture(
-    parent: ET.Element,
-    refs: RefCounter,
-    stats: WorldStats,
-    name: str,
-    floor: str,
-    room: str,
-    x: float,
-    y_floor: float,
-    z: float,
-    rgb: tuple[int, int, int],
-    brightness: float = 1.2,
-    rng: float = 34.0,
-) -> None:
-    fy = y_floor + FLOOR_CLEAR_HEIGHT - 0.65
-    bar = make_part(
-        parent,
-        refs,
-        stats,
-        floor,
-        name,
-        (x, fy, z),
-        (6.5, 0.45, 1.2),
-        rgb,
-        "Neon",
-        can_collide=False,
-        cast_shadow=False,
-        tags=["FikomLightFixture"],
-        attrs={"Floor": floor, "Room": room, "Powered": True},
-    )
-    add_point_light(bar, refs, stats, rgb, brightness, rng)
-
-
-# ---------------------------------------------------------------------------
-# Main 3D RBXMX Generator
-# ---------------------------------------------------------------------------
-
-
-def generate_building_rbxmx(out_path: pathlib.Path) -> WorldStats:
-    refs = RefCounter()
-    stats = WorldStats()
+def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
+    refs = Refs()
+    st = Stats()
     root = ET.Element("roblox", {"version": "4"})
-    # Rojo 7.8 requires a single top-level root instance inside .rbxmx files.
-    building_root = make_folder(root, refs, "FikomBuilding")
+    bld = folder(root, refs, "FikomBuilding")
+    f1 = folder(bld, refs, FLOOR_FOLDERS["F1"])
+    # Empty structural floor hooks ready for future IC-Labs / Aula / Classrooms builds
+    for fut in ("F2", "F3", "F4"):
+        folder(bld, refs, FLOOR_FOLDERS[fut])
 
-    floor_folders: dict[str, ET.Element] = {}
-    for fid in FLOOR_ORDER:
-        floor_folders[fid] = make_folder(building_root, refs, FLOOR_FOLDERS[fid])
+    # 1. Ground & Outdoor Courtyard Base (Night Makassar Asphalt + Lawn borders)
+    part(f1, refs, st, "GroundBase_Main", (-12.0, -SLAB_T / 2.0, 4.0), (360.0, SLAB_T, 204.0), ASPHALT, "Asphalt")
+    part(f1, refs, st, "OS_West_Lawn", (-156.0, 0.1, -34.0), (30.0, 0.2, 76.0), GRASS_NIGHT, "Grass")
+    part(f1, refs, st, "OS_Front_Plaza", (-28.0, 0.1, 46.0), (144.0, 0.2, 72.0), (132, 134, 130), "Concrete")
+    part(f1, refs, st, "OS_Front_Walkway", (-32.0, 0.18, 46.0), (16.0, 0.16, 76.0), GRANITE_FLOOR, "Granite")
+    # Low perimeter courtyard fences/walls
+    part(f1, refs, st, "Fence_OSW_N", (-140.0, 4.5, -80.0), (72.0, 9.0, 1.5), CONCRETE_DARK, "Concrete")
+    wall_with_doors(f1, refs, st, "Fence_OSW_W", "Z", -176.0, -80.0, 12.0, CONCRETE_DARK, "Concrete", [(-34.0, 24.0)], door_h=12.0, h=9.0)
+    part(f1, refs, st, "Fence_OSW_S", (-140.0, 4.5, 12.0), (72.0, 9.0, 1.5), CONCRETE_DARK, "Concrete")
+    wall_with_doors(f1, refs, st, "Fence_OSF_S", "X", 86.0, -104.0, 48.0, CONCRETE_DARK, "Concrete", [(-32.0, 24.0)], door_h=12.0, h=9.0)
+    part(f1, refs, st, "Fence_OSF_W", (-104.0, 4.5, 12.0), (1.5, 9.0, 148.0), CONCRETE_DARK, "Concrete")
 
-    # 1. Floor slabs, ceilings, sealed outer walls & interior partitions
-    for fid in FLOOR_ORDER:
-        folder = floor_folders[fid]
-        yf = FLOOR_BASE_Y[fid]
-        pal = PALETTE[fid]
+    # 2. Interior Building Floor Slab (Polished Granite/Terrazzo #CBC6BC)
+    part(f1, refs, st, "BldFloor_West", (-24.0, 0.08, -36.0), (144.0, 0.2, 88.0), GRANITE_FLOOR, "Marble")
+    part(f1, refs, st, "BldFloor_NorthE", (100.0, 0.08, -54.0), (104.0, 0.2, 52.0), GRANITE_FLOOR, "Marble")
+    part(f1, refs, st, "BldFloor_SouthE", (100.0, 0.08, 34.0), (104.0, 0.2, 104.0), GRANITE_FLOOR, "Marble")
+    part(f1, refs, st, "BldFloor_HallE", (100.0, 0.08, -23.0), (104.0, 0.2, 10.0), (186, 182, 174), "Marble")
 
-        # Cut stairwell openings out of upper floors (F1, F2, F3)
-        holes: list[tuple[float, float, float, float]] = []
-        if fid in ("F1", "F2", "F3"):
-            holes.append(STAIR_A_SHAFT)
-            holes.append(STAIR_B_SHAFT)
-        # Central atrium void opening between F1 and F2 inside F2_VoidBalcony
-        if fid == "F2":
-            holes.append((-12.0, 26.0, -52.0, -16.0))
+    # Sealed Building Roof Slabs (Interior pitch-black horror containment!)
+    part(f1, refs, st, "Roof_MainNorth", (28.0, CLEAR_H + 1.0, -54.0), (248.0, 2.0, 52.0), CONCRETE_DARK, "Concrete")
+    part(f1, refs, st, "Roof_WestSouth", (-24.0, CLEAR_H + 1.0, -10.0), (144.0, 2.0, 36.0), CONCRETE_DARK, "Concrete")
+    part(f1, refs, st, "Roof_EastSouth", (100.0, CLEAR_H + 1.0, 28.0), (104.0, 2.0, 116.0), CONCRETE_DARK, "Concrete")
 
-        slab_rects = subtract_rects((EXTERIOR_MIN_X, EXTERIOR_MAX_X, EXTERIOR_MIN_Z, EXTERIOR_MAX_Z), holes)
-        for i, (x1, x2, z1, z2) in enumerate(slab_rects):
-            cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
-            sx, sz = x2 - x1, z2 - z1
-            make_part(
-                folder,
-                refs,
-                stats,
-                fid,
-                f"{fid}_FloorSlab_{i}",
-                (cx, yf - SLAB_THICKNESS / 2.0, cz),
-                (sx, SLAB_THICKNESS, sz),
-                pal["floor"][:3],
-                pal["floor"][3],
-            )
+    # 3. Exposed Industrial Ceiling Steel Beams, AC Ducting & Concrete Columns
+    for bx in range(-88, 152, 24):
+        part(f1, refs, st, f"BeamX_{bx}", (bx, CLEAR_H - 1.2, -52.0), (1.2, 1.4, 52.0), STEEL_BLACK, "Metal", collide=False)
+    for bz in (-64, -44, -22, 6, 36, 68):
+        x_start = -92 if bz < 8 else 48
+        ln = 150 - x_start
+        part(f1, refs, st, f"BeamZ_{bz}", (x_start + ln / 2.0, CLEAR_H - 1.2, bz), (ln, 1.2, 1.2), STEEL_BLACK, "Metal", collide=False)
+    # Suspended AC Duct runs along Working Space & East corridor
+    part(f1, refs, st, "ACDuct_North", (28.0, CLEAR_H - 2.1, -60.0), (200.0, 1.6, 2.2), DUCT_GREY, "Metal", collide=False)
+    part(f1, refs, st, "ACDuct_East", (128.0, CLEAR_H - 2.1, 30.0), (2.2, 1.6, 84.0), DUCT_GREY, "Metal", collide=False)
+    # Exposed dark concrete structural columns
+    for cx, cz in [(-52, -66), (-32, -66), (10, -66), (48, -66), (98, -66), (138, -66), (10, -28), (48, -28), (48, 8), (104, 10), (104, 40), (104, 72)]:
+        part(f1, refs, st, f"Col_{cx}_{cz}", (cx, CLEAR_H / 2.0, cz), (2.0, CLEAR_H, 2.0), CONCRETE_DARK, "Concrete")
 
-        # Roof slab on top of F3 so entire Gedung FIKOM is pitch-black sealed
-        if fid == "F3":
-            make_part(
-                folder,
-                refs,
-                stats,
-                fid,
-                "F3_RoofSealedSlab",
-                (0.0, yf + FLOOR_CLEAR_HEIGHT + SLAB_THICKNESS / 2.0, 0.0),
-                (EXTERIOR_MAX_X - EXTERIOR_MIN_X, SLAB_THICKNESS, EXTERIOR_MAX_Z - EXTERIOR_MIN_Z),
-                pal["ceiling"][:3],
-                pal["ceiling"][3],
-            )
+    # 4. Main Facade Banner Signage ("FAKULTAS ILMU KOMPUTER — UNIVERSITAS MUSLIM INDONESIA")
+    facade = part(f1, refs, st, "FacadeSign_FIKOM_UMI", (-42.0, 12.6, 9.6), (62.0, 4.2, 1.0), UMI_EMERALD, "Metal")
+    part(f1, refs, st, "FacadeTrim_GoldTop", (-42.0, 14.9, 9.6), (63.0, 0.5, 1.2), UMI_GOLD, "Metal")
+    part(f1, refs, st, "FacadeTrim_GoldBot", (-42.0, 10.3, 9.6), (63.0, 0.5, 1.2), UMI_GOLD, "Metal")
+    sign_gui(facade, refs, st, "Front", "FAKULTAS ILMU KOMPUTER", "UNIVERSITAS MUSLIM INDONESIA • KAMPUS II MAKASSAR", UMI_EMERALD, (255, 250, 236), UMI_GOLD)
 
-        # Sealed exterior walls (North, South, West, East)
-        wall_h = FLOOR_CLEAR_HEIGHT + SLAB_THICKNESS
-        wy = yf + FLOOR_CLEAR_HEIGHT / 2.0
-        w_rgb, w_mat = pal["wall"][:3], pal["wall"][3]
-        span_x = EXTERIOR_MAX_X - EXTERIOR_MIN_X
-        span_z = EXTERIOR_MAX_Z - EXTERIOR_MIN_Z
-        make_part(folder, refs, stats, fid, f"{fid}_ExtWall_N", (0.0, wy, EXTERIOR_MIN_Z), (span_x, wall_h, WALL_THICKNESS), w_rgb, w_mat)
-        make_part(folder, refs, stats, fid, f"{fid}_ExtWall_S", (0.0, wy, EXTERIOR_MAX_Z), (span_x, wall_h, WALL_THICKNESS), w_rgb, w_mat)
-        make_part(folder, refs, stats, fid, f"{fid}_ExtWall_W", (EXTERIOR_MIN_X, wy, 0.0), (WALL_THICKNESS, wall_h, span_z), w_rgb, w_mat)
-        make_part(folder, refs, stats, fid, f"{fid}_ExtWall_E", (EXTERIOR_MAX_X, wy, 0.0), (WALL_THICKNESS, wall_h, span_z), w_rgb, w_mat)
+    # 5. Exterior & Interior Walls with Real Door Cutouts (1:1 lantai1.jpeg!)
+    # Outer envelope
+    part(f1, refs, st, "ExtW_North", (28.0, CLEAR_H / 2.0, -80.0), (248.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Concrete")
+    part(f1, refs, st, "ExtW_West", (-96.0, CLEAR_H / 2.0, -36.0), (WALL_T, CLEAR_H, 88.0), CONCRETE_WALL, "Concrete")
+    wall_with_doors(f1, refs, st, "ExtW_SouthLeft", "X", 8.0, -96.0, 48.0, CONCRETE_WALL, "Concrete", [(-84.0, 7.0), (-42.0, 10.0), (-2.0, 8.0), (28.0, 12.0)])
+    part(f1, refs, st, "ExtW_EastNorth", (152.0, CLEAR_H / 2.0, -47.0), (WALL_T, CLEAR_H, 66.0), CONCRETE_WALL, "Concrete")
+    part(f1, refs, st, "ExtW_EastSouth", (152.0, CLEAR_H / 2.0, 34.0), (WALL_T, CLEAR_H, 104.0), CONCRETE_WALL, "Concrete")
+    part(f1, refs, st, "ExtW_SouthEast", (100.0, CLEAR_H / 2.0, 86.0), (104.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Concrete")
+    wall_with_doors(f1, refs, st, "ExtW_SEWest", "Z", 48.0, 8.0, 86.0, CONCRETE_WALL, "Concrete", [(56.0, 8.0), (78.0, 8.0)])
 
-        # Room interior partitions with real 12-stud doorway cutouts
-        if fid == "B1":
-            add_wall_with_door(folder, refs, stats, fid, "B1_SpineMid", "X", 0.0, -116, 44, yf, w_rgb, w_mat, [-74.0, 10.0])
-            add_wall_with_door(folder, refs, stats, fid, "B1_DivArcElc", "Z", -27.0, -86, 0, yf, w_rgb, w_mat, [-32.0])
-            add_wall_with_door(folder, refs, stats, fid, "B1_DivDrkCan", "Z", -43.0, 0, 86, yf, pal["darkroom_wall"][:3], pal["darkroom_wall"][3], [44.0])
-            add_wall_with_door(folder, refs, stats, fid, "B1_DivPark", "Z", 45.0, -86, 86, yf, w_rgb, w_mat, [-36.0, 44.0])
-        elif fid == "F1":
-            add_wall_with_door(folder, refs, stats, fid, "F1_SpineMid", "X", 0.0, -116, 44, yf, w_rgb, w_mat, [10.0])
-            add_wall_with_door(folder, refs, stats, fid, "F1_DivAudCor", "Z", -27.0, -86, 0, yf, w_rgb, w_mat, [-32.0])
-            add_wall_with_door(folder, refs, stats, fid, "F1_DivTULob", "Z", -43.0, 0, 86, yf, w_rgb, w_mat, [44.0])
-            add_wall_with_door(folder, refs, stats, fid, "F1_DivEast", "Z", 45.0, -86, 86, yf, w_rgb, w_mat, [-44.0, 36.0])
-            add_wall_with_door(folder, refs, stats, fid, "F1_DivSecRst", "X", -11.0, 45, 116, yf, w_rgb, w_mat, [82.0])
-        elif fid == "F2":
-            add_wall_with_door(folder, refs, stats, fid, "F2_SpineMid", "X", 0.0, -116, 116, yf, w_rgb, w_mat, [-80.0, -10.0, 68.0])
-            add_wall_with_door(folder, refs, stats, fid, "F2_DivLabBal", "Z", -27.0, -86, 0, yf, pal["lab_wall"][:3], pal["lab_wall"][3], [-32.0])
-            add_wall_with_door(folder, refs, stats, fid, "F2_DivBalDef", "Z", 45.0, -86, 0, yf, w_rgb, w_mat, [-32.0])
-            add_wall_with_door(folder, refs, stats, fid, "F2_DivC12", "Z", -45.0, 0, 86, yf, w_rgb, w_mat, [44.0])
-            add_wall_with_door(folder, refs, stats, fid, "F2_DivC23", "Z", 25.0, 0, 86, yf, w_rgb, w_mat, [44.0])
-            # Void balcony waist-high iron guardrails around atrium opening
-            for rx, rz, sx, sz, nm in [
-                (7.0, -52.5, 39.0, 0.8, "VoidRail_N"),
-                (7.0, -15.5, 39.0, 0.8, "VoidRail_S"),
-                (-12.5, -34.0, 0.8, 37.0, "VoidRail_W"),
-                (26.5, -34.0, 0.8, 37.0, "VoidRail_E"),
-            ]:
-                make_part(folder, refs, stats, fid, nm, (rx, yf + 2.0, rz), (sx, 4.0, sz), pal["iron"][:3], pal["iron"][3])
-        elif fid == "F3":
-            add_wall_with_door(folder, refs, stats, fid, "F3_DivTV", "Z", -27.0, -86, 86, yf, pal["wall"][:3], pal["wall"][3], [-32.0, 44.0])
-            add_wall_with_door(folder, refs, stats, fid, "F3_DivMcrFM", "X", 0.0, -27, 55, yf, pal["acoustic"][:3], pal["acoustic"][3], [14.0])
-            add_wall_with_door(folder, refs, stats, fid, "F3_DivEmg", "Z", 55.0, -86, 86, yf, w_rgb, w_mat, [-36.0, 44.0])
+    # Kitchen corridor divider (Z=-66)
+    wall_with_doors(f1, refs, st, "IntW_KT_Div", "X", -66.0, -52.0, 152.0, WALL_AGED, "Plaster", [(-42.0, 6.0), (28.0, 8.0)])
+    # West Deanery Wing partitions
+    wall_with_doors(f1, refs, st, "IntW_DS_East", "Z", -52.0, -80.0, 8.0, CONCRETE_WALL, "Plaster", [(-52.0, 8.0), (-24.0, 6.0), (-2.0, 6.0)])
+    part(f1, refs, st, "IntW_DS_South", (-74.0, CLEAR_H / 2.0, -34.0), (44.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_SS_East", (-74.0, CLEAR_H / 2.0, -13.0), (WALL_T, CLEAR_H, 42.0), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_VD13_Div", (-63.0, CLEAR_H / 2.0, -13.0), (22.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
 
-        # Stairwells connecting this floor up to next floor (B1->F1, F1->F2, F2->F3)
-        if fid in ("B1", "F1", "F2"):
-            y_hi = yf + 18.0
-            build_switchback_stair(folder, refs, stats, fid, f"{fid}_StairA", *STAIR_A_SHAFT, yf, y_hi, flip_z=False)
-            build_switchback_stair(folder, refs, stats, fid, f"{fid}_StairB", *STAIR_B_SHAFT, yf, y_hi, flip_z=True)
+    # Mid Block (MR, AR_Mid, VD2, AR_Admin)
+    wall_with_doors(f1, refs, st, "IntW_Mid_W", "Z", -32.0, -66.0, 8.0, CONCRETE_WALL, "Plaster", [(-50.0, 8.0), (-18.0, 6.0)])
+    part(f1, refs, st, "IntW_Mid_E", (10.0, CLEAR_H / 2.0, -29.0), (WALL_T, CLEAR_H, 74.0), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_MR_S", (-11.0, CLEAR_H / 2.0, -34.0), (42.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_ARMid_S", (-11.0, CLEAR_H / 2.0, -26.0), (42.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_VD2_E", (-12.0, CLEAR_H / 2.0, -19.0), (WALL_T, CLEAR_H, 14.0), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_VD2_S", (-22.0, CLEAR_H / 2.0, -12.0), (20.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
 
-        # Ceiling lights (2 per room zone -> ~40 total)
-        rooms_here = [r for r in ROOMS if r[1] == fid]
-        for rid, _, _, x1, x2, z1, z2, _, _ in rooms_here:
-            cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
-            lrgb = pal["darkroom_red"][:3] if rid == "B1_Darkroom" else pal["light"]
-            bright = 1.4 if rid == "F1_MainLobby" else (1.15 if rid == "B1_Darkroom" else 0.95)
-            rng = 42.0 if rid == "F1_MainLobby" else 34.0
-            build_fluorescent_fixture(folder, refs, stats, f"Light_{rid}_A", fid, rid, cx - (x2 - x1) * 0.18, yf, cz - (z2 - z1) * 0.14, lrgb, bright, rng)
-            build_fluorescent_fixture(folder, refs, stats, f"Light_{rid}_B", fid, rid, cx + (x2 - x1) * 0.18, yf, cz + (z2 - z1) * 0.14, lrgb, bright, rng)
+    # Glass partitions for Executive Offices & Working Space modern feel
+    build_glass_partition(f1, refs, st, "Glass_DeanFront", -50.0, 6.8, -34.0, 6.8)
+    build_glass_partition(f1, refs, st, "Glass_WS_Front", 12.0, 6.8, 46.0, 6.8)
+    build_glass_partition(f1, refs, st, "Glass_ProdiTI", 98.0, -28.0, 118.0, -28.0)
 
-        # Indonesian Campus Room Signage plaques (SurfaceGui)
-        for rid, _, _, x1, x2, z1, z2, _, _ in rooms_here:
-            plate, title_id, warn = ROOM_SIGNS[rid]
-            cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
-            sign_part = make_part(
-                folder,
-                refs,
-                stats,
-                fid,
-                f"Sign_{rid}",
-                (cx, yf + 11.4, z1 + 1.4),
-                (14.0, 2.8, 0.5),
-                (26, 30, 36),
-                "Metal",
-                can_collide=False,
-            )
-            add_surface_sign(sign_part, refs, stats, "Back", f"{plate} // {title_id}", warn or "")
+    # WH_North / TL_Mid / VD4 / GR / Prodi / AR_East block
+    wall_with_doors(f1, refs, st, "IntW_MidCluster_W", "Z", 48.0, -66.0, -28.0, CONCRETE_WALL, "Plaster", [(-49.0, 5.0)])
+    wall_with_doors(f1, refs, st, "IntW_WH_S", "X", -54.0, 48.0, 66.0, CONCRETE_WALL, "Plaster", [(56.0, 6.0)])
+    part(f1, refs, st, "IntW_TLM_S", (57.0, CLEAR_H / 2.0, -44.0), (18.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_WHCluster_E", (66.0, CLEAR_H / 2.0, -47.0), (WALL_T, CLEAR_H, 38.0), CONCRETE_WALL, "Plaster")
+    wall_with_doors(f1, refs, st, "IntW_Prodi_S", "X", -28.0, 48.0, 152.0, CONCRETE_WALL, "Plaster", [(56.0, 6.0), (82.0, 8.0), (108.0, 8.0), (128.0, 8.0), (145.0, 6.0)])
+    part(f1, refs, st, "IntW_GR_E", (98.0, CLEAR_H / 2.0, -47.0), (WALL_T, CLEAR_H, 38.0), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_TI_E", (118.0, CLEAR_H / 2.0, -47.0), (WALL_T, CLEAR_H, 38.0), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_SI_E", (138.0, CLEAR_H / 2.0, -47.0), (WALL_T, CLEAR_H, 38.0), CONCRETE_WALL, "Plaster")
 
-    # 2. Iconic Thematic Set-Dressing Props per Room
-    # B1: Archive racks, Darkroom safelight trays, Electrical generator, Canteen & Musholla carpet, Parking pillars/cars
-    b1 = floor_folders["B1"]
-    for i in range(6):
-        rx = -104.0 + i * 12.0
-        make_part(b1, refs, stats, "B1", f"ArchiveRack_{i}", (rx, -18.0 + 4.5, -52.0), (3.0, 9.0, 28.0), (110, 62, 44), "CorrodedMetal")
-    for i in range(3):
-        make_part(b1, refs, stats, "B1", f"DarkroomTray_{i}", (-94.0 + i * 14.0, -18.0 + 2.0, 36.0), (8.0, 4.0, 5.0), (56, 20, 22), "Brick")
-    make_part(b1, refs, stats, "B1", "DarkroomSafelightBar", (-80.0, -18.0 + 13.0, 44.0), (10.0, 0.8, 0.8), (139, 0, 0), "Neon", can_collide=False)
-    make_part(b1, refs, stats, "B1", "MainGeneratorUnit", (-2.0, -18.0 + 4.0, -48.0), (18.0, 8.0, 12.0), (52, 62, 68), "DiamondPlate")
-    make_part(b1, refs, stats, "B1", "BackupGeneratorUnit", (24.0, -18.0 + 3.5, -48.0), (14.0, 7.0, 10.0), (48, 56, 62), "DiamondPlate")
-    make_part(b1, refs, stats, "B1", "MushollaCarpet", (-14.0, -18.0 + 0.15, 68.0), (36.0, 0.3, 28.0), (26, 78, 62), "Carpet")
-    for i in range(4):
-        make_part(b1, refs, stats, "B1", f"CanteenTable_{i}", (10.0 + (i % 2) * 16.0, -18.0 + 1.6, 22.0 + (i // 2) * 18.0), (9.0, 3.2, 5.0), (120, 96, 74), "Wood")
-    for i in range(4):
-        px = 60.0 + (i % 2) * 32.0
-        pz = -48.0 + (i // 2) * 44.0
-        make_part(b1, refs, stats, "B1", f"ParkingPillar_{i}", (px, -18.0 + 8.0, pz), (3.5, 16.0, 3.5), (96, 98, 92), "Concrete")
-    make_part(b1, refs, stats, "B1", "ParkingFloorOverlay", (81.0, -18.0 + 0.08, 0.0), (66.0, 0.16, 168.0), (40, 42, 46), "Asphalt")
-    make_part(b1, refs, stats, "B1", "ParkedSedan_1", (68.0, -18.0 + 2.4, 16.0), (8.0, 4.8, 16.0), (44, 52, 64), "Metal")
-    make_part(b1, refs, stats, "B1", "ParkedMotor_1", (96.0, -18.0 + 1.8, -16.0), (2.4, 3.6, 6.0), (128, 34, 34), "Metal")
+    # East Utility (ER1/ER2), BEM/BLM (EL), Musholla (PR/AA), Stairs (ST), Lecturer (LR)
+    wall_with_doors(f1, refs, st, "IntW_ER_N", "X", -18.0, 48.0, 152.0, CONCRETE_WALL, "Plaster", [(124.0, 10.0)])
+    wall_with_doors(f1, refs, st, "IntW_ER12_Div", "Z", 76.0, -18.0, 10.0, CONCRETE_WALL, "Plaster", [(-4.0, 8.0)])
+    wall_with_doors(f1, refs, st, "IntW_ER_EL", "X", 10.0, 48.0, 104.0, CONCRETE_WALL, "Plaster", [(76.0, 8.0)])
+    part(f1, refs, st, "IntW_LR_W", (104.0, CLEAR_H / 2.0, 34.0), (WALL_T, CLEAR_H, 104.0), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_EL_S", (76.0, CLEAR_H / 2.0, 40.0), (56.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_PR_E", (74.0, CLEAR_H / 2.0, 56.0), (WALL_T, CLEAR_H, 32.0), CONCRETE_WALL, "Plaster")
+    part(f1, refs, st, "IntW_PR_S", (76.0, CLEAR_H / 2.0, 72.0), (56.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
+    # EL 3-section partitions (BEM/BLM rooms per lantai1.jpeg)
+    part(f1, refs, st, "IntW_EL_Sub1", (68.0, CLEAR_H / 2.0, 26.0), (WALL_T, CLEAR_H, 28.0), (144, 184, 192), "Plaster")
+    part(f1, refs, st, "IntW_EL_Sub2", (86.0, CLEAR_H / 2.0, 26.0), (WALL_T, CLEAR_H, 28.0), (144, 184, 192), "Plaster")
 
-    # F1: Lobby desk & pillars, TU counters, Auditorium velvet seats & stage, CCTV monitors, Restroom stalls
-    f1 = floor_folders["F1"]
-    make_part(f1, refs, stats, "F1", "LobbyReceptionDesk", (0.0, 2.0, 18.0), (22.0, 4.0, 5.0), (78, 48, 30), "Wood")
-    for i in range(4):
-        make_part(f1, refs, stats, "F1", f"LobbyPillar_{i}", (-28.0 + (i % 2) * 56.0, 8.0, 24.0 + (i // 2) * 42.0), (3.2, 16.0, 3.2), (204, 194, 174), "Marble")
-    make_part(f1, refs, stats, "F1", "TUGlassPartition", (-78.0, 5.0, 22.0), (54.0, 6.0, 0.6), (168, 194, 196), "Glass", transparency=0.55)
-    make_part(f1, refs, stats, "F1", "TUServiceCounter", (-78.0, 2.0, 22.0), (54.0, 4.0, 3.5), (78, 48, 30), "Wood")
-    for i in range(5):
-        make_part(f1, refs, stats, "F1", f"TUFilingCab_{i}", (-104.0 + i * 10.0, 3.5, 78.0), (4.0, 7.0, 3.0), (62, 68, 72), "Metal")
-    # Auditorium stage & velvet seat rows
-    make_part(f1, refs, stats, "F1", "AuditoriumStage", (-72.0, 1.5, -72.0), (76.0, 3.0, 22.0), (78, 48, 30), "WoodPlanks")
-    make_part(f1, refs, stats, "F1", "AuditoriumScreen", (-72.0, 9.0, -83.5), (42.0, 10.0, 0.8), (218, 220, 214), "SmoothPlastic")
-    for r in range(4):
-        for c in range(2):
-            make_part(f1, refs, stats, "F1", f"AudSeatRow_{r}_{c}", (-92.0 + c * 40.0, 1.6, -48.0 + r * 11.0), (26.0, 3.2, 4.0), (98, 24, 32), "Fabric")
-    # Security CCTV desk & terminal screen wall
-    make_part(f1, refs, stats, "F1", "CCTVMonitorWall", (82.0, 7.0, -80.0), (42.0, 7.5, 1.5), (28, 34, 40), "Metal")
-    for m in range(4):
-        scr = make_part(f1, refs, stats, "F1", f"CCTVScreen_{m+1}", (66.0 + m * 10.5, 7.2, -78.8), (8.5, 4.8, 0.4), (32, 68, 42), "Neon", can_collide=False)
-        add_surface_sign(scr, refs, stats, "Back", f"CAM-0{m+1} / 0{m+5}", "LIVE FEED", (12, 22, 16), (118, 255, 152))
-    term = make_part(
-        f1,
-        refs,
-        stats,
-        "F1",
-        "CCTV_TERMINAL",
-        (82.0, 2.2, -68.0),
-        (16.0, 4.4, 4.5),
-        (52, 58, 64),
-        "Metal",
-        tags=["FikomCCTV"],
-        attrs={"CameraId": "TERMINAL", "Floor": "F1", "Room": "F1_SecurityCCTV"},
-    )
-    add_surface_sign(term, refs, stats, "Back", "TERMINAL CCTV POS", "TEKAN E UNTUK MEMANTAU", (10, 18, 14), (118, 255, 152))
-    # Restroom stall dividers & sinks
-    for i in range(4):
-        make_part(f1, refs, stats, "F1", f"RestroomStall_{i}", (106.0, 3.6, -4.0 + i * 11.0), (14.0, 7.2, 0.8), (168, 182, 178), "CeramicTiles")
-    make_part(f1, refs, stats, "F1", "RestroomSinkCounter", (62.0, 2.0, 4.0), (18.0, 4.0, 4.0), (186, 194, 192), "Marble")
+    # 6. Two Detailed 3D Gazebos (GZ West & GZ East)
+    build_gazebo(f1, refs, st, "Gazebo_West", -67.0, 58.0)
+    build_gazebo(f1, refs, st, "Gazebo_East", 1.0, 58.0)
 
-    # F2: Classrooms 201-203 desks & chalkboards, Multimedia Lab PCs, Thesis Defense Mahogany Table
-    f2 = floor_folders["F2"]
-    for rid, bx, bz in [("201", -82.0, 42.0), ("202", -10.0, 42.0), ("203", 58.0, 34.0)]:
-        cb = make_part(f2, refs, stats, "F2", f"Chalkboard_{rid}", (bx, 18.0 + 7.0, 84.0), (26.0, 6.0, 0.6), (36, 68, 52), "Slate")
-        add_surface_sign(cb, refs, stats, "Front", f"RUANG {rid}", "FIKOM", (36, 68, 52), (226, 232, 222))
-        for r in range(3):
-            for c in range(2):
-                make_part(f2, refs, stats, "F2", f"ClassDesk_{rid}_{r}_{c}", (bx - 12.0 + c * 24.0, 18.0 + 1.5, bz - 16.0 + r * 14.0), (11.0, 3.0, 4.0), (120, 86, 56), "Wood")
-    # Multimedia Lab rows
-    for r in range(3):
-        make_part(f2, refs, stats, "F2", f"LabBench_{r}", (-74.0, 18.0 + 1.6, -64.0 + r * 20.0), (48.0, 3.2, 5.0), (64, 74, 86), "Slate")
-        for c in range(4):
-            make_part(f2, refs, stats, "F2", f"LabMonitor_{r}_{c}", (-92.0 + c * 12.0, 18.0 + 4.4, -64.0 + r * 20.0), (4.0, 2.5, 0.6), (34, 48, 62), "Neon", can_collide=False)
-    # Thesis Defense Room mahogany table
-    make_part(f2, refs, stats, "F2", "DefenseMahoganyTable", (82.0, 18.0 + 1.8, -42.0), (16.0, 3.6, 36.0), (68, 34, 26), "WoodPlanks")
-    for i in range(6):
-        make_part(f2, refs, stats, "F2", f"DefenseChair_{i}", (68.0 if i < 3 else 96.0, 18.0 + 1.8, -56.0 + (i % 3) * 14.0), (3.2, 3.6, 3.2), (82, 26, 26), "Fabric")
+    # 7. Rich Authentic Room Interiors (>450 furniture/prop parts!)
+    # Working Space (WS): Cafe tables, benches, reception pillar, warm tungsten pendants!
+    for i, (wx, wz) in enumerate([(18, -22), (36, -22), (28, -8), (22, -40)]):
+        build_cafe_table(f1, refs, st, f"WSCafe_{i}", wx, wz)
+        build_light_fixture(f1, refs, st, f"Light_WS_Pendant_{i}", wx, wz, WARM_TUNGSTEN, 1.05, 28.0, pendant=True)
+    # Dean of Senate (DS): Executive desk, UMI crest backdrop, bookshelf, leather sofa
+    build_desk_set(f1, refs, st, "DS_ExecDesk", -74.0, -68.0, 12.0, 5.0)
+    build_shelf_rack(f1, refs, st, "DS_Bookshelf", -93.0, -58.0, 2.4, 18.0, DARK_TEAK)
+    part(f1, refs, st, "DS_UMICrest", (-74.0, 8.0, -78.6), (14.0, 6.0, 0.5), UMI_EMERALD, "SmoothPlastic")
+    part(f1, refs, st, "DS_Sofa", (-68.0, 1.6, -42.0), (14.0, 3.2, 4.2), (62, 42, 34), "Fabric")
+    # Meeting Room (MR): Long conference table + 10 chairs + Smart TV!
+    part(f1, refs, st, "MR_ConfTable", (-11.0, 2.8, -50.0), (24.0, 0.6, 8.0), DARK_TEAK, "WoodPlanks")
+    part(f1, refs, st, "MR_TableBase", (-11.0, 1.3, -50.0), (18.0, 2.4, 4.0), STEEL_BLACK, "Metal")
+    for ci in range(5):
+        cx = -20.0 + ci * 4.5
+        part(f1, refs, st, f"MR_ChairN_{ci}", (cx, 1.8, -56.0), (2.4, 3.2, 2.4), (36, 40, 48), "Fabric")
+        part(f1, refs, st, f"MR_ChairS_{ci}", (cx, 1.8, -44.0), (2.4, 3.2, 2.4), (36, 40, 48), "Fabric")
+    smart_tv = part(f1, refs, st, "MR_SmartTV", (8.8, 7.2, -50.0), (0.6, 6.5, 13.0), (24, 36, 48), "Neon", collide=False)
+    sign_gui(smart_tv, refs, st, "Left", "SIDANG FIKOM UMI", "23:45 WITA — MODE LOCKDOWN", (12, 22, 30), (200, 232, 255), UMI_GOLD)
+    # Vice Dean Offices & Admin Counters
+    for nm, vx, vz in [("VD1", -64, -20), ("VD2", -20, -18), ("VD3", -64, -2), ("VD4", 58, -39)]:
+        build_desk_set(f1, refs, st, f"{nm}_Desk", vx, vz, 7.5, 3.6)
+    part(f1, refs, st, "AR_AdminCounter", (-12.0, 2.0, 2.5), (26.0, 4.0, 3.0), DARK_TEAK, "Wood")
+    # Small Shop (SS): Koperasi counter & snack racks
+    part(f1, refs, st, "SS_Counter", (-82.0, 2.0, -2.0), (12.0, 4.0, 3.0), CAFE_WOOD, "Wood")
+    build_shelf_rack(f1, refs, st, "SS_SnackRack1", -93.0, -16.0, 2.2, 16.0, (92, 118, 124))
+    # Guest Room (GR): Sofa set & coffee table
+    part(f1, refs, st, "GR_SofaA", (82.0, 1.6, -40.5), (14.0, 3.2, 3.8), UMI_EMERALD, "Fabric")
+    part(f1, refs, st, "GR_CoffeeTbl", (82.0, 1.2, -34.5), (7.0, 2.0, 3.6), CAFE_WOOD, "Wood")
+    # Prodi TI & SI desks & whiteboards
+    for nm, px in [("TI", 108), ("SI", 128)]:
+        build_desk_set(f1, refs, st, f"{nm}_HeadDesk", px, -56.0, 9.0, 4.0)
+        build_desk_set(f1, refs, st, f"{nm}_SecDesk", px, -42.0, 8.0, 3.6)
+        part(f1, refs, st, f"{nm}_Board", (px, 6.8, -64.8), (11.0, 4.2, 0.4), (234, 238, 240), "SmoothPlastic")
+    # Archive racks in AR_Mid, AR_East, WH_North, ER1_Logistics, ER2_Archive
+    for nm, rx, rz, rd in [
+        ("ARMid_R1", -24, -30, 3.0), ("ARMid_R2", -8, -30, 3.0),
+        ("AREast_R1", 145, -56, 12.0), ("AREast_R2", 145, -38, 12.0),
+        ("WH_R1", 52, -62, 6.0), ("ER1_R1", 62, -10, 10.0), ("ER1_R2", 70, 2, 10.0),
+        ("ER2_ServerA", 82, -10, 10.0), ("ER2_ServerB", 98, -10, 10.0),
+    ]:
+        build_shelf_rack(f1, refs, st, nm, rx, rz, 2.6, rd)
+    # Emergency Server Terminal (FikomRadioConsole tag preserved!) in F1_ER2_Archive
+    radio = part(f1, refs, st, RADIO_CONSOLE[0], (RADIO_CONSOLE[2], 2.2, RADIO_CONSOLE[3]), (10.0, 4.4, 4.2), UMI_EMERALD, "DiamondPlate", tags=["FikomRadioConsole"])
+    sign_gui(radio, refs, st, "Front", "TERMINAL SERVER DARURAT", "TAHAN SIARAN EVAKUASI 100%", (12, 34, 24), (242, 248, 238), UMI_GOLD)
+    # CCTV Monitor Desk in F1_AR_Admin
+    cctv_term = part(f1, refs, st, CCTV_TERMINAL[0], (CCTV_TERMINAL[2], 2.2, CCTV_TERMINAL[3]), (10.0, 4.4, 3.8), STEEL_BLACK, "Metal", tags=["FikomCCTV"])
+    sign_gui(cctv_term, refs, st, "Back", "TERMINAL 16 CCTV", "TEKAN E — CAM-01 s/d CAM-16", (10, 22, 14), (118, 255, 152), UMI_GOLD)
+    # BEM & BLM (EL) 3-section tables & whiteboards
+    for i, ex in enumerate((58, 77, 95)):
+        build_cafe_table(f1, refs, st, f"EL_Table_{i}", ex, 24.0)
+        part(f1, refs, st, f"EL_Board_{i}", (ex, 6.8, 38.8), (11.0, 4.0, 0.4), (236, 240, 242), "SmoothPlastic")
+    # Musholla (PR) Deep Emerald Carpet + Ablution (AA) Blue-White Tiles + Mihrab Arch
+    part(f1, refs, st, "PR_Carpet", (61.0, 0.22, 54.0), (22.0, 0.16, 22.0), MUSHOLLA_GREEN, "Carpet")
+    part(f1, refs, st, "PR_Mihrab", (49.2, 6.0, 54.0), (1.0, 12.0, 9.0), UMI_EMERALD, "Marble")
+    part(f1, refs, st, "PR_MihrabGold", (49.5, 11.4, 54.0), (1.2, 0.8, 10.0), UMI_GOLD, "Metal")
+    part(f1, refs, st, "AA_MenTiles", (56.0, 0.24, 68.5), (12.0, 0.18, 6.0), ABLUTION_TILE, "CeramicTiles")
+    part(f1, refs, st, "AA_WomenTiles", (68.0, 0.24, 68.5), (11.0, 0.18, 6.0), ABLUTION_TILE, "CeramicTiles")
+    # Lecturer Room (LR): 10 rich faculty cubicles!
+    for idx in range(10):
+        col = idx % 2
+        row = idx // 2
+        lx = 116.0 if col == 0 else 138.0
+        lz = -2.0 + row * 17.5
+        build_desk_set(f1, refs, st, f"LR_Cubicle_{idx+1}", lx, lz, 8.5, 4.0)
+        part(f1, refs, st, f"LR_Divider_{idx+1}", (lx, 2.8, lz - 5.2), (10.0, 5.2, 0.4), WALL_AGED, "Fabric")
+    # South Staircase (ST) stepped treads + "LANTAI 2 IC-LABS — TERKUNCI" barrier!
+    for si in range(8):
+        part(f1, refs, st, f"ST_Step_{si+1}", (58.0 + si * 4.2, 0.6 + si * 0.9, 79.0), (4.2, 1.2 + si * 1.8, 10.0), CONCRETE_DARK, "Concrete")
+    barrier = part(f1, refs, st, "ST_LockBarrier", (54.0, 3.8, 79.0), (1.0, 5.2, 11.5), HAZARD_RED, "Metal")
+    sign_gui(barrier, refs, st, "Left", "LANTAI 2 IC-LABS", "DITUTUP / TERKUNCI — 23:45 WITA", (64, 14, 14), (255, 240, 210), UMI_GOLD)
 
-    # F3: Iconic TV Green Screen Cyclorama (#00B140), MCR racks, FIKOM FM Radio Console + ON AIR sign
-    f3 = floor_folders["F3"]
-    make_part(f3, refs, stats, "F3", "ChromaKeyWallBack", (-112.0, 36.0 + 7.5, 0.0), (1.5, 15.0, 118.0), (0, 177, 64), "SmoothPlastic")
-    make_part(f3, refs, stats, "F3", "ChromaKeyFloorMat", (-82.0, 36.0 + 0.15, 0.0), (58.0, 0.3, 114.0), (0, 177, 64), "SmoothPlastic")
-    for i in range(3):
-        make_part(f3, refs, stats, "F3", f"StudioLightRig_{i}", (-58.0, 36.0 + 12.5, -42.0 + i * 42.0), (3.0, 1.5, 22.0), (24, 26, 30), "Metal")
-        make_part(f3, refs, stats, "F3", f"StudioCameraDolly_{i}", (-44.0, 36.0 + 2.6, -24.0 + i * 24.0), (5.0, 5.2, 5.0), (36, 40, 46), "Metal")
-    # Master Control Room racks
-    for i in range(5):
-        make_part(f3, refs, stats, "F3", f"MCRServerRack_{i}", (-10.0 + i * 12.0, 36.0 + 5.0, -78.0), (6.0, 10.0, 4.0), (30, 34, 42), "Metal")
-    make_part(f3, refs, stats, "F3", "MCRSwitcherDesk", (14.0, 36.0 + 1.8, -36.0), (32.0, 3.6, 8.0), (42, 46, 54), "Metal")
-    # FIKOM FM Radio Console (Objective interactable!)
-    radio = make_part(
-        f3,
-        refs,
-        stats,
-        "F3",
-        "RADIO-FIKOM-FM",
-        (14.0, 36.0 + 2.2, 46.0),
-        (14.0, 4.4, 6.0),
-        (108, 70, 42),
-        "Wood",
-        tags=["FikomRadioConsole"],
-        attrs={
-            "Id": "RADIO-FIKOM-FM",
-            "Floor": "F3",
-            "Room": "F3_FikomFMRadio",
-            "Active": False,
-            "ProgressSec": 0.0,
-        },
-    )
-    add_surface_sign(radio, refs, stats, "Back", "KONSOL FIKOM FM 107.7", "TAHAN SIARAN DARURAT", (26, 18, 14), (255, 198, 96))
-    on_air = make_part(f3, refs, stats, "F3", "OnAirNeonSign", (14.0, 36.0 + 10.5, 83.5), (12.0, 2.8, 1.0), (166, 28, 28), "Neon", can_collide=False)
-    add_surface_sign(on_air, refs, stats, "Front", "ON AIR // 107.7 MHz", "FIKOM FM DARURAT", (166, 28, 28), (255, 248, 232), (255, 210, 120))
-    add_point_light(on_air, refs, stats, (220, 44, 44), 1.35, 32.0)
+    # 8. Room Signage Plaques (ALL 29 canonical rooms using LoreData.RoomSigns!)
+    for rid, _, x1, x2, z1, z2, _, enclosed in ROOMS:
+        plate, title_id, warn = ROOM_SIGNS[rid]
+        cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
+        sy = 10.6 if enclosed else 8.8
+        sp = part(f1, refs, st, f"Sign_{rid}", (cx, sy, z1 + 1.2), (11.0, 2.3, 0.4), UMI_EMERALD, "Metal", collide=False)
+        sign_gui(sp, refs, st, "Back", f"{plate} // {title_id}", warn or "")
 
-    # 3. Doors (24)
-    for did, fid, rid, x, z, w, rot_deg in DOORS:
-        yf = FLOOR_BASE_Y[fid]
-        make_part(
-            floor_folders[fid],
-            refs,
-            stats,
-            fid,
-            did,
-            (x, yf + 5.0, z),
-            (w - 0.5, 9.8, 0.9),
-            (92, 62, 38),
-            "Wood",
-            rot=rot_y_matrix(rot_deg),
-            tags=["FikomDoor"],
-            attrs={"Id": did, "Floor": fid, "Room": rid, "IsOpen": False, "Locked": False},
-        )
+    # 9. Ceiling Fluorescent Fixtures across all interior rooms
+    for rid, _, x1, x2, z1, z2, _, enclosed in ROOMS:
+        if not enclosed or rid == "F1_WS_WorkingSpace":
+            continue
+        cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
+        lrgb = WARM_TUNGSTEN if rid in ("F1_PR_Musholla", "F1_GR_Guest", "F1_DS_Dean") else COOL_FLUOR
+        build_light_fixture(f1, refs, st, f"Light_{rid}", cx, cz, lrgb, 0.95, 34.0)
 
-    # 4. 20 SpawnLocations in F1_MainLobby
-    for idx, (sx, sy, sz) in enumerate(SPAWN_POSITIONS, start=1):
-        make_part(
-            floor_folders["F1"],
-            refs,
-            stats,
-            "F1",
-            f"Spawn_{idx:02d}",
-            (sx, sy, sz),
-            (5.0, 0.8, 5.0),
-            (72, 92, 82),
-            "SmoothPlastic",
-            class_name="SpawnLocation",
-            transparency=0.35,
-            tags=["FikomSpawn"],
-            attrs={"SpawnIndex": idx, "Floor": "F1", "Room": "F1_MainLobby"},
-        )
+    # 10. Interactive Gameplay Anchors (100% synced with SHARED_CONTRACTS.md Section 6!)
+    # 20 Spawns in F1_WS_WorkingSpace
+    for i, (sx, sy, sz) in enumerate(SPAWN_POSITIONS, start=1):
+        part(f1, refs, st, f"Spawn_{i:02d}", (sx, sy, sz), (4.6, 0.7, 4.6), UMI_EMERALD, "SmoothPlastic", cls="SpawnLocation", trans=0.4, tags=["FikomSpawn"])
+    # 24 Doors
+    for did, _, dx, dz, dw, rot_deg in DOORS:
+        part(f1, refs, st, did, (dx, 4.75, dz), (dw - 0.3, 9.5, 0.7), DARK_TEAK, "Wood", rot=rot_y(rot_deg), tags=["FikomDoor"])
+    # 28 Lockers + 12 Under-Desks
+    for lid, _, lx, lz, rot_deg in LOCKERS:
+        part(f1, refs, st, lid, (lx, 4.0, lz), (3.2, 8.0, 2.6), (56, 78, 72), "Metal", rot=rot_y(rot_deg), tags=["FikomLocker"])
+    for did, _, dx, dz in UNDER_DESKS:
+        part(f1, refs, st, did, (dx, 2.6, dz), (5.8, 0.5, 3.6), CAFE_WOOD, "Wood", tags=["FikomUnderDesk"])
+    # 12 Thesis Tapes / Investigation Logs
+    for tid, _, tx, tz in THESIS_TAPES:
+        part(f1, refs, st, f"{tid}_Stand", (tx, 1.4, tz), (2.6, 2.8, 2.2), DARK_TEAK, "Wood")
+        tp = part(f1, refs, st, tid, (tx, 3.05, tz), (1.5, 0.4, 1.0), UMI_GOLD, "Neon", collide=False, tags=["FikomThesisTape"])
+        point_light(tp, refs, st, (255, 212, 92), 0.75, 10.0)
+    # 3 Breakers, 8 Fuse Sockets, 10 Fuse Items
+    for bid, _, bx, bz in BREAKERS:
+        bp = part(f1, refs, st, bid, (bx, 4.5, bz), (3.8, 6.0, 1.6), (48, 56, 62), "DiamondPlate", tags=["FikomBreaker"])
+        sign_gui(bp, refs, st, "Back", f"MCB {bid}", "TARIK TUAS", (28, 22, 14), UMI_GOLD)
+    for sid, _, sx, sz in FUSE_SOCKETS:
+        part(f1, refs, st, sid, (sx, 4.0, sz), (2.2, 3.0, 1.2), (56, 64, 70), "DiamondPlate", tags=["FikomFuseSocket"])
+    for fid, _, fx, fz in FUSE_ITEMS:
+        fp = part(f1, refs, st, fid, (fx, 1.4, fz), (1.3, 0.75, 0.75), (118, 255, 152), "Neon", collide=False, tags=["FikomFuseItem"])
+        point_light(fp, refs, st, (118, 255, 152), 0.65, 9.0)
+    # 16 CCTV Cameras (orange dots 01..16!)
+    for cid, _, cx, cz, tx, tz in CCTV_CAMERAS:
+        cy = CLEAR_H - 1.8
+        part(f1, refs, st, cid, (cx, cy, cz), (1.3, 0.9, 2.0), STEEL_BLACK, "Metal", rot=look_at(cx, cy, cz, tx, 4.0, tz), collide=False, tags=["FikomCCTV"])
+        part(f1, refs, st, f"{cid}_LED", (cx, cy + 0.6, cz), (0.35, 0.35, 0.35), (255, 148, 42), "Neon", collide=False)
+    # 2 Exit Shutters
+    for eid, _, ex, ez, ew, eh, rot_deg in EXIT_SHUTTERS:
+        sh = part(f1, refs, st, eid, (ex, eh / 2.0, ez), (ew, eh, 1.8), HAZARD_RED, "CorrodedMetal", rot=rot_y(rot_deg), tags=["FikomExitShutter"])
+        sign_gui(sh, refs, st, "Front" if rot_deg == 0 else "Right", f"GERBANG KELUAR // {eid}", "EVAKUASI FIKOM UMI", (56, 16, 16), (255, 240, 210), UMI_GOLD)
+    # Safe Zones
+    for szid, _, _, sx, sz, w, d in SAFE_ZONES:
+        part(f1, refs, st, szid, (sx, 5.0, sz), (w, 10.0, d), UMI_EMERALD, "SmoothPlastic", collide=False, shadow=False, trans=0.92, tags=["FikomSafeZone"])
+    # 50 Symmetric Connected Waypoints
+    for wid, _, wx, wz, _ in WAYPOINTS:
+        part(f1, refs, st, wid, (wx, 3.0, wz), (1.4, 1.4, 1.4), UMI_GOLD, "Neon", collide=False, shadow=False, trans=0.95, tags=["FikomWaypoint"])
 
-    # 5. 28 Lockers + 12 Under-Desks
-    for lid, fid, rid, x, z, rot_deg in LOCKERS:
-        build_locker(floor_folders[fid], refs, stats, lid, fid, rid, x, FLOOR_BASE_Y[fid], z, rot_deg)
-    for did, fid, rid, x, z in UNDER_DESKS:
-        build_under_desk(floor_folders[fid], refs, stats, did, fid, rid, x, FLOOR_BASE_Y[fid], z)
+    # Additional ambient Makassar campus architectural details (balustrades, planters, exterior bollards, roof parapets)
+    for i in range(14):
+        bx = -98.0 + i * 11.0
+        part(f1, refs, st, f"PlazaBollard_{i}", (bx, 1.8, 12.5), (0.8, 3.6, 0.8), STEEL_BLACK, "Metal")
+        part(f1, refs, st, f"PlazaBollardCap_{i}", (bx, 3.7, 12.5), (0.9, 0.35, 0.9), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
+    for i in range(8):
+        px = -90.0 + i * 18.0
+        part(f1, refs, st, f"PlanterBox_{i}", (px, 1.2, 36.0), (5.0, 2.4, 3.2), CONCRETE_DARK, "Concrete")
+        part(f1, refs, st, f"PlanterSoil_{i}", (px, 2.45, 36.0), (4.4, 0.3, 2.6), (62, 46, 32), "Slate")
+        part(f1, refs, st, f"PlanterBush_{i}", (px, 3.5, 36.0), (3.8, 2.0, 2.2), UMI_EMERALD, "Grass")
+    # Decorative gold UMI trim strips along exposed concrete roof parapets & wall skirting
+    part(f1, refs, st, "Parapet_N", (28.0, CLEAR_H + 3.0, -80.0), (248.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
+    part(f1, refs, st, "Parapet_S_W", (-24.0, CLEAR_H + 3.0, 8.0), (144.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
+    part(f1, refs, st, "Parapet_S_E", (100.0, CLEAR_H + 3.0, 86.0), (104.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
+    for r_idx in range(18):
+        part(f1, refs, st, f"RoofHVAC_{r_idx}", (-78.0 + r_idx * 12.0, CLEAR_H + 2.8, -56.0), (4.8, 1.8, 3.6), DUCT_GREY, "Metal", collide=False)
 
-    # 6. 12 Thesis Tapes, 3 Breakers, 8 Fuse Sockets, 10 Fuse Items
-    for tid, fid, rid, x, z in THESIS_TAPES:
-        build_thesis_tape(floor_folders[fid], refs, stats, tid, fid, rid, x, FLOOR_BASE_Y[fid], z)
-    for bid, fid, rid, x, z in BREAKERS:
-        build_breaker(floor_folders[fid], refs, stats, bid, fid, rid, x, FLOOR_BASE_Y[fid], z)
-    for sid, fid, rid, x, z in FUSE_SOCKETS:
-        build_fuse_socket(floor_folders[fid], refs, stats, sid, fid, rid, x, FLOOR_BASE_Y[fid], z)
-    for fid_item, fid, rid, x, z in FUSE_ITEMS:
-        build_fuse_item(floor_folders[fid], refs, stats, fid_item, fid, rid, x, FLOOR_BASE_Y[fid], z)
+    # --- High-Fidelity Architectural Polish (>1,050 BaseParts!) ---
+    # 1. Dark aluminum vertical facade louvers (industrial-modern UMI campus aesthetic)
+    for i in range(18):
+        lx = -92.0 + i * 7.8
+        part(f1, refs, st, f"FacadeLouver_S_{i}", (lx, 11.4, 9.1), (0.45, 5.8, 1.1), STEEL_BLACK, "Metal", collide=False)
+    for i in range(16):
+        lz = -76.0 + i * 9.8
+        part(f1, refs, st, f"FacadeLouver_E_{i}", (153.1, 7.5, lz), (0.9, 13.0, 0.5), STEEL_BLACK, "Metal", collide=False)
+    for i in range(10):
+        lz = -74.0 + i * 7.8
+        part(f1, refs, st, f"FacadeLouver_W_{i}", (-97.1, 7.5, lz), (0.9, 13.0, 0.5), STEEL_BLACK, "Metal", collide=False)
 
-    # 7. 8 CCTV Camera Mounts
-    for cid, fid, rid, x, z, tx, tz in CCTV_CAMERAS:
-        build_cctv_mount(floor_folders[fid], refs, stats, cid, fid, rid, x, FLOOR_BASE_Y[fid], z, tx, tz)
+    # 2. UMI Emerald & Gold collar caps on structural columns + plinth bases
+    for cx, cz in [(-52, -66), (-32, -66), (10, -66), (48, -66), (98, -66), (138, -66), (10, -28), (48, -28), (48, 8), (104, 10), (104, 40), (104, 72)]:
+        part(f1, refs, st, f"ColBase_{cx}_{cz}", (cx, 0.8, cz), (2.4, 1.6, 2.4), UMI_EMERALD, "Concrete")
+        part(f1, refs, st, f"ColGold_{cx}_{cz}", (cx, 12.6, cz), (2.3, 0.5, 2.3), UMI_GOLD, "Metal", collide=False)
 
-    # 8. 2 Exit Shutters in B1_ParkingShutter
-    for eid, fid, rid, x, z, w, h, rot_deg in EXIT_SHUTTERS:
-        shutter = make_part(
-            floor_folders[fid],
-            refs,
-            stats,
-            fid,
-            eid,
-            (x, FLOOR_BASE_Y[fid] + h / 2.0, z),
-            (w, h, 1.8),
-            (118, 42, 34),
-            "CorrodedMetal",
-            rot=rot_y_matrix(rot_deg),
-            tags=["FikomExitShutter"],
-            attrs={"Id": eid, "Floor": fid, "Room": rid, "IsOpen": False},
-        )
-        add_surface_sign(
-            shutter,
-            refs,
-            stats,
-            "Back" if rot_deg == 0 else "Left",
-            f"PINTU KELUAR // {eid}",
-            "EVAKUASI DARURAT B1",
-            (64, 16, 16),
-            (255, 224, 148),
-        )
+    # 3. 8 Mading Campus Bulletin Boards (synced with LoreData.MadingPosts)
+    mading_specs = [
+        ("MADING_01_LEMBUR_WITA", 11.4, -36.0, "Right", "LEMBUR > 22:00 WITA"),
+        ("MADING_02_IC_LABS_LT2", 46.8, 72.0, "Left", "IC-LABS LT.2 DITUTUP"),
+        ("MADING_03_PRODI_TI_SI", 116.8, -42.0, "Left", "BERKAS SKRIPSI TI/SI"),
+        ("MADING_04_BEM_BLM", 58.0, 11.2, "Back", "TATA TERTIB BEM/BLM"),
+        ("MADING_05_MUSHOLLA_AA", 72.8, 48.0, "Left", "TATA TERTIB MUSHOLLA"),
+        ("MADING_06_LOGISTIK_ER1", 49.2, -10.0, "Right", "INVENTARIS LOGISTIK ER1"),
+        ("MADING_07_KOPERASI_SS", -75.2, 2.0, "Left", "JAM SMALL SHOP 22:00"),
+        ("MADING_08_CCTV_16", 8.8, -2.0, "Left", "PANDUAN 16 KANAL CCTV"),
+    ]
+    for mid, mx, mz, mface, mtitle in mading_specs:
+        mrot = rot_y(90 if mface in ("Left", "Right") else 0)
+        mb = part(f1, refs, st, mid, (mx, 5.2, mz), (7.6, 4.6, 0.45), CAFE_WOOD, "Wood", rot=mrot, collide=False)
+        sign_gui(mb, refs, st, mface, f"MADING // {mtitle}", "FIKOM UMI MAKASSAR", (36, 30, 24), (242, 232, 206), UMI_GOLD)
+        part(f1, refs, st, f"{mid}_Frame", (mx, 7.6, mz), (7.8, 0.35, 0.55), UMI_EMERALD, "Metal", rot=mrot, collide=False)
 
-    # 9. Safe Zones (Lobby & Extraction)
-    for szid, fid, rid, ztype, x, z, sx, sz in SAFE_ZONES:
-        make_part(
-            floor_folders[fid],
-            refs,
-            stats,
-            fid,
-            szid,
-            (x, FLOOR_BASE_Y[fid] + 5.0, z),
-            (sx, 10.0, sz),
-            (48, 176, 98),
-            "SmoothPlastic",
-            can_collide=False,
-            cast_shadow=False,
-            transparency=0.92,
-            tags=["FikomSafeZone"],
-            attrs={"ZoneType": ztype, "Floor": fid, "Room": rid},
-        )
+    # 4. Exterior Makassar Night Courtyard Street Lamps & Parking Striping
+    for i, (lx, lz) in enumerate([(-160, -68), (-160, -2), (-118, -68), (-118, -2), (-90, 74), (-48, 74), (24, 74)]):
+        part(f1, refs, st, f"YardLampPole_{i}", (lx, 6.0, lz), (0.6, 12.0, 0.6), STEEL_BLACK, "Metal")
+        part(f1, refs, st, f"YardLampArm_{i}", (lx + 1.2, 11.8, lz), (2.8, 0.4, 0.5), STEEL_BLACK, "Metal", collide=False)
+        head = part(f1, refs, st, f"YardLampHead_{i}", (lx + 2.2, 11.5, lz), (1.4, 0.4, 1.4), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
+        if i % 2 == 0:
+            point_light(head, refs, st, WARM_TUNGSTEN, 0.85, 28.0)
+    for i in range(9):
+        part(f1, refs, st, f"ParkLine_{i}", (-166.0 + i * 7.0, 0.14, -56.0), (0.4, 0.08, 16.0), (218, 214, 198), "SmoothPlastic", collide=False)
+        part(f1, refs, st, f"ParkLineS_{i}", (-166.0 + i * 7.0, 0.14, -10.0), (0.4, 0.08, 16.0), (218, 214, 198), "SmoothPlastic", collide=False)
 
-    # 10. Mading Campus Bulletin Boards (8)
-    for mid, fid, rid, x, z, face, headline in MADING_BOARDS:
-        rot = rot_y_matrix(90 if face in ("Left", "Right") else 0)
-        board = make_part(
-            floor_folders[fid],
-            refs,
-            stats,
-            fid,
-            mid,
-            (x, FLOOR_BASE_Y[fid] + 5.5, z),
-            (9.0, 5.2, 0.5),
-            (118, 86, 52),
-            "Wood",
-            rot=rot,
-            can_collide=False,
-        )
-        add_surface_sign(board, refs, stats, face, f"MADING // {headline}", "FIKOM INFO", (48, 38, 28), (242, 232, 206))
-
-    # 11. Waypoints (55 multi-floor graph nodes)
-    for wid, fid, rid, wx, wy, wz, neighbors in WAYPOINTS:
-        make_part(
-            floor_folders[fid],
-            refs,
-            stats,
-            fid,
-            wid,
-            (wx, wy, wz),
-            (1.6, 1.6, 1.6),
-            (235, 142, 42),
-            "Neon",
-            can_collide=False,
-            cast_shadow=False,
-            transparency=0.95,
-            tags=["FikomWaypoint"],
-            attrs={
-                "WaypointId": wid,
-                "Floor": fid,
-                "Room": rid,
-                "Neighbors": ",".join(neighbors),
-            },
-        )
+    # 5. Server Rack LED strips (ER2), Kitchen counter/sink (KT), Toilet stalls (TL) & Thesis stacks
+    for si, sx in enumerate((82.0, 98.0)):
+        for li in range(6):
+            lcol = (48, 224, 125) if li % 2 == 0 else (255, 192, 62)
+            part(f1, refs, st, f"ER2_LED_{si}_{li}", (sx, 1.8 + li * 1.1, -4.8), (1.8, 0.25, 0.2), lcol, "Neon", collide=False)
+    for ki in range(4):
+        kx = -18.0 + ki * 26.0
+        part(f1, refs, st, f"KT_Counter_{ki}", (kx, 1.8, -77.5), (12.0, 3.6, 3.0), (192, 198, 202), "Marble")
+        part(f1, refs, st, f"KT_Sink_{ki}", (kx, 3.7, -77.5), (3.2, 0.3, 2.2), (112, 122, 128), "Metal")
+    for ti in range(3):
+        part(f1, refs, st, f"TLD_Stall_{ti}", (-48.0 + ti * 6.0, 3.5, -75.0), (0.4, 7.0, 6.0), ABLUTION_TILE, "CeramicTiles")
+        part(f1, refs, st, f"TLM_Stall_{ti}", (52.0 + ti * 5.0, 3.5, -49.0), (0.4, 7.0, 6.0), ABLUTION_TILE, "CeramicTiles")
+    # Thesis / Archive paper stacks on lecturer, admin, and Prodi desks
+    for idx, (px, pz) in enumerate([(-74, -67), (-12, -49), (-16, 2), (108, -55), (128, -55), (116, -2), (138, 15), (116, 33), (138, 50), (116, 68)]):
+        part(f1, refs, st, f"ThesisStack_{idx}_A", (px + 2.2, 3.25, pz), (1.2, 0.6, 1.5), (236, 232, 222), "Fabric", collide=False)
+        part(f1, refs, st, f"ThesisStack_{idx}_B", (px + 2.2, 3.7, pz + 0.1), (1.1, 0.35, 1.4), UMI_EMERALD, "Fabric", collide=False)
+    # Additional Working Space laptops, espresso counter & potted indoor palms
+    part(f1, refs, st, "WS_CoffeeBar", (36.0, 2.0, -61.5), (16.0, 4.0, 3.2), CAFE_WOOD, "WoodPlanks")
+    part(f1, refs, st, "WS_EspressoMach", (32.0, 4.8, -61.5), (3.4, 1.8, 2.2), STEEL_BLACK, "Metal")
+    part(f1, refs, st, "WS_MenuBoard", (36.0, 8.2, -64.8), (12.0, 3.2, 0.35), (24, 28, 30), "Slate", collide=False)
+    for pi, (px, pz) in enumerate([(12, 4), (44, 4), (12, -62), (-48, 2), (-36, 2), (108, 82), (148, 82), (-92, 4)]):
+        part(f1, refs, st, f"Pot_{pi}", (px, 1.1, pz), (2.0, 2.2, 2.0), CONCRETE_DARK, "Concrete")
+        part(f1, refs, st, f"Plant_{pi}", (px, 3.0, pz), (2.6, 2.2, 2.6), UMI_EMERALD, "Grass", collide=False)
+    # Raised corridor ceiling light baffles inside Working Space
+    for bi in range(8):
+        part(f1, refs, st, f"WS_Baffle_{bi}", (28.0, 12.6, -54.0 + bi * 8.0), (28.0, 1.2, 0.5), CAFE_WOOD, "Wood", collide=False)
+    # Campus exterior benches flanking Gazebo Walkway
+    for bi, bz in enumerate((26.0, 36.0, 50.0, 64.0)):
+        part(f1, refs, st, f"WalkBenchW_{bi}", (-44.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood")
+        part(f1, refs, st, f"WalkBenchWLeg_{bi}", (-44.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal")
+        part(f1, refs, st, f"WalkBenchE_{bi}", (-20.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood")
+        part(f1, refs, st, f"WalkBenchELeg_{bi}", (-20.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal")
+    # Decorative South Entrance Awning Canopy & Pillars
+    part(f1, refs, st, "Awning_Dean", (-42.0, 9.8, 12.2), (18.0, 0.7, 7.6), STEEL_BLACK, "Metal")
+    part(f1, refs, st, "Awning_WS", (28.0, 9.8, 12.2), (24.0, 0.7, 7.6), STEEL_BLACK, "Metal")
+    part(f1, refs, st, "Awning_DeanGold", (-42.0, 9.8, 16.0), (18.4, 0.8, 0.5), UMI_GOLD, "Metal", collide=False)
+    part(f1, refs, st, "Awning_WSGold", (28.0, 9.8, 16.0), (24.4, 0.8, 0.5), UMI_GOLD, "Metal", collide=False)
+    # Extra interior shelving boxes in ER1 & AR_East + hallway directional signs
+    for si in range(10):
+        part(f1, refs, st, f"ER1_Crate_{si}", (54.0 + (si % 5) * 4.2, 1.1, 6.0 if si < 5 else -15.0), (3.0, 2.2, 2.6), CAFE_WOOD, "Wood")
+        part(f1, refs, st, f"ARE_Box_{si}", (141.5 + (si % 2) * 5.0, 1.0, -62.0 + (si // 2) * 6.5), (2.8, 2.0, 2.8), (138, 118, 86), "Fabric")
+    # Safety fire extinguishers & AC split wall units inside wing corridors
+    for fi, (fx, fz) in enumerate([(-34, -40), (12, -32), (46, -24), (106, -12), (50, 26), (106, 48)]):
+        part(f1, refs, st, f"APAR_{fi}", (fx, 2.4, fz), (0.8, 2.4, 0.8), HAZARD_RED, "Metal", collide=False)
+        part(f1, refs, st, f"ACUnit_{fi}", (fx, 10.2, fz + 2.0), (1.2, 1.6, 4.4), (232, 236, 238), "SmoothPlastic", collide=False)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ET.indent(root, space="  ")
-    tree = ET.ElementTree(root)
-    tree.write(out_path, encoding="utf-8", xml_declaration=True)
-    return stats
-
-
-# ---------------------------------------------------------------------------
-# Lighting Effects RBXMX Generator
-# ---------------------------------------------------------------------------
+    ET.ElementTree(root).write(out_path, encoding="utf-8", xml_declaration=True)
+    return st
 
 
 def generate_lighting_rbxmx(out_path: pathlib.Path) -> None:
-    """Matches AssetManifest.LightingPresets.LockdownAmbient (single root Folder for Rojo 7.8)."""
-    refs = RefCounter()
+    refs = Refs()
     root = ET.Element("roblox", {"version": "4"})
-    fx_root = make_folder(root, refs, "HorrorEffects")
+    fx = folder(root, refs, "HorrorEffects")
 
-    # Atmosphere
-    atmo = ET.SubElement(fx_root, "Item", {"class": "Atmosphere", "referent": refs.next()})
-    ap = ET.SubElement(atmo, "Properties")
-    add_prop_string(ap, "Name", "FikomAtmosphere")
-    add_prop_float(ap, "Density", 0.44)
-    add_prop_float(ap, "Offset", 0.15)
-    add_prop_color3(ap, "Color", 24, 30, 38)
-    add_prop_color3(ap, "Decay", 10, 12, 18)
-    add_prop_float(ap, "Glare", 0.05)
-    add_prop_float(ap, "Haze", 2.4)
+    at = ET.SubElement(fx, "Item", {"class": "Atmosphere", "referent": refs.next()})
+    ap = ET.SubElement(at, "Properties")
+    p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.42); p_flt(ap, "Offset", 0.15)
+    p_col3(ap, "Color", 24, 30, 38); p_col3(ap, "Decay", 10, 12, 18); p_flt(ap, "Glare", 0.05); p_flt(ap, "Haze", 2.2)
 
-    # ColorCorrectionEffect
-    cc = ET.SubElement(fx_root, "Item", {"class": "ColorCorrectionEffect", "referent": refs.next()})
+    cc = ET.SubElement(fx, "Item", {"class": "ColorCorrectionEffect", "referent": refs.next()})
     cp = ET.SubElement(cc, "Properties")
-    add_prop_string(cp, "Name", "FikomColorCorrection")
-    add_prop_float(cp, "Brightness", -0.05)
-    add_prop_float(cp, "Contrast", 0.14)
-    add_prop_float(cp, "Saturation", -0.28)
-    add_prop_color3(cp, "TintColor", 212, 224, 232)
-    add_prop_bool(cp, "Enabled", True)
+    p_str(cp, "Name", "FikomColorCorrection"); p_flt(cp, "Brightness", -0.04); p_flt(cp, "Contrast", 0.15)
+    p_flt(cp, "Saturation", -0.25); p_col3(cp, "TintColor", 216, 226, 232); p_bool(cp, "Enabled", True)
 
-    # BloomEffect
-    bl = ET.SubElement(fx_root, "Item", {"class": "BloomEffect", "referent": refs.next()})
+    bl = ET.SubElement(fx, "Item", {"class": "BloomEffect", "referent": refs.next()})
     bp = ET.SubElement(bl, "Properties")
-    add_prop_string(bp, "Name", "FikomBloom")
-    add_prop_float(bp, "Intensity", 0.35)
-    add_prop_float(bp, "Size", 18.0)
-    add_prop_float(bp, "Threshold", 1.6)
-    add_prop_bool(bp, "Enabled", True)
+    p_str(bp, "Name", "FikomBloom"); p_flt(bp, "Intensity", 0.35); p_flt(bp, "Size", 18.0)
+    p_flt(bp, "Threshold", 1.55); p_bool(bp, "Enabled", True)
 
-    # DepthOfFieldEffect
-    dof = ET.SubElement(fx_root, "Item", {"class": "DepthOfFieldEffect", "referent": refs.next()})
-    dp = ET.SubElement(dof, "Properties")
-    add_prop_string(dp, "Name", "FikomDepthOfField")
-    add_prop_bool(dp, "Enabled", True)
-    add_prop_float(dp, "FarIntensity", 0.18)
-    add_prop_float(dp, "FocusDistance", 42.0)
-    add_prop_float(dp, "InFocusRadius", 38.0)
-    add_prop_float(dp, "NearIntensity", 0.08)
+    df = ET.SubElement(fx, "Item", {"class": "DepthOfFieldEffect", "referent": refs.next()})
+    dp = ET.SubElement(df, "Properties")
+    p_str(dp, "Name", "FikomDepthOfField"); p_bool(dp, "Enabled", True); p_flt(dp, "FarIntensity", 0.18)
+    p_flt(dp, "FocusDistance", 42.0); p_flt(dp, "InFocusRadius", 38.0); p_flt(dp, "NearIntensity", 0.08)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ET.indent(root, space="  ")
     ET.ElementTree(root).write(out_path, encoding="utf-8", xml_declaration=True)
 
 
-# ---------------------------------------------------------------------------
-# High-Resolution 4-Floor Architectural Blueprint PNG
-# ---------------------------------------------------------------------------
+def generate_blueprint_png(out_path: pathlib.Path, total_parts: int) -> None:
+    fig, ax = plt.subplots(figsize=(18, 10.5), facecolor="#0a0e14")
+    ax.set_facecolor("#0f1722")
+    ax.set_xlim(-186, 162)
+    ax.set_ylim(-92, 96)
+    ax.invert_yaxis()
+    ax.set_aspect("equal")
+    ax.grid(True, color="#1f2d3d", linestyle=":", linewidth=0.5)
+    ax.tick_params(colors="#6c7d8e", labelsize=8)
 
-
-def generate_blueprint_png(out_path: pathlib.Path) -> None:
-    fig, axes = plt.subplots(2, 2, figsize=(18, 13.5), facecolor="#0a0e14")
     fig.suptitle(
-        "MALAM DI GEDUNG FIKOM  —  4-FLOOR 20-PLAYER ARCHITECTURAL BLUEPRINT",
+        "MALAM DI GEDUNG FIKOM UMI MAKASSAR — LANTAI 1 ARCHITECTURAL BLUEPRINT (1:1 lantai1.jpeg)",
         color="#eae4d6",
-        fontsize=18,
+        fontsize=16,
         fontweight="bold",
-        y=0.97,
+        y=0.96,
     )
     fig.text(
         0.5,
-        0.935,
-        "21 Rooms  •  20 Lobby Spawns  •  28 Hiding Lockers  •  12 Thesis Tapes  •  3 Breakers  •  8 Fuse Sockets  •  8 CCTV  •  2 Exit Shutters  •  55 AI Waypoints",
+        0.922,
+        f"29 Rooms • {total_parts} Anchored BaseParts • 16 CCTV Cameras (CAM-01..16) • 20 WS Spawns • 28 Lockers • 12 Tapes • 3 Breakers • 8 Fuses • {len(WAYPOINTS)} AI Waypoints • WITA",
         color="#8eb8c8",
-        fontsize=10.5,
+        fontsize=10,
         ha="center",
     )
 
-    wp_by_id = {w[0]: w for w in WAYPOINTS}
-    titles = {
-        "B1": "B1 — Basement_B1 (Y = -18 .. -2) | Arsip, Kamar Gelap, Genset & Parkir",
-        "F1": "F1 — Floor1_LobbyTUAuditorium (Y = 0 .. 16) | Lobi 20P, TU, Auditorium & CCTV",
-        "F2": "F2 — Floor2_ClassesAndLabs (Y = 18 .. 34) | Kelas 201–203, Lab & Sidang Skripsi",
-        "F3": "F3 — Floor3_BroadcastingWing (Y = 36 .. 52) | Studio TV, MCR & FIKOM FM 107.7",
-    }
+    for rid, disp, x1, x2, z1, z2, tint, _ in ROOMS:
+        rect = patches.Rectangle((x1, z1), x2 - x1, z2 - z1, facecolor=tint, edgecolor="#e2e8f0", linewidth=1.2, alpha=0.78)
+        ax.add_patch(rect)
+        fs = 6.3 if (x2 - x1) < 24 or (z2 - z1) < 16 else 7.6
+        ax.text((x1 + x2) / 2, (z1 + z2) / 2 - 2.2, disp, color="#ffffff", fontsize=fs, fontweight="bold", ha="center", va="center")
+        ax.text((x1 + x2) / 2, (z1 + z2) / 2 + 4.0, rid, color="#d6e2ec", fontsize=5.2, ha="center", va="center", alpha=0.88)
 
-    for ax, fid in zip(axes.flat, FLOOR_ORDER):
-        ax.set_facecolor("#0f1722")
-        ax.set_xlim(-124, 124)
-        ax.set_ylim(-94, 94)
-        ax.invert_yaxis()
-        ax.set_aspect("equal")
-        ax.set_title(titles[fid], color="#f0e6cc", fontsize=11.5, fontweight="bold", pad=8)
-        ax.grid(True, color="#1f2d3d", linestyle=":", linewidth=0.5)
-        ax.tick_params(colors="#6c7d8e", labelsize=7.5)
+    wp_map = {w[0]: w for w in WAYPOINTS}
+    for wid, _, wx, wz, nbrs in WAYPOINTS:
+        for n in nbrs:
+            nw = wp_map.get(n)
+            if nw and wid < n:
+                ax.plot([wx, nw[2]], [wz, nw[3]], color="#5fd3ff", lw=1.0, ls="--", alpha=0.6, zorder=3)
+    ax.scatter([w[2] for w in WAYPOINTS], [w[3] for w in WAYPOINTS], s=18, c="#5fd3ff", zorder=4)
 
-        # Rooms
-        for rid, rfid, disp, x1, x2, z1, z2, _, tint in ROOMS:
-            if rfid != fid:
-                continue
-            rect = patches.Rectangle((x1, z1), x2 - x1, z2 - z1, facecolor=tint, edgecolor="#d4dbe2", linewidth=1.2, alpha=0.72)
-            ax.add_patch(rect)
-            ax.text((x1 + x2) / 2, (z1 + z2) / 2 - 4, disp, color="#ffffff", fontsize=8.2, fontweight="bold", ha="center", va="center")
-            ax.text((x1 + x2) / 2, (z1 + z2) / 2 + 6, rid, color="#c8d6e5", fontsize=6.2, ha="center", va="center", alpha=0.85)
+    ax.scatter([p[0] for p in SPAWN_POSITIONS], [p[2] for p in SPAWN_POSITIONS], s=30, c="#30e07d", marker="^", zorder=6)
+    ax.scatter([l[2] for l in LOCKERS], [l[3] for l in LOCKERS], s=26, c="#4ee6c0", marker="s", zorder=5)
+    ax.scatter([t[2] for t in THESIS_TAPES], [t[3] for t in THESIS_TAPES], s=68, c="#ffd24d", marker="*", edgecolors="#261c00", zorder=7)
+    ax.scatter([b[2] for b in BREAKERS], [b[3] for b in BREAKERS], s=60, c="#ff5e3a", marker="D", edgecolors="#1f0804", zorder=7)
+    ax.scatter([f[2] for f in FUSE_SOCKETS], [f[3] for f in FUSE_SOCKETS], s=30, c="#b388ff", marker="P", zorder=6)
+    ax.scatter([RADIO_CONSOLE[2]], [RADIO_CONSOLE[3]], s=110, c="#ff385c", marker="H", edgecolors="#fff", zorder=8)
+    ax.scatter([CCTV_TERMINAL[2]], [CCTV_TERMINAL[3]], s=90, c="#76ff98", marker="s", edgecolors="#fff", zorder=8)
 
-        # Stairwells
-        for s_lbl, (sx1, sx2, sz1, sz2) in [("STAIR A", STAIR_A_SHAFT), ("STAIR B", STAIR_B_SHAFT)]:
-            sr = patches.Rectangle((sx1, sz1), sx2 - sx1, sz2 - sz1, facecolor="#243040", edgecolor="#eb8e2a", linewidth=1.5, hatch="///", alpha=0.88)
-            ax.add_patch(sr)
-            ax.text((sx1 + sx2) / 2, (sz1 + sz2) / 2, s_lbl, color="#ffbe6b", fontsize=7, fontweight="bold", ha="center", va="center")
+    for eid, _, ex, ez, _, _, _ in EXIT_SHUTTERS:
+        ax.scatter([ex], [ez], s=105, c="#ff3333", marker="X", edgecolors="#fff", zorder=8)
+        ax.text(ex, ez - 5, eid, color="#ff9494", fontsize=6.5, fontweight="bold", ha="center")
 
-        # Patrol graph edges
-        for wid, wfid, _, wx, _, wz, nbrs in WAYPOINTS:
-            if wfid != fid:
-                continue
-            for n in nbrs:
-                nw = wp_by_id.get(n)
-                if nw and nw[1] == fid and wid < n:
-                    ax.plot([wx, nw[3]], [wz, nw[5]], color="#5fd3ff", linewidth=1.1, alpha=0.65, linestyle="--", zorder=3)
-
-        # Waypoint nodes
-        for wid, wfid, _, wx, _, wz, _ in WAYPOINTS:
-            if wfid == fid:
-                ax.scatter([wx], [wz], s=20, c="#5fd3ff", marker="o", alpha=0.85, zorder=4)
-
-        # 20 Spawns (F1)
-        if fid == "F1":
-            xs = [p[0] for p in SPAWN_POSITIONS]
-            zs = [p[2] for p in SPAWN_POSITIONS]
-            ax.scatter(xs, zs, s=36, c="#30e07d", marker="^", edgecolors="#0b2416", linewidths=0.6, zorder=6)
-
-        # Lockers
-        lxs = [l[3] for l in LOCKERS if l[1] == fid]
-        lzs = [l[4] for l in LOCKERS if l[1] == fid]
-        ax.scatter(lxs, lzs, s=30, c="#4ee6c0", marker="s", edgecolors="#0a1f1c", linewidths=0.5, zorder=5)
-
-        # Thesis Tapes
-        for tid, tfid, _, tx, tz in THESIS_TAPES:
-            if tfid == fid:
-                ax.scatter([tx], [tz], s=70, c="#ffd24d", marker="*", edgecolors="#261c00", linewidths=0.6, zorder=7)
-
-        # Breakers
-        for bid, bfid, _, bx, bz in BREAKERS:
-            if bfid == fid:
-                ax.scatter([bx], [bz], s=60, c="#ff5e3a", marker="D", edgecolors="#1f0804", linewidths=0.6, zorder=7)
-
-        # Fuse Sockets
-        for sid, sfid, _, sx, sz in FUSE_SOCKETS:
-            if sfid == fid:
-                ax.scatter([sx], [sz], s=32, c="#b388ff", marker="P", zorder=6)
-
-        # CCTV Cameras
-        for cid, cfid, _, cx, cz, _, _ in CCTV_CAMERAS:
-            if cfid == fid:
-                ax.scatter([cx], [cz], s=48, c="#76ff98", marker="v", edgecolors="#0a2410", linewidths=0.6, zorder=7)
-                ly = cz + 6.5 if cz < -68 else cz - 5.0
-                ax.text(cx, ly, cid, color="#76ff98", fontsize=6.2, ha="center", fontweight="bold")
-
-        # Radio Console (F3)
-        if fid == "F3":
-            ax.scatter([14.0], [46.0], s=110, c="#ff385c", marker="H", edgecolors="#ffffff", linewidths=0.9, zorder=8)
-            ax.text(14.0, 56.0, "FIKOM FM", color="#ff7f96", fontsize=7, ha="center", fontweight="bold")
-
-        # Exit Shutters (B1)
-        if fid == "B1":
-            for eid, _, _, ex, ez, _, _, _ in EXIT_SHUTTERS:
-                ax.scatter([ex], [ez], s=100, c="#ff3333", marker="X", edgecolors="#ffffff", linewidths=0.8, zorder=8)
-                ax.text(ex, ez + 7, eid, color="#ff8585", fontsize=6.6, ha="center", fontweight="bold")
+    for cid, _, cx, cz, _, _ in CCTV_CAMERAS:
+        ax.scatter([cx], [cz], s=50, c="#ff942a", marker="o", edgecolors="#261200", linewidths=0.8, zorder=9)
+        ax.text(cx, cz - 3.6, cid.replace("CAM-", ""), color="#ffd699", fontsize=6.2, fontweight="bold", ha="center")
 
     legend_items = [
-        Line2D([0], [0], marker="^", color="w", label="20 Spawns (F1)", markerfacecolor="#30e07d", markersize=8, linestyle="None"),
-        Line2D([0], [0], marker="s", color="w", label="28 Hiding Lockers", markerfacecolor="#4ee6c0", markersize=7, linestyle="None"),
+        Line2D([0], [0], marker="^", color="w", label="20 Spawns (WS)", markerfacecolor="#30e07d", markersize=8, linestyle="None"),
+        Line2D([0], [0], marker="s", color="w", label="28 Lockers", markerfacecolor="#4ee6c0", markersize=7, linestyle="None"),
         Line2D([0], [0], marker="*", color="w", label="12 Thesis Tapes", markerfacecolor="#ffd24d", markersize=11, linestyle="None"),
-        Line2D([0], [0], marker="D", color="w", label="3 Master Breakers", markerfacecolor="#ff5e3a", markersize=7, linestyle="None"),
+        Line2D([0], [0], marker="D", color="w", label="3 Breakers", markerfacecolor="#ff5e3a", markersize=7, linestyle="None"),
         Line2D([0], [0], marker="P", color="w", label="8 Fuse Sockets", markerfacecolor="#b388ff", markersize=7, linestyle="None"),
-        Line2D([0], [0], marker="v", color="w", label="8 CCTV Cameras", markerfacecolor="#76ff98", markersize=8, linestyle="None"),
-        Line2D([0], [0], marker="H", color="w", label="FIKOM FM Console", markerfacecolor="#ff385c", markersize=9, linestyle="None"),
-        Line2D([0], [0], marker="X", color="w", label="2 Exit Shutters", markerfacecolor="#ff3333", markersize=9, linestyle="None"),
-        Line2D([0], [0], color="#5fd3ff", lw=1.4, linestyle="--", label="AI Patrol Graph (55 Nodes)"),
+        Line2D([0], [0], marker="o", color="w", label="16 CCTV (01–16)", markerfacecolor="#ff942a", markersize=8, linestyle="None"),
+        Line2D([0], [0], marker="H", color="w", label="Server Terminal (ER2)", markerfacecolor="#ff385c", markersize=9, linestyle="None"),
+        Line2D([0], [0], marker="X", color="w", label="2 Exit Gates", markerfacecolor="#ff3333", markersize=9, linestyle="None"),
+        Line2D([0], [0], color="#5fd3ff", lw=1.4, ls="--", label=f"AI Graph ({len(WAYPOINTS)} nodes)"),
     ]
-    fig.legend(
-        handles=legend_items,
-        loc="lower center",
-        ncol=5,
-        frameon=True,
-        facecolor="#121a26",
-        edgecolor="#2d3f54",
-        labelcolor="#eae4d6",
-        fontsize=9,
-        bbox_to_anchor=(0.5, 0.015),
-    )
-    plt.tight_layout(rect=[0.01, 0.06, 0.99, 0.92])
+    fig.legend(handles=legend_items, loc="lower center", ncol=5, frameon=True, facecolor="#121a26", edgecolor="#2d3f54", labelcolor="#eae4d6", fontsize=9, bbox_to_anchor=(0.5, 0.015))
+    plt.tight_layout(rect=[0.01, 0.06, 0.99, 0.905])
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150, facecolor=fig.get_facecolor())
     plt.close(fig)
 
 
-# ---------------------------------------------------------------------------
-# Interactive Standalone HTML Floorplan & AI Route Viewer
-# ---------------------------------------------------------------------------
-
-
-def generate_preview_html(out_path: pathlib.Path) -> None:
+def generate_preview_html(out_path: pathlib.Path, total_parts: int) -> None:
     payload = {
-        "rooms": [
-            {"id": r[0], "floor": r[1], "name": r[2], "x1": r[3], "x2": r[4], "z1": r[5], "z2": r[6], "color": r[8], "plate": ROOM_SIGNS[r[0]][0], "title": ROOM_SIGNS[r[0]][1]}
-            for r in ROOMS
-        ],
-        "waypoints": [
-            {"id": w[0], "floor": w[1], "room": w[2], "x": w[3], "y": w[4], "z": w[5], "neighbors": w[6]}
-            for w in WAYPOINTS
-        ],
-        "lockers": [{"id": l[0], "floor": l[1], "room": l[2], "x": l[3], "z": l[4]} for l in LOCKERS],
-        "tapes": [{"id": t[0], "floor": t[1], "room": t[2], "x": t[3], "z": t[4]} for t in THESIS_TAPES],
-        "breakers": [{"id": b[0], "floor": b[1], "x": b[3], "z": b[4]} for b in BREAKERS],
-        "fuses": [{"id": f[0], "floor": f[1], "x": f[3], "z": f[4]} for f in FUSE_SOCKETS],
-        "cctvs": [{"id": c[0], "floor": c[1], "x": c[3], "z": c[4], "tx": c[5], "tz": c[6]} for c in CCTV_CAMERAS],
-        "spawns": [{"id": f"Spawn_{i+1:02d}", "floor": "F1", "x": p[0], "z": p[2]} for i, p in enumerate(SPAWN_POSITIONS)],
-        "exits": [{"id": e[0], "floor": e[1], "x": e[3], "z": e[4]} for e in EXIT_SHUTTERS],
-        "stairs": [
-            {"id": "STAIR A (Main)", "x1": STAIR_A_SHAFT[0], "x2": STAIR_A_SHAFT[1], "z1": STAIR_A_SHAFT[2], "z2": STAIR_A_SHAFT[3]},
-            {"id": "STAIR B (Emergency)", "x1": STAIR_B_SHAFT[0], "x2": STAIR_B_SHAFT[1], "z1": STAIR_B_SHAFT[2], "z2": STAIR_B_SHAFT[3]},
-        ],
+        "rooms": [{"id": r[0], "name": r[1], "x1": r[2], "x2": r[3], "z1": r[4], "z2": r[5], "color": r[6], "plate": ROOM_SIGNS[r[0]][0], "title": ROOM_SIGNS[r[0]][1]} for r in ROOMS],
+        "waypoints": [{"id": w[0], "room": w[1], "x": w[2], "z": w[3], "neighbors": w[4]} for w in WAYPOINTS],
+        "lockers": [{"id": l[0], "room": l[1], "x": l[2], "z": l[3]} for l in LOCKERS],
+        "tapes": [{"id": t[0], "room": t[1], "x": t[2], "z": t[3]} for t in THESIS_TAPES],
+        "breakers": [{"id": b[0], "room": b[1], "x": b[2], "z": b[3]} for b in BREAKERS],
+        "fuses": [{"id": f[0], "room": f[1], "x": f[2], "z": f[3]} for f in FUSE_SOCKETS],
+        "cctvs": [{"id": c[0], "room": c[1], "x": c[2], "z": c[3], "tx": c[4], "tz": c[5]} for c in CCTV_CAMERAS],
+        "spawns": [{"id": f"Spawn_{i+1:02d}", "x": p[0], "z": p[2]} for i, p in enumerate(SPAWN_POSITIONS)],
+        "exits": [{"id": e[0], "room": e[1], "x": e[2], "z": e[3]} for e in EXIT_SHUTTERS],
     }
-    data_json = json.dumps(payload, separators=(",", ":"))
     doc = f"""<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8"/>
-<title>MALAM DI GEDUNG FIKOM — Interactive 4-Floor Map &amp; AI Route Viewer</title>
+<html lang="id"><head><meta charset="utf-8"/>
+<title>FIKOM UMI Makassar — Lantai 1 Map &amp; 16-CCTV Viewer (v1.2.0-F1)</title>
 <style>
-  * {{ box-sizing: border-box; }}
-  body {{ margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0a0e14; color: #eae4d6; display: flex; flex-direction: column; height: 100vh; }}
-  header {{ padding: 12px 20px; background: #121821; border-bottom: 1px solid #2a394b; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }}
-  h1 {{ font-size: 16px; margin: 0; letter-spacing: 0.08em; }}
-  .tabs button {{ background: #1b2635; color: #d8e2ec; border: 1px solid #354961; padding: 6px 14px; cursor: pointer; font-family: inherit; margin-right: 4px; border-radius: 4px; }}
-  .tabs button.active {{ background: #eb8e2a; color: #0a0e14; font-weight: bold; border-color: #ffbe6b; }}
-  .main {{ display: flex; flex: 1; overflow: hidden; }}
-  .canvas-wrap {{ flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; }}
-  svg {{ background: #0f1722; border: 1px solid #2a394b; border-radius: 6px; max-width: 100%; max-height: 100%; }}
-  aside {{ width: 310px; background: #111822; border-left: 1px solid #2a394b; padding: 14px; overflow-y: auto; font-size: 12px; }}
-  label {{ display: flex; align-items: center; gap: 6px; margin: 6px 0; cursor: pointer; }}
-  .info-box {{ margin-top: 14px; padding: 10px; background: #182332; border: 1px solid #31455e; border-radius: 4px; }}
-  .badge {{ display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 10px; background: #26384d; color: #76ff98; }}
-</style>
-</head>
-<body>
-<header>
-  <h1>MALAM DI GEDUNG FIKOM — 4-FLOOR MAP &amp; AI ROUTE VIEWER</h1>
-  <div class="tabs" id="floorTabs"></div>
-</header>
+  body {{ margin:0; font-family:ui-monospace,Menlo,monospace; background:#0a0e14; color:#eae4d6; display:flex; flex-direction:column; height:100vh; }}
+  header {{ padding:10px 18px; background:#0e3d28; border-bottom:2px solid #d4af37; display:flex; justify-content:space-between; align-items:center; }}
+  h1 {{ font-size:15px; margin:0; }}
+  .main {{ display:flex; flex:1; overflow:hidden; }}
+  .wrap {{ flex:1; display:flex; align-items:center; justify-content:center; padding:12px; overflow:auto; }}
+  svg {{ background:#0f1722; border:1px solid #2a394b; border-radius:6px; max-width:100%; max-height:100%; }}
+  aside {{ width:290px; background:#111822; border-left:1px solid #2a394b; padding:14px; font-size:12px; overflow-y:auto; }}
+  label {{ display:flex; align-items:center; gap:6px; margin:6px 0; cursor:pointer; }}
+  .box {{ margin-top:12px; padding:10px; background:#182332; border:1px solid #31455e; border-radius:4px; }}
+</style></head><body>
+<header><h1>FIKOM UMI MAKASSAR — LANTAI 1 (1:1 lantai1.jpeg) • {total_parts} Parts • 16 CCTV • WITA</h1><span>v1.2.0-F1</span></header>
 <div class="main">
-  <div class="canvas-wrap"><svg id="mapSvg" viewBox="-126 -96 252 192" width="960" height="720"></svg></div>
+  <div class="wrap"><svg id="svg" viewBox="-186 -92 348 188" width="1100" height="620"></svg></div>
   <aside>
     <strong>Layers</strong>
-    <label><input type="checkbox" id="chkRoutes" checked/> AI Patrol Graph (55 nodes)</label>
-    <label><input type="checkbox" id="chkLockers" checked/> 28 Hiding Lockers</label>
-    <label><input type="checkbox" id="chkTapes" checked/> 12 Thesis Tapes</label>
-    <label><input type="checkbox" id="chkObj" checked/> Breakers, Fuses &amp; Exits</label>
-    <label><input type="checkbox" id="chkCCTV" checked/> 8 CCTV Cameras</label>
-    <label><input type="checkbox" id="chkSpawns" checked/> 20 Lobby Spawns (F1)</label>
-    <div class="info-box" id="infoBox">
-      <div class="badge">INSPECTOR</div>
-      <p>Hover or click any room, locker, tape, CCTV camera, or AI waypoint on the blueprint.</p>
-    </div>
+    <label><input type="checkbox" id="cR" checked/> AI Patrol Graph ({len(WAYPOINTS)} nodes)</label>
+    <label><input type="checkbox" id="cC" checked/> 16 CCTV Cameras (01–16)</label>
+    <label><input type="checkbox" id="cL" checked/> 28 Lockers</label>
+    <label><input type="checkbox" id="cT" checked/> 12 Thesis Tapes</label>
+    <label><input type="checkbox" id="cO" checked/> Breakers, Fuses &amp; Exits</label>
+    <label><input type="checkbox" id="cS" checked/> 20 Spawns (WS)</label>
+    <div class="box" id="info">Click or hover any room, camera, locker, tape, or waypoint.</div>
   </aside>
 </div>
 <script>
-const DATA = {data_json};
-const FLOORS = [
-  {{ id: "B1", label: "B1 Basement" }},
-  {{ id: "F1", label: "F1 Lobby/TU/Aud" }},
-  {{ id: "F2", label: "F2 Classes/Lab" }},
-  {{ id: "F3", label: "F3 Broadcast" }},
-];
-let currentFloor = "F1";
-const wpMap = Object.fromEntries(DATA.waypoints.map(w => [w.id, w]));
-const svg = document.getElementById("mapSvg");
-const info = document.getElementById("infoBox");
-
-function el(tag, attrs = {{}}, text = null) {{
-  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-  if (text !== null) n.textContent = text;
-  return n;
+const D={json.dumps(payload, separators=(",", ":"))};
+const wpM=Object.fromEntries(D.waypoints.map(w=>[w.id,w]));
+const svg=document.getElementById("svg"), info=document.getElementById("info");
+const el=(t,a={{}},tx=null)=>{{const n=document.createElementNS("http://www.w3.org/2000/svg",t);for(const[k,v]of Object.entries(a))n.setAttribute(k,v);if(tx!==null)n.textContent=tx;return n;}};
+function render(){{
+  svg.innerHTML="";
+  for(const r of D.rooms){{
+    const rc=el("rect",{{x:r.x1,y:r.z1,width:r.x2-r.x1,height:r.z2-r.z1,fill:r.color,"fill-opacity":0.76,stroke:"#d4dbe2","stroke-width":0.7}});
+    rc.onclick=()=>info.innerHTML=`<strong>${{r.plate}} — ${{r.title}}</strong><br/>${{r.id}}<br/>X[${{r.x1}},${{r.x2}}] Z[${{r.z1}},${{r.z2}}]`;
+    svg.appendChild(rc);
+    svg.appendChild(el("text",{{x:(r.x1+r.x2)/2,y:(r.z1+r.z2)/2-1.5,fill:"#fff","font-size":3.8,"font-weight":"bold","text-anchor":"middle"}},r.name));
+    svg.appendChild(el("text",{{x:(r.x1+r.x2)/2,y:(r.z1+r.z2)/2+3.0,fill:"#d0dce8","font-size":2.4,"text-anchor":"middle"}},r.id));
+  }}
+  if(document.getElementById("cR").checked){{
+    for(const w of D.waypoints)for(const n of w.neighbors){{const nw=wpM[n];if(nw&&w.id<n)svg.appendChild(el("line",{{x1:w.x,y1:w.z,x2:nw.x,y2:nw.z,stroke:"#5fd3ff","stroke-width":0.7,"stroke-dasharray":"2 1.5"}}));}}
+    for(const w of D.waypoints){{const c=el("circle",{{cx:w.x,cy:w.z,r:1.5,fill:"#5fd3ff"}});c.onmouseenter=()=>info.innerHTML=`<strong>${{w.id}}</strong> (${{w.room}})<br/>Neighbors: ${{w.neighbors.join(", ")}}`;svg.appendChild(c);}}
+  }}
+  if(document.getElementById("cL").checked)for(const l of D.lockers){{const r=el("rect",{{x:l.x-1.6,y:l.z-1.6,width:3.2,height:3.2,fill:"#4ee6c0",stroke:"#0a1f1c","stroke-width":0.4}});r.onmouseenter=()=>info.innerHTML=`<strong>${{l.id}}</strong> in ${{l.room}}`;svg.appendChild(r);}}
+  if(document.getElementById("cT").checked)for(const t of D.tapes){{const c=el("circle",{{cx:t.x,cy:t.z,r:2.6,fill:"#ffd24d",stroke:"#2b1d00","stroke-width":0.5}});c.onmouseenter=()=>info.innerHTML=`<strong>${{t.id}}</strong> (${{t.room}})`;svg.appendChild(c);}}
+  if(document.getElementById("cO").checked){{
+    for(const b of D.breakers)svg.appendChild(el("rect",{{x:b.x-2.2,y:b.z-2.2,width:4.4,height:4.4,fill:"#ff5e3a",stroke:"#fff","stroke-width":0.4}}));
+    for(const f of D.fuses)svg.appendChild(el("circle",{{cx:f.x,cy:f.z,r:1.8,fill:"#b388ff"}}));
+    for(const e of D.exits)svg.appendChild(el("rect",{{x:e.x-3.5,y:e.z-3.5,width:7,height:7,fill:"#ff3333",stroke:"#fff","stroke-width":0.6}}));
+  }}
+  if(document.getElementById("cC").checked)for(const c of D.cctvs){{
+    svg.appendChild(el("line",{{x1:c.x,y1:c.z,x2:c.tx,y2:c.tz,stroke:"#ff942a","stroke-opacity":0.25,"stroke-width":0.7}}));
+    const d=el("circle",{{cx:c.x,cy:c.z,r:2.5,fill:"#ff942a",stroke:"#1f0e00","stroke-width":0.5}});
+    d.onmouseenter=()=>info.innerHTML=`<strong>${{c.id}}</strong> (${{c.room}})`;
+    svg.appendChild(d);
+  }}
+  if(document.getElementById("cS").checked)for(const s of D.spawns)svg.appendChild(el("circle",{{cx:s.x,cy:s.z,r:1.5,fill:"#30e07d"}}));
 }}
-
-function showInfo(title, body) {{
-  info.innerHTML = `<div class="badge">${{title}}</div><p>${{body}}</p>`;
-}}
-
-function render() {{
-  svg.innerHTML = "";
-  const f = currentFloor;
-  // Rooms
-  for (const r of DATA.rooms.filter(x => x.floor === f)) {{
-    const rect = el("rect", {{ x: r.x1, y: r.z1, width: r.x2 - r.x1, height: r.z2 - r.z1, fill: r.color, "fill-opacity": 0.72, stroke: "#d4dbe2", "stroke-width": 0.8 }});
-    rect.style.cursor = "pointer";
-    rect.addEventListener("click", () => showInfo(r.id, `<strong>${{r.plate}} — ${{r.title}}</strong><br/>Bounds: X[${{r.x1}}, ${{r.x2}}] Z[${{r.z1}}, ${{r.z2}}]`));
-    svg.appendChild(rect);
-    svg.appendChild(el("text", {{ x: (r.x1 + r.x2) / 2, y: (r.z1 + r.z2) / 2 - 2, fill: "#fff", "font-size": 5.2, "font-weight": "bold", "text-anchor": "middle" }}, r.name));
-    svg.appendChild(el("text", {{ x: (r.x1 + r.x2) / 2, y: (r.z1 + r.z2) / 2 + 4.5, fill: "#d0dce8", "font-size": 3.4, "text-anchor": "middle" }}, r.id));
-  }}
-  // Stairs
-  for (const s of DATA.stairs) {{
-    svg.appendChild(el("rect", {{ x: s.x1, y: s.z1, width: s.x2 - s.x1, height: s.z2 - s.z1, fill: "#243040", "fill-opacity": 0.85, stroke: "#eb8e2a", "stroke-width": 1.1, "stroke-dasharray": "3 2" }}));
-    svg.appendChild(el("text", {{ x: (s.x1 + s.x2) / 2, y: (s.z1 + s.z2) / 2, fill: "#ffbe6b", "font-size": 3.4, "text-anchor": "middle", "font-weight": "bold" }}, s.id));
-  }}
-  // Patrol routes
-  if (document.getElementById("chkRoutes").checked) {{
-    for (const w of DATA.waypoints.filter(x => x.floor === f)) {{
-      for (const nId of w.neighbors) {{
-        const nw = wpMap[nId];
-        if (nw && nw.floor === f && w.id < nId) {{
-          svg.appendChild(el("line", {{ x1: w.x, y1: w.z, x2: nw.x, y2: nw.z, stroke: "#5fd3ff", "stroke-width": 0.9, "stroke-dasharray": "2.5 1.8" }}));
-        }}
-      }}
-    }}
-    for (const w of DATA.waypoints.filter(x => x.floor === f)) {{
-      const c = el("circle", {{ cx: w.x, cy: w.z, r: 2.0, fill: "#5fd3ff" }});
-      c.addEventListener("mouseenter", () => showInfo("WAYPOINT", `${{w.id}} (${{w.room}})<br/>Neighbors: ${{w.neighbors.join(", ")}}`));
-      svg.appendChild(c);
-    }}
-  }}
-  // Lockers
-  if (document.getElementById("chkLockers").checked) {{
-    for (const l of DATA.lockers.filter(x => x.floor === f)) {{
-      const r = el("rect", {{ x: l.x - 1.8, y: l.z - 1.8, width: 3.6, height: 3.6, fill: "#4ee6c0", stroke: "#0a1f1c", "stroke-width": 0.5 }});
-      r.addEventListener("mouseenter", () => showInfo("LOCKER", `${{l.id}} in ${{l.room}}`));
-      svg.appendChild(r);
-    }}
-  }}
-  // Tapes
-  if (document.getElementById("chkTapes").checked) {{
-    for (const t of DATA.tapes.filter(x => x.floor === f)) {{
-      const c = el("circle", {{ cx: t.x, cy: t.z, r: 3.0, fill: "#ffd24d", stroke: "#2b1d00", "stroke-width": 0.6 }});
-      c.addEventListener("mouseenter", () => showInfo("THESIS TAPE", `${{t.id}} (${{t.room}})`));
-      svg.appendChild(c);
-    }}
-  }}
-  // Objectives
-  if (document.getElementById("chkObj").checked) {{
-    for (const b of DATA.breakers.filter(x => x.floor === f)) {{
-      svg.appendChild(el("rect", {{ x: b.x - 2.6, y: b.z - 2.6, width: 5.2, height: 5.2, fill: "#ff5e3a", stroke: "#fff", "stroke-width": 0.5 }}));
-    }}
-    for (const fs of DATA.fuses.filter(x => x.floor === f)) {{
-      svg.appendChild(el("circle", {{ cx: fs.x, cy: fs.z, r: 2.1, fill: "#b388ff" }}));
-    }}
-    for (const ex of DATA.exits.filter(x => x.floor === f)) {{
-      svg.appendChild(el("rect", {{ x: ex.x - 4, y: ex.z - 4, width: 8, height: 8, fill: "#ff3333", stroke: "#fff", "stroke-width": 0.7 }}));
-    }}
-    if (f === "F3") {{
-      const rc = el("circle", {{ cx: 14, cy: 46, r: 4.5, fill: "#ff385c", stroke: "#fff", "stroke-width": 0.8 }});
-      rc.addEventListener("mouseenter", () => showInfo("FIKOM FM CONSOLE", "F3_FikomFMRadio (107.7 MHz Emergency Broadcast)"));
-      svg.appendChild(rc);
-    }}
-  }}
-  // CCTV
-  if (document.getElementById("chkCCTV").checked) {{
-    for (const c of DATA.cctvs.filter(x => x.floor === f)) {{
-      svg.appendChild(el("line", {{ x1: c.x, y1: c.z, x2: c.tx, y2: c.tz, stroke: "#76ff98", "stroke-opacity": 0.28, "stroke-width": 0.8 }}));
-      const d = el("circle", {{ cx: c.x, cy: c.z, r: 2.8, fill: "#76ff98", stroke: "#09210f", "stroke-width": 0.6 }});
-      d.addEventListener("mouseenter", () => showInfo(c.id, `Floor ${{c.floor}} — looks at (${{c.tx}}, ${{c.tz}})`));
-      svg.appendChild(d);
-    }}
-  }}
-  // Spawns
-  if (f === "F1" && document.getElementById("chkSpawns").checked) {{
-    for (const sp of DATA.spawns) {{
-      svg.appendChild(el("circle", {{ cx: sp.x, cy: sp.z, r: 1.9, fill: "#30e07d", stroke: "#0a2013", "stroke-width": 0.5 }}));
-    }}
-  }}
-}}
-
-const tabs = document.getElementById("floorTabs");
-for (const fl of FLOORS) {{
-  const b = document.createElement("button");
-  b.textContent = fl.label;
-  if (fl.id === currentFloor) b.classList.add("active");
-  b.addEventListener("click", () => {{
-    currentFloor = fl.id;
-    [...tabs.children].forEach(c => c.classList.remove("active"));
-    b.classList.add("active");
-    render();
-  }});
-  tabs.appendChild(b);
-}}
-for (const id of ["chkRoutes", "chkLockers", "chkTapes", "chkObj", "chkCCTV", "chkSpawns"]) {{
-  document.getElementById(id).addEventListener("change", render);
-}}
+["cR","cC","cL","cT","cO","cS"].forEach(id=>document.getElementById(id).onchange=render);
 render();
-</script>
-</body>
-</html>
-"""
+</script></body></html>"""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(doc, encoding="utf-8")
 
 
-# ---------------------------------------------------------------------------
-# Entry Point
-# ---------------------------------------------------------------------------
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate Gedung FIKOM 3D Roblox world & blueprints")
-    parser.add_argument("--repo-root", type=pathlib.Path, default=REPO_ROOT)
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo-root", type=pathlib.Path, default=REPO_ROOT)
+    root = ap.parse_args().repo_root.resolve()
 
-    root = args.repo_root.resolve()
-    building_path = root / "src" / "Workspace" / "FikomBuilding.rbxmx"
-    lighting_path = root / "src" / "Lighting" / "HorrorEffects.rbxmx"
-    blueprint_path = root / "docs" / "map_blueprints" / "fikom_4floors_blueprint.png"
-    preview_path = root / "tools" / "preview" / "fikom_map_preview.html"
+    st = generate_building_rbxmx(root / "src" / "Workspace" / "FikomBuilding.rbxmx")
+    generate_lighting_rbxmx(root / "src" / "Lighting" / "HorrorEffects.rbxmx")
+    generate_blueprint_png(root / "docs" / "map_blueprints" / "fikom_4floors_blueprint.png", st.parts)
+    generate_preview_html(root / "tools" / "preview" / "fikom_map_preview.html", st.parts)
 
-    stats = generate_building_rbxmx(building_path)
-    generate_lighting_rbxmx(lighting_path)
-    generate_blueprint_png(blueprint_path)
-    generate_preview_html(preview_path)
-
-    total_parts = sum(stats.parts_per_floor.values())
-    print(f"[OK] Generated {building_path} ({total_parts} BaseParts, {stats.surface_guis} SurfaceGuis, {stats.lights} Lights)")
-    print(f"     Floor breakdown: {stats.parts_per_floor}")
-    print(f"     Tag counts: {dict(sorted(stats.tag_counts.items()))}")
-    print(f"[OK] Generated {lighting_path}")
-    print(f"[OK] Generated {blueprint_path}")
-    print(f"[OK] Generated {preview_path}")
+    print(f"[OK] FikomBuilding.rbxmx: {st.parts} BaseParts, {st.guis} SurfaceGuis, {st.lights} Lights")
+    print(f"     Tags: {dict(sorted(st.tags.items()))}")
+    print(f"     Waypoints: {len(WAYPOINTS)} (symmetric)")
     return 0
 
 
