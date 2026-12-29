@@ -12,6 +12,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CodingPuzzleData = require(Shared:WaitForChild("CodingPuzzleData"))
@@ -181,6 +182,11 @@ function CodingPuzzleService.openTerminal(player: Player, terminalId: string): (
 	end
 	local pos = resolveTargetPosition(spec.id, spec.position)
 	if not checkPlayerNear(player, pos) then
+		emitCue({
+			cueType = Constants.DirectorCueTypes.SystemToast,
+			message = "Dekati terminal kode lebih dekat dulu untuk membukanya!",
+			durationSec = 2.5,
+		}, player)
 		return false, "OutOfRange"
 	end
 
@@ -242,6 +248,75 @@ function CodingPuzzleService.handleSubmit(
 		return CodingPuzzleService.readClueBoard(player, payload.clueId)
 	elseif payload.action == "Close" then
 		return true, nil
+	elseif payload.action == "QA_Teleport" and RunService:IsStudio() then
+		if typeof(payload.terminalId) ~= "string" then
+			return false, "InvalidTarget"
+		end
+		local targetPos: Vector3? = nil
+		local tSpec = CodingPuzzleData.getTerminal(payload.terminalId)
+		if tSpec then
+			targetPos = resolveTargetPosition(tSpec.id, tSpec.position) + Vector3.new(0, 0.5, 4.5)
+		else
+			local cSpec = CodingPuzzleData.getClue(payload.terminalId)
+			if cSpec then
+				targetPos = resolveTargetPosition(cSpec.id, cSpec.position)
+					+ Vector3.new(0, -1.5, 4.5)
+			elseif payload.terminalId == "EXIT-01" then
+				targetPos = Vector3.new(-32, 3.5, 76)
+			end
+		end
+		if targetPos and player.Character then
+			local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				hrp.CFrame = CFrame.new(targetPos)
+			end
+		end
+		return true, nil
+	elseif payload.action == "QA_ToggleAI" and RunService:IsStudio() then
+		if DEPS.entityAIService then
+			if
+				typeof(DEPS.entityAIService.isBanished) == "function"
+				and DEPS.entityAIService.isBanished()
+			then
+				DEPS.entityAIService.banishAll(0.01)
+				emitCue({
+					cueType = Constants.DirectorCueTypes.SystemToast,
+					message = "[QA] AI Hantu DIAKTIFKAN kembali!",
+					durationSec = 2.5,
+				}, player)
+			elseif typeof(DEPS.entityAIService.banishAll) == "function" then
+				DEPS.entityAIService.banishAll(600)
+				emitCue({
+					cueType = Constants.DirectorCueTypes.SystemToast,
+					message = "[QA] AI Hantu DIBEUKUKAN (Pause) untuk eksplorasi misi!",
+					durationSec = 2.5,
+				}, player)
+			end
+		end
+		return true, nil
+	elseif payload.action == "QA_RefillVitals" and RunService:IsStudio() then
+		local st = DEPS.playerStateService.getState(player.UserId)
+		if st then
+			st.battery = 100
+			st.sanity = 100
+			st.stamina = 100
+			st.status = Constants.PlayerStatuses.Alive
+			emitCue({
+				cueType = Constants.DirectorCueTypes.SystemToast,
+				message = "[QA] Baterai Senter, Stamina & Kewarasan diisi 100%!",
+				durationSec = 2.0,
+			}, player)
+		end
+		return true, nil
+	elseif payload.action == "QA_TestJumpscare" and RunService:IsStudio() then
+		emitCue({
+			cueType = Constants.DirectorCueTypes.Jumpscare,
+			soundKey = "JumpscareScreech",
+			message = "TEST 3D JUMPSCARE // DIA DI DEPANMU!",
+			intensity = 1.0,
+			durationSec = CodingPuzzleData.JUMPSCARE_DURATION_SEC,
+		}, player)
+		return true, nil
 	elseif payload.action ~= "Submit" then
 		return false, "UnknownAction"
 	end
@@ -273,6 +348,11 @@ function CodingPuzzleService.handleSubmit(
 
 	local pos = resolveTargetPosition(spec.id, spec.position)
 	if not checkPlayerNear(player, pos) then
+		emitCue({
+			cueType = Constants.DirectorCueTypes.SystemToast,
+			message = "Dekati terminal kode lebih dekat dulu untuk membukanya!",
+			durationSec = 2.5,
+		}, player)
 		return false, "OutOfRange"
 	end
 

@@ -223,7 +223,7 @@ LOCKERS = [
     ("LOCK-09", "F1_MR_Meeting", 6.0, -40.0, -90),
     ("LOCK-10", "F1_VD2_Office", -28.0, -18.0, 90),
     ("LOCK-11", "F1_AR_Admin", 6.0, -4.0, -90),
-    ("LOCK-12", "F1_WS_WorkingSpace", 14.0, -60.0, 90),
+    ("LOCK-12", "F1_WS_WorkingSpace", 12.0, -36.0, 90),
     ("LOCK-13", "F1_WS_WorkingSpace", 42.0, -10.0, -90),
     ("LOCK-14", "F1_KT_Kitchen", 22.0, -76.0, 0),
     ("LOCK-15", "F1_KT_Kitchen", 78.0, -76.0, 0),

@@ -228,7 +228,7 @@ MapLayout.Lockers = {
 		id = "LOCK-12",
 		floor = "F1",
 		room = "F1_WS_WorkingSpace",
-		position = Vector3.new(14.0, 4, -60.0),
+		position = Vector3.new(12.0, 4, -36.0),
 		rotationYDeg = 90,
 	},
 	{

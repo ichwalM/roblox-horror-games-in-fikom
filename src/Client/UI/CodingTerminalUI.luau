@@ -1,10 +1,13 @@
 --!strict
 --[[
 	CodingTerminalUI.luau
-	v1.3.0 "COMPILE AGAINST DARKNESS" — Full-Focus CRT IDE Terminal Modal.
-	Asymmetric Co-op Tension: Covers ~82% of viewport while coding so the Coder is blind
-	to their back and depends on teammates to guard the corridor & read Clue Boards!
-	Supports progressive 3-Tier coding puzzles (Level 1 Logic -> Level 2 C++/Python + Clue -> Level 3 Kill-Switch).
+	v1.4.0 "COMPILE AGAINST DARKNESS" — Hybrid CRT IDE Terminal (Real Typing TextBox + Quick Click Blocks).
+	Fixes all v1.3.x terminal issues:
+	- Crash-proof string.gsub (handles % or special typed chars safely).
+	- Does not wipe typed/selected answers if re-opened for the same terminal.
+	- Unobstructed KABUR [ESC] button at bottom-left (clear of top-right Studio popups).
+	- Real CRT TextBox lets PC players type code directly (press Enter to advance slots)
+	  AND quick-click token buttons below keep Mobile/beginners super snappy!
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -72,8 +75,9 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	local discoveredClues: { [string]: boolean } = {}
 	local threatIntensity = 0
 	local glitchClock = 0
+	local suppressTextChange = false
 
-	-- Dimmed full-screen focus blocker (Coder cannot see behind!)
+	-- Dimmed full-screen focus blocker (Coder focuses on IDE)
 	local backdrop = Instance.new("Frame")
 	backdrop.Name = "CodingTerminalBackdrop"
 	backdrop.Size = UDim2.fromScale(1, 1)
@@ -87,7 +91,7 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	-- CRT Monitor Frame
 	local monitor = Instance.new("Frame")
 	monitor.Name = "CRTMonitorFrame"
-	monitor.Size = UDim2.fromOffset(760, 510)
+	monitor.Size = UDim2.fromOffset(760, 548)
 	monitor.Position = UDim2.fromScale(0.5, 0.5)
 	monitor.AnchorPoint = Vector2.new(0.5, 0.5)
 	monitor.BackgroundColor3 = Color3.fromRGB(8, 15, 12)
@@ -122,7 +126,7 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 
 	local titleLbl = Instance.new("TextLabel")
 	titleLbl.Name = "TerminalTitle"
-	titleLbl.Size = UDim2.new(1, -360, 0, 26)
+	titleLbl.Size = UDim2.new(1, -260, 0, 26)
 	titleLbl.Position = UDim2.fromOffset(248, 4)
 	titleLbl.BackgroundTransparency = 1
 	titleLbl.Font = F.Header
@@ -135,40 +139,27 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 
 	local subLbl = Instance.new("TextLabel")
 	subLbl.Name = "TerminalSubtitle"
-	subLbl.Size = UDim2.new(1, -360, 0, 16)
+	subLbl.Size = UDim2.new(1, -260, 0, 16)
 	subLbl.Position = UDim2.fromOffset(248, 28)
 	subLbl.BackgroundTransparency = 1
 	subLbl.Font = F.Mono
 	subLbl.TextSize = 11
 	subLbl.TextColor3 = C.TextMuted
 	subLbl.TextXAlignment = Enum.TextXAlignment.Left
-	subLbl.Text = "Lengkapi blok kode di bawah lalu klik COMPILE!"
+	subLbl.Text = "Ketik langsung di kotak kode ATAU klik blok cepat di bawah!"
 	subLbl.ZIndex = 74
 	subLbl.Parent = headerBar
 
-	local btnEscape = Instance.new("TextButton")
-	btnEscape.Name = "BtnEscape"
-	btnEscape.Size = UDim2.fromOffset(100, 30)
-	btnEscape.Position = UDim2.new(1, -110, 0, 9)
-	btnEscape.BackgroundColor3 = Color3.fromRGB(92, 18, 18)
-	btnEscape.Font = F.Signage
-	btnEscape.TextSize = 12
-	btnEscape.TextColor3 = Color3.fromRGB(255, 232, 232)
-	btnEscape.Text = "KABUR [ESC]"
-	btnEscape.ZIndex = 75
-	btnEscape.Parent = headerBar
-	makeCorner(btnEscape, 5)
-
-	-- Horror Proximity Glitch Banner (flashes crimson when entity < 25 studs!)
+	-- Horror Proximity Glitch Banner
 	local glitchBanner = Instance.new("TextLabel")
 	glitchBanner.Name = "ThreatGlitchBanner"
-	glitchBanner.Size = UDim2.new(1, -24, 0, 26)
+	glitchBanner.Size = UDim2.new(1, -24, 0, 24)
 	glitchBanner.Position = UDim2.fromOffset(12, 54)
 	glitchBanner.BackgroundColor3 = Color3.fromRGB(110, 10, 14)
 	glitchBanner.Font = F.Mono
-	glitchBanner.TextSize = 13
+	glitchBanner.TextSize = 12
 	glitchBanner.TextColor3 = Color3.fromRGB(255, 210, 210)
-	glitchBanner.Text = "// WARNING: ADA SESUATU DI BELAKANGMU! TEKAN ESC UNTUK KABUR!"
+	glitchBanner.Text = "// WARNING: ADA SESUATU DI BELAKANGMU! KLIK KABUR [ESC]!"
 	glitchBanner.Visible = false
 	glitchBanner.ZIndex = 76
 	glitchBanner.Parent = monitor
@@ -177,8 +168,8 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	-- Left Column: Code Editor Box
 	local codePanel = Instance.new("Frame")
 	codePanel.Name = "CodeEditorPanel"
-	codePanel.Size = UDim2.fromOffset(486, 206)
-	codePanel.Position = UDim2.fromOffset(14, 86)
+	codePanel.Size = UDim2.fromOffset(486, 196)
+	codePanel.Position = UDim2.fromOffset(14, 84)
 	codePanel.BackgroundColor3 = Color3.fromRGB(5, 11, 9)
 	codePanel.BorderSizePixel = 0
 	codePanel.ZIndex = 73
@@ -204,8 +195,8 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	-- Right Column: Asymmetric Co-op Clue Notebook
 	local cluePanel = Instance.new("Frame")
 	cluePanel.Name = "ClueNotebookPanel"
-	cluePanel.Size = UDim2.fromOffset(234, 206)
-	cluePanel.Position = UDim2.fromOffset(512, 86)
+	cluePanel.Size = UDim2.fromOffset(234, 196)
+	cluePanel.Position = UDim2.fromOffset(512, 84)
 	cluePanel.BackgroundColor3 = Color3.fromRGB(12, 18, 22)
 	cluePanel.BorderSizePixel = 0
 	cluePanel.ZIndex = 73
@@ -237,23 +228,67 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	clueBody.TextXAlignment = Enum.TextXAlignment.Left
 	clueBody.TextYAlignment = Enum.TextYAlignment.Top
 	clueBody.TextWrapped = true
-	clueBody.Text = "Belum ada clue tercatat.\nMinta rekan baca papan tulis ruangan lain!"
+	clueBody.Text = "Belum ada clue tercatat.\nBaca papan tulis ruangan lain!"
 	clueBody.ZIndex = 74
 	clueBody.Parent = cluePanel
 
-	-- Interactive Slot Selector + Token Bank Area
+	-- Interactive Slot Selector Bar
 	local slotSelectorBar = Instance.new("Frame")
 	slotSelectorBar.Name = "SlotSelectorBar"
-	slotSelectorBar.Size = UDim2.new(1, -28, 0, 34)
-	slotSelectorBar.Position = UDim2.fromOffset(14, 300)
+	slotSelectorBar.Size = UDim2.new(1, -28, 0, 32)
+	slotSelectorBar.Position = UDim2.fromOffset(14, 288)
 	slotSelectorBar.BackgroundTransparency = 1
 	slotSelectorBar.ZIndex = 73
 	slotSelectorBar.Parent = monitor
 
+	-- Direct Code Typing TextBox Row (Hybrid Typing + Click Blocks!)
+	local typeRow = Instance.new("Frame")
+	typeRow.Name = "CodeTypingRow"
+	typeRow.Size = UDim2.new(1, -28, 0, 36)
+	typeRow.Position = UDim2.fromOffset(14, 326)
+	typeRow.BackgroundColor3 = Color3.fromRGB(6, 14, 11)
+	typeRow.BorderSizePixel = 0
+	typeRow.ZIndex = 73
+	typeRow.Parent = monitor
+	makeCorner(typeRow, 6)
+	makeStroke(typeRow, C.CCTVPhosphor, 1.5, 0.35)
+
+	local typePromptLbl = Instance.new("TextLabel")
+	typePromptLbl.Name = "TypePrompt"
+	typePromptLbl.Size = UDim2.fromOffset(162, 36)
+	typePromptLbl.Position = UDim2.fromOffset(10, 0)
+	typePromptLbl.BackgroundTransparency = 1
+	typePromptLbl.Font = F.Mono
+	typePromptLbl.TextSize = 12
+	typePromptLbl.TextColor3 = C.AccentAmber
+	typePromptLbl.TextXAlignment = Enum.TextXAlignment.Left
+	typePromptLbl.Text = "> KETIK SLOT [1]:"
+	typePromptLbl.ZIndex = 74
+	typePromptLbl.Parent = typeRow
+
+	local codeInputBox = Instance.new("TextBox")
+	codeInputBox.Name = "CodeInputBox"
+	codeInputBox.Size = UDim2.new(1, -182, 0, 28)
+	codeInputBox.Position = UDim2.fromOffset(172, 4)
+	codeInputBox.BackgroundColor3 = Color3.fromRGB(10, 22, 17)
+	codeInputBox.BorderSizePixel = 0
+	codeInputBox.ClearTextOnFocus = false
+	codeInputBox.Font = F.Mono
+	codeInputBox.TextSize = 14
+	codeInputBox.TextColor3 = Color3.fromRGB(240, 255, 244)
+	codeInputBox.PlaceholderText = "Ketik kode lalu Enter (atau klik blok cepat di bawah)..."
+	codeInputBox.PlaceholderColor3 = Color3.fromRGB(98, 134, 114)
+	codeInputBox.Text = ""
+	codeInputBox.TextXAlignment = Enum.TextXAlignment.Left
+	codeInputBox.ZIndex = 75
+	codeInputBox.Parent = typeRow
+	makeCorner(codeInputBox, 4)
+
+	-- Quick-Click Token Bank Area
 	local tokenBankFrame = Instance.new("Frame")
 	tokenBankFrame.Name = "TokenBankFrame"
-	tokenBankFrame.Size = UDim2.new(1, -28, 0, 56)
-	tokenBankFrame.Position = UDim2.fromOffset(14, 340)
+	tokenBankFrame.Size = UDim2.new(1, -28, 0, 52)
+	tokenBankFrame.Position = UDim2.fromOffset(14, 368)
 	tokenBankFrame.BackgroundColor3 = Color3.fromRGB(11, 18, 16)
 	tokenBankFrame.BorderSizePixel = 0
 	tokenBankFrame.ZIndex = 73
@@ -264,8 +299,8 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	-- Status / Hint / Compile Error Output Console
 	local consoleLbl = Instance.new("TextLabel")
 	consoleLbl.Name = "ConsoleOutput"
-	consoleLbl.Size = UDim2.new(1, -240, 0, 48)
-	consoleLbl.Position = UDim2.fromOffset(14, 404)
+	consoleLbl.Size = UDim2.new(1, -28, 0, 38)
+	consoleLbl.Position = UDim2.fromOffset(14, 428)
 	consoleLbl.BackgroundColor3 = Color3.fromRGB(8, 10, 12)
 	consoleLbl.Font = F.Mono
 	consoleLbl.TextSize = 12
@@ -273,16 +308,45 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	consoleLbl.TextXAlignment = Enum.TextXAlignment.Left
 	consoleLbl.TextYAlignment = Enum.TextYAlignment.Center
 	consoleLbl.TextWrapped = true
-	consoleLbl.Text = " > Pilih slot [1], [2] lalu klik blok kode yang tepat."
+	consoleLbl.Text = " > Ketik kode di kotak atas atau klik blok cepat, lalu klik COMPILE!"
 	consoleLbl.ZIndex = 74
 	consoleLbl.Parent = monitor
 	makeCorner(consoleLbl, 5)
 
-	-- Big Compile & Execute Button
+	-- Bottom Action Row: Unobstructed KABUR [ESC] (Left) + Big COMPILE & JALANKAN (Right)
+	local btnEscape = Instance.new("TextButton")
+	btnEscape.Name = "BtnEscape"
+	btnEscape.Size = UDim2.fromOffset(142, 46)
+	btnEscape.Position = UDim2.fromOffset(14, 474)
+	btnEscape.BackgroundColor3 = Color3.fromRGB(112, 22, 22)
+	btnEscape.Font = F.Header
+	btnEscape.TextSize = 17
+	btnEscape.TextColor3 = Color3.fromRGB(255, 232, 232)
+	btnEscape.Text = "✕ KABUR [ESC]"
+	btnEscape.ZIndex = 75
+	btnEscape.Parent = monitor
+	makeCorner(btnEscape, 6)
+	makeStroke(btnEscape, C.AccentDanger, 1.5, 0.2)
+
+	local footerLbl = Instance.new("TextLabel")
+	footerLbl.Name = "WarningFooter"
+	footerLbl.Size = UDim2.new(1, -396, 0, 46)
+	footerLbl.Position = UDim2.fromOffset(168, 474)
+	footerLbl.BackgroundTransparency = 1
+	footerLbl.Font = F.Mono
+	footerLbl.TextSize = 11
+	footerLbl.TextColor3 = Color3.fromRGB(224, 118, 96)
+	footerLbl.TextXAlignment = Enum.TextXAlignment.Left
+	footerLbl.TextWrapped = true
+	footerLbl.Text =
+		"AWAS: Salah compile memicu 3D JUMPSCARE + ALARM & memancing Sang Penguji Malam!"
+	footerLbl.ZIndex = 74
+	footerLbl.Parent = monitor
+
 	local btnCompile = Instance.new("TextButton")
 	btnCompile.Name = "BtnCompile"
-	btnCompile.Size = UDim2.fromOffset(206, 48)
-	btnCompile.Position = UDim2.new(1, -220, 0, 404)
+	btnCompile.Size = UDim2.fromOffset(206, 46)
+	btnCompile.Position = UDim2.new(1, -220, 0, 474)
 	btnCompile.BackgroundColor3 = Color3.fromRGB(14, 107, 62)
 	btnCompile.Font = F.Header
 	btnCompile.TextSize = 18
@@ -292,21 +356,6 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	btnCompile.Parent = monitor
 	makeCorner(btnCompile, 6)
 	makeStroke(btnCompile, C.CCTVPhosphor, 1.5, 0.15)
-
-	-- Warning Footer
-	local footerLbl = Instance.new("TextLabel")
-	footerLbl.Name = "WarningFooter"
-	footerLbl.Size = UDim2.new(1, -28, 0, 26)
-	footerLbl.Position = UDim2.fromOffset(14, 466)
-	footerLbl.BackgroundTransparency = 1
-	footerLbl.Font = F.Mono
-	footerLbl.TextSize = 11
-	footerLbl.TextColor3 = Color3.fromRGB(224, 118, 96)
-	footerLbl.TextXAlignment = Enum.TextXAlignment.Left
-	footerLbl.Text =
-		"PERINGATAN: Salah compile memicu JUMPSCARE + ALARM & memancing Sang Penguji Malam!"
-	footerLbl.ZIndex = 74
-	footerLbl.Parent = monitor
 
 	local dynamicConns: { RBXScriptConnection } = {}
 
@@ -361,7 +410,10 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 						slot.slotIndex
 					)
 					else string.format("[ __%d__ ]", slot.slotIndex)
-				out = string.gsub(out, "%[" .. tostring(slot.slotIndex) .. "%]", display)
+				-- Use closure replacement so '%' in user-typed code never throws invalid capture error!
+				out = string.gsub(out, "%[" .. tostring(slot.slotIndex) .. "%]", function()
+					return display
+				end)
 			end
 			table.insert(rendered, out)
 		end
@@ -384,6 +436,10 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 		tierBadge.TextColor3 = badgeCol
 		titleLbl.Text = spec.title
 		subLbl.Text = spec.subtitle
+		typePromptLbl.Text = string.format("> KETIK SLOT [%d]:", activeSlotIdx)
+		suppressTextChange = true
+		codeInputBox.Text = selectedAnswers[activeSlotIdx] or ""
+		suppressTextChange = false
 		renderCodeText(spec)
 
 		if solvedSet[spec.id] then
@@ -407,7 +463,7 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 			local isSelected = slot.slotIndex == activeSlotIdx
 			local sBtn = Instance.new("TextButton")
 			sBtn.Name = "SlotBtn_" .. tostring(slot.slotIndex)
-			sBtn.Size = UDim2.fromOffset(slotW - 8, 30)
+			sBtn.Size = UDim2.fromOffset(slotW - 8, 28)
 			sBtn.Position = UDim2.fromOffset((idx - 1) * slotW, 2)
 			sBtn.BackgroundColor3 = if isSelected
 				then Color3.fromRGB(22, 68, 44)
@@ -418,7 +474,7 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 			sBtn.Text = string.format(
 				"SLOT [%d]: %s",
 				slot.slotIndex,
-				if chosen and #chosen > 0 then chosen else "(pilih)"
+				if chosen and #chosen > 0 then chosen else "(ketik/pilih)"
 			)
 			sBtn.ZIndex = 75
 			sBtn.Parent = slotSelectorBar
@@ -436,7 +492,7 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 			)
 		end
 
-		-- Token options for active slot
+		-- Quick-click token options for active slot
 		local activeSlot: Types.CodingSlotSpec? = nil
 		for _, slot in ipairs(spec.slots) do
 			if slot.slotIndex == activeSlotIdx then
@@ -451,8 +507,8 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 				local isPicked = selectedAnswers[activeSlot.slotIndex] == optText
 				local oBtn = Instance.new("TextButton")
 				oBtn.Name = "Token_" .. tostring(oi)
-				oBtn.Size = UDim2.fromOffset(btnW, 40)
-				oBtn.Position = UDim2.fromOffset(10 + (oi - 1) * (btnW + 10), 8)
+				oBtn.Size = UDim2.fromOffset(btnW, 38)
+				oBtn.Position = UDim2.fromOffset(10 + (oi - 1) * (btnW + 10), 7)
 				oBtn.BackgroundColor3 = if isPicked
 					then Color3.fromRGB(20, 88, 52)
 					else Color3.fromRGB(24, 34, 32)
@@ -473,9 +529,11 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 					dynamicConns,
 					oBtn.MouseButton1Click:Connect(function()
 						selectedAnswers[activeSlot.slotIndex] = optText
-						-- Auto-advance to next unfilled slot for super snappy UX!
 						for _, nxt in ipairs(spec.slots) do
-							if not selectedAnswers[nxt.slotIndex] then
+							if
+								not selectedAnswers[nxt.slotIndex]
+								or #selectedAnswers[nxt.slotIndex] == 0
+							then
 								activeSlotIdx = nxt.slotIndex
 								break
 							end
@@ -489,6 +547,46 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 			end
 		end
 	end
+
+	-- Live keyboard typing into TextBox updates the active slot immediately!
+	pcall(function()
+		table.insert(
+			connections,
+			codeInputBox:GetPropertyChangedSignal("Text"):Connect(function()
+				if suppressTextChange or not activeTerminalId then
+					return
+				end
+				selectedAnswers[activeSlotIdx] = string.sub(codeInputBox.Text, 1, 40)
+				local spec = CodingPuzzleData.getTerminal(activeTerminalId)
+				if spec then
+					renderCodeText(spec)
+				end
+			end)
+		)
+	end)
+
+	pcall(function()
+		table.insert(
+			connections,
+			codeInputBox.FocusLost:Connect(function(enterPressed: boolean)
+				if not activeTerminalId then
+					return
+				end
+				selectedAnswers[activeSlotIdx] = string.sub(codeInputBox.Text, 1, 40)
+				if enterPressed then
+					local spec = CodingPuzzleData.getTerminal(activeTerminalId)
+					if spec then
+						-- Advance to next slot on Enter!
+						local nextIdx = activeSlotIdx + 1
+						if nextIdx <= #spec.slots then
+							activeSlotIdx = nextIdx
+						end
+					end
+				end
+				renderPuzzle()
+			end)
+		)
+	end)
 
 	table.insert(
 		connections,
@@ -530,11 +628,15 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 		if not spec then
 			return
 		end
+		-- Do not reset typed/selected answers if server re-sends open for the SAME terminal!
+		local sameOpen = backdrop.Visible and activeTerminalId == terminalId
 		activeTerminalId = terminalId
-		table.clear(selectedAnswers)
-		activeSlotIdx = 1
-		consoleLbl.Text = " > HINT: " .. spec.hintText
-		consoleLbl.TextColor3 = C.TextMuted
+		if not sameOpen then
+			table.clear(selectedAnswers)
+			activeSlotIdx = 1
+			consoleLbl.Text = " > HINT: " .. spec.hintText
+			consoleLbl.TextColor3 = C.TextMuted
+		end
 		backdrop.Visible = true
 		renderPuzzle()
 	end
@@ -585,7 +687,6 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 					then C.CCTVPhosphor
 					else C.AccentDanger
 				if payload.feedbackOk then
-					-- Auto-close smoothly after success so player immediately sees room lights turn ON!
 					task.delay(0.85, function()
 						if activeTerminalId == payload.feedbackTerminalId then
 							handle:close()

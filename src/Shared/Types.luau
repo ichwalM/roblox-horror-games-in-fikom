@@ -518,7 +518,14 @@ export type CodingPuzzleSyncPayload = {
 }
 
 export type CodingPuzzleSubmitPayload = {
-	action: "Open" | "Close" | "Submit" | "ReadClue",
+	action: "Open"
+		| "Close"
+		| "Submit"
+		| "ReadClue"
+		| "QA_Teleport"
+		| "QA_ToggleAI"
+		| "QA_RefillVitals"
+		| "QA_TestJumpscare",
 	terminalId: string?,
 	clueId: string?,
 	answers: { string }?,

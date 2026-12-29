@@ -304,6 +304,15 @@ function CodingPuzzleData.getClue(clueId: string): Types.ClueBoardSpec?
 	return CLUES_BY_ID[clueId]
 end
 
+local function normalizeToken(raw: string): string
+	local trimmed = string.match(raw, "^%s*(.-)%s*$") or ""
+	-- Strip optional outer matching quotes so both "UMI_0xDEAD" and UMI_0xDEAD (or "ON" and ON) match cleanly
+	local unquoted = string.match(trimmed, '^"(.*)"$')
+		or string.match(trimmed, "^'(.*)'$")
+		or trimmed
+	return string.lower(unquoted)
+end
+
 function CodingPuzzleData.validateAnswers(terminalId: string, answers: { string }): boolean
 	local spec = TERMINALS_BY_ID[terminalId]
 	if not spec then
@@ -313,7 +322,11 @@ function CodingPuzzleData.validateAnswers(terminalId: string, answers: { string 
 		return false
 	end
 	for i, slot in ipairs(spec.slots) do
-		if answers[i] ~= slot.correctOption then
+		local raw = answers[i]
+		if typeof(raw) ~= "string" then
+			return false
+		end
+		if normalizeToken(raw) ~= normalizeToken(slot.correctOption) then
 			return false
 		end
 	end

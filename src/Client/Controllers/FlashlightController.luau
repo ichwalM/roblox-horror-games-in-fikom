@@ -47,6 +47,7 @@ export type Controller = {
 	) -> (),
 	setThreatIntensity: (self: Controller, intensity: number) -> (),
 	setBlackoutActive: (self: Controller, active: boolean) -> (),
+	setInputLocked: (self: Controller, locked: boolean) -> (),
 	isEnabled: (self: Controller) -> boolean,
 	getBattery: (self: Controller) -> number,
 	applyRemoteAimBatch: (self: Controller, batch: Types.ServerFlashlightAimBatchPayload) -> (),
@@ -61,13 +62,13 @@ FlashlightController.__index = FlashlightController
 
 local AIM_SEND_INTERVAL_SEC = 1 / BalanceConfig.FLASHLIGHT_AIM_HZ -- 0.125s (8Hz <= 10Hz cap)
 local AIM_MIN_DELTA_DEG = 0.5
-local LOCAL_BASE_BRIGHTNESS = 3.6
-local LOCAL_RANGE_STUDS = 58
-local LOCAL_ANGLE_DEG = 40
-local REMOTE_BASE_BRIGHTNESS = 2.1
-local REMOTE_RANGE_STUDS = 42
-local REMOTE_ANGLE_DEG = 38
-local BEAM_COLOR = Color3.fromRGB(238, 244, 224)
+local LOCAL_BASE_BRIGHTNESS = 4.4
+local LOCAL_RANGE_STUDS = 64
+local LOCAL_ANGLE_DEG = 46
+local REMOTE_BASE_BRIGHTNESS = 2.2
+local REMOTE_RANGE_STUDS = 44
+local REMOTE_ANGLE_DEG = 40
+local BEAM_COLOR = Color3.fromRGB(242, 248, 232)
 
 local function clampPitch(deg: number): number
 	return math.clamp(deg, -80, 80)
@@ -104,6 +105,15 @@ local function createBeamHolder(name: string, parent: Instance): (BasePart, Spot
 	spot.Enabled = false
 	spot.Parent = holder
 
+	local fill = Instance.new("PointLight")
+	fill.Name = "FikomFlashlightFill"
+	fill.Color = Color3.fromRGB(210, 222, 206)
+	fill.Brightness = 0.65
+	fill.Range = 14
+	fill.Shadows = false
+	fill.Enabled = false
+	fill.Parent = holder
+
 	return holder, spot
 end
 
@@ -119,6 +129,7 @@ function FlashlightController.new(callbacks: Callbacks?): Controller
 		_localStatus = Constants.PlayerStatuses.Alive :: Types.PlayerStatus,
 		_threatIntensity = 0,
 		_blackoutActive = false,
+		_inputLocked = false,
 
 		_aimSendAccum = 0,
 		_lastSentPitch = 0,
@@ -191,7 +202,7 @@ function FlashlightController.start(self: any)
 	table.insert(
 		self._connections,
 		UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
-			if gameProcessed then
+			if gameProcessed or self._inputLocked then
 				return
 			end
 			if input.KeyCode == Enum.KeyCode.F then
@@ -261,6 +272,10 @@ end
 
 function FlashlightController.setBlackoutActive(self: any, active: boolean)
 	self._blackoutActive = active
+end
+
+function FlashlightController.setInputLocked(self: any, locked: boolean)
+	self._inputLocked = locked
 end
 
 function FlashlightController.isEnabled(self: any): boolean
@@ -410,6 +425,11 @@ function FlashlightController.step(self: any, dt: number)
 	localLight.Enabled = localOn
 	localLight.Brightness = LOCAL_BASE_BRIGHTNESS * flicker * rangeBoost
 	localLight.Range = LOCAL_RANGE_STUDS * rangeBoost
+	local fillLight = holder:FindFirstChild("FikomFlashlightFill")
+	if fillLight and fillLight:IsA("PointLight") then
+		fillLight.Enabled = localOn
+		fillLight.Brightness = 0.65 * flicker
+	end
 
 	-- Throttled <= 10Hz UnreliableRemoteEvent aim updates
 	self._aimSendAccum += clampedDt

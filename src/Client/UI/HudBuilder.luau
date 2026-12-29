@@ -98,7 +98,11 @@ export type HudHandle = {
 	isArchiveOpen: (self: HudHandle) -> boolean,
 	showMatchSummary: (self: HudHandle, payload: ExtendedMatchSummary) -> (),
 	hideMatchSummary: (self: HudHandle) -> (),
-	updateCodingProgress: (self: HudHandle, payload: Types.CodingPuzzleSyncPayload) -> (),
+	updateCodingProgress: (
+		self: HudHandle,
+		payload: Types.CodingPuzzleSyncPayload,
+		missionHint: string?
+	) -> (),
 	triggerJumpscare: (self: HudHandle, message: string?, durationSec: number?) -> (),
 	triggerExorcismPurge: (self: HudHandle, message: string?, durationSec: number?) -> (),
 	setMobileControlsVisible: (self: HudHandle, visible: boolean) -> (),
@@ -504,18 +508,29 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		C.CCTVPhosphor
 	)
 
+	local missionHintLbl = makeLabel(
+		"MissionHint",
+		objPanel,
+		"LANGKAH 1: Dekati Terminal Hijau WS (tekan E) — nyalakan lampu!",
+		UDim2.new(1, -20, 0, 26),
+		UDim2.fromOffset(10, 180),
+		F.Mono,
+		10,
+		Color3.fromRGB(110, 224, 255)
+	)
+
 	local modifierBadgeLbl = makeLabel(
 		"ModifierBadge",
 		objPanel,
 		"MODIFIER: LOCKDOWN REGULER FIKOM UMI",
-		UDim2.new(1, -20, 0, 18),
-		UDim2.fromOffset(10, 180),
+		UDim2.new(1, -20, 0, 16),
+		UDim2.fromOffset(10, 208),
 		F.Mono,
 		10,
 		C.AccentAmber
 	)
 
-	objPanel.Size = UDim2.fromOffset(332, 206)
+	objPanel.Size = UDim2.fromOffset(344, 230)
 
 	-- ========================================================================
 	-- 2b. Full-Screen Horror Jumpscare VHS Blood-Glitch Overlay + Exorcism Flash
@@ -618,7 +633,26 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local sanityFill, sanityLbl =
 		makeStatBar("Sanity", vitalsPanel, "KEWARASAN", 38, Color3.fromRGB(110, 168, 232))
 	local heatFill, heatLbl = makeStatBar("CrowdNoise", vitalsPanel, "KEBISINGAN", 68, C.AccentSafe)
-	local batteryFill, batteryLbl = makeStatBar("Battery", vitalsPanel, "SENTER", 98, C.AccentAmber)
+	local batteryFill, batteryLbl =
+		makeStatBar("Battery", vitalsPanel, "SENTER [F]", 98, C.AccentAmber)
+
+	-- Clickable PC+Mobile toggle button right over the SENTER bar so players can also click to toggle flashlight!
+	local btnPCFlashlight = Instance.new("TextButton")
+	btnPCFlashlight.Name = "BtnFlashlightQuickToggle"
+	btnPCFlashlight.Size = UDim2.new(1, -16, 0, 28)
+	btnPCFlashlight.Position = UDim2.fromOffset(8, 96)
+	btnPCFlashlight.BackgroundTransparency = 1
+	btnPCFlashlight.Text = ""
+	btnPCFlashlight.ZIndex = 14
+	btnPCFlashlight.Parent = vitalsPanel
+	table.insert(
+		connections,
+		btnPCFlashlight.MouseButton1Click:Connect(function()
+			if cb.onFlashlightToggle then
+				cb.onFlashlightToggle()
+			end
+		end)
+	)
 
 	-- ========================================================================
 	-- 4. Top-Right: 20-Player Squad Status Roster (Compact 4x5 Grid, clear of topbar)
@@ -1815,7 +1849,11 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		summaryModal.Visible = false
 	end
 
-	function handle.updateCodingProgress(_self: any, payload: Types.CodingPuzzleSyncPayload)
+	function handle.updateCodingProgress(
+		_self: any,
+		payload: Types.CodingPuzzleSyncPayload,
+		missionHint: string?
+	)
 		if type(payload) ~= "table" then
 			return
 		end
@@ -1836,6 +1874,9 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 				pct
 			)
 			codingProgressLbl.TextColor3 = if solvedCount > 0 then C.CCTVPhosphor else C.AccentAmber
+		end
+		if type(missionHint) == "string" and #missionHint > 0 then
+			missionHintLbl.Text = missionHint
 		end
 	end
 

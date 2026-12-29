@@ -2558,6 +2558,79 @@ runTest(
 	end
 )
 
+runTest(
+	"v1.4.0 FullF1Mission",
+	"Full Lantai 1 playthrough: all 5 Coding Terminals (incl. typed unquoted answers) + all 3 Clue Boards + Exorcism + Evacuation",
+	function()
+		local env = bootFullWorld(2, true)
+		local sim = env.sim
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+
+		local CodingPuzzleData =
+			sim:RequireModule(sim.ReplicatedStorage.Shared:FindFirstChild("CodingPuzzleData"))
+		local CodingService = env.CodingPuzzleService
+		local plr = env.players[1]
+		local submitRemote = sim.ReplicatedStorage.Remotes:FindFirstChild("CodingPuzzleSubmit")
+
+		-- Test typed answers with extra whitespace & without quotes (e.g. " TRUE ", "on", "UMI_0xDEAD")
+		local sequence = {
+			{ kind = "Term", id = "TERM-L1-WS", answers = { " TRUE ", " == " } },
+			{ kind = "Term", id = "TERM-L1-DEAN", answers = { "&&", "on" } },
+			{ kind = "Clue", id = "CLUE-MR" },
+			{ kind = "Term", id = "TERM-L2-PRODI", answers = { "404", "i++" } },
+			{ kind = "Clue", id = "CLUE-LR" },
+			{ kind = "Term", id = "TERM-L2-ER1", answers = { "8080", "return" } },
+			{ kind = "Clue", id = "CLUE-PRODI" },
+			{
+				kind = "Term",
+				id = "TERM-L3-KILLSWITCH",
+				answers = { "UMI_0xDEAD", "purgeEntity", "true" },
+			},
+		}
+
+		for _, stepItem in ipairs(sequence) do
+			-- Keep entities clear during deterministic 5-terminal & 3-clue mission verification
+			local st = env.EntityAIService.getStalkerDetailed()
+			if st then
+				st.position = MockRoblox.Vector3.new(-140, 3, -70)
+				st.pathQueue = {}
+			end
+			for _, mq in ipairs(env.EntityAIService.getMannequins()) do
+				mq.position = MockRoblox.Vector3.new(-140, 3, 70)
+			end
+			sim:AdvanceTime(0.6, 0.1)
+			if stepItem.kind == "Clue" then
+				local c = CodingPuzzleData.getClue(stepItem.id)
+				plr.Character:PivotTo(MockRoblox.CFrame.new(c.position.X, 3.0, c.position.Z + 2.0))
+				sim:Step(0.1)
+				sim:FireServerAs(plr, submitRemote, { action = "ReadClue", clueId = stepItem.id })
+				sim:Step(0.1)
+				assert(CodingService.isClueDiscovered(stepItem.id), "Clue failed: " .. stepItem.id)
+			else
+				local t = CodingPuzzleData.getTerminal(stepItem.id)
+				plr.Character:PivotTo(MockRoblox.CFrame.new(t.position.X, 3.0, t.position.Z + 2.0))
+				sim:Step(0.1)
+				sim:FireServerAs(plr, submitRemote, {
+					action = "Submit",
+					terminalId = stepItem.id,
+					answers = stepItem.answers,
+				})
+				sim:Step(0.1)
+				assert(
+					CodingService.isTerminalSolved(stepItem.id),
+					"Terminal failed: " .. stepItem.id
+				)
+			end
+		end
+
+		assert(CodingService.isExorcismCompleted(), "Full F1 exorcism not completed")
+		assert(env.EntityAIService.isBanished(), "Entities not banished after full F1 mission")
+		assert(env.ObjectiveService.getSnapshot().exitShutterOpen == true, "Exits did not open")
+		assert(#sim.errors == 0, "Runtime errors during Full Lantai 1 playthrough test")
+	end
+)
+
 -- ============================================================================
 -- Final Summary
 -- ============================================================================

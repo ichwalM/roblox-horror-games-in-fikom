@@ -27,8 +27,10 @@ local FlashlightController = require(Controllers:WaitForChild("FlashlightControl
 local HorrorAtmosphereController = require(Controllers:WaitForChild("HorrorAtmosphereController"))
 local CCTVAndSpectatorController = require(Controllers:WaitForChild("CCTVAndSpectatorController"))
 local Jumpscare3DController = require(Controllers:WaitForChild("Jumpscare3DController"))
+local ObjectiveGuideController = require(Controllers:WaitForChild("ObjectiveGuideController"))
 local HudBuilder = require(script:WaitForChild("UI"):WaitForChild("HudBuilder"))
 local CodingTerminalUI = require(script:WaitForChild("UI"):WaitForChild("CodingTerminalUI"))
+local StudioQAPanel = require(script:WaitForChild("UI"):WaitForChild("StudioQAPanel"))
 
 local localPlayer = Players.LocalPlayer
 local localUserId = if localPlayer then localPlayer.UserId else 0
@@ -67,6 +69,7 @@ local movement = MovementStaminaController.new()
 local flashlight = FlashlightController.new()
 local cctv = CCTVAndSpectatorController.new(nil, mapLayout)
 local jumpscare3D = Jumpscare3DController.new()
+local objectiveGuide = ObjectiveGuideController.new()
 local hud = HudBuilder.build({
 	onSprintTouch = function(active: boolean)
 		movement:setTouchSprint(active)
@@ -123,10 +126,26 @@ local codingUI = CodingTerminalUI.build(hud.screenGui, {
 	end,
 	onClose = function()
 		movement:setInputLocked(false)
+		flashlight:setInputLocked(false)
 		codingSubmitEvent:FireServer({ action = "Close" })
 	end,
 	onClickSound = function()
 		atmosphere:playSoundKey("UIClick", 0.85)
+	end,
+})
+
+local studioQA = StudioQAPanel.build(hud.screenGui, {
+	onTeleport = function(targetId: string)
+		codingSubmitEvent:FireServer({ action = "QA_Teleport", terminalId = targetId })
+	end,
+	onToggleAI = function()
+		codingSubmitEvent:FireServer({ action = "QA_ToggleAI" })
+	end,
+	onRefillVitals = function()
+		codingSubmitEvent:FireServer({ action = "QA_RefillVitals" })
+	end,
+	onTestJumpscare = function()
+		codingSubmitEvent:FireServer({ action = "QA_TestJumpscare" })
 	end,
 })
 
@@ -269,6 +288,10 @@ local function findNearestDownedTeammate(): (number?, string?)
 end
 
 local function dispatchInteract()
+	-- Do not trigger world interactions while typing/clicking inside the Coding Terminal IDE!
+	if codingUI:isOpen() then
+		return
+	end
 	-- If hidden, request ExitHide with cached spot ID/tag (also resolved authoritatively on server).
 	if localStatus == Constants.PlayerStatuses.Hidden then
 		local attrSpotId = if localPlayer
@@ -541,10 +564,12 @@ table.insert(
 table.insert(
 	connections,
 	codingSyncEvent.OnClientEvent:Connect(function(payload: Types.CodingPuzzleSyncPayload)
-		hud:updateCodingProgress(payload)
+		objectiveGuide:updateCodingState(payload)
+		hud:updateCodingProgress(payload, objectiveGuide:getNextMissionHint())
 		codingUI:updateState(payload)
 		if codingUI:isOpen() then
 			movement:setInputLocked(true)
+			flashlight:setInputLocked(true)
 		end
 	end)
 )
@@ -601,6 +626,7 @@ end
 atmosphere:start()
 movement:start()
 flashlight:start()
+objectiveGuide:start()
 
 -- Main Render Loop
 table.insert(
@@ -652,6 +678,7 @@ table.insert(
 
 		hud:step(dt)
 		jumpscare3D:step(dt)
+		objectiveGuide:step(dt)
 		codingUI:setThreatIntensity(localThreatIntensity)
 		codingUI:step(dt)
 
@@ -674,6 +701,8 @@ script.Destroying:Connect(function()
 	atmosphere:destroy()
 	cctv:destroy()
 	jumpscare3D:destroy()
+	objectiveGuide:destroy()
+	studioQA:destroy()
 	codingUI:destroy()
 	hud:destroy()
 end)
