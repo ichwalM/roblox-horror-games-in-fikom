@@ -25,16 +25,17 @@ Every Wave 2 builder (`map-builder`, `gameplay-dev`, `net-ui-dev`) and QA test h
 | `Constants.REMOTES_FOLDER_NAME` | `"Remotes"` | Child `Folder` under `game.ReplicatedStorage` holding all 11 remotes |
 | `Constants.MAP_ROOT_NAME` | `"FikomMap"` | Root `Folder` under `game.Workspace` (`Workspace.FikomMap`) |
 
-### 1.2 Floors & Floor Folders (`Constants.Floors`, `Constants.FloorFolders`)
-| `FloorId` (`Constants.Floors`) | `FloorFolderName` (`Constants.FloorFolders`) | Canonical `Constants.RoomsByFloor[floorId]` (21 Total Rooms) |
-| :--- | :--- | :--- |
-| `"B1"` | `"Basement_B1"` | `B1_Archive`, `B1_Darkroom`, `B1_Electrical`, `B1_CanteenMusholla`, `B1_ParkingShutter` |
-| `"F1"` | `"Floor1_LobbyTUAuditorium"` | `F1_MainLobby`, `F1_TataUsaha`, `F1_Auditorium`, `F1_SecurityCCTV`, `F1_Corridor`, `F1_Restroom` |
-| `"F2"` | `"Floor2_ClassesAndLabs"` | `F2_Classroom201`, `F2_Classroom202`, `F2_Classroom203`, `F2_MultimediaLab`, `F2_ThesisDefenseRoom`, `F2_VoidBalcony` |
-| `"F3"` | `"Floor3_BroadcastingWing"` | `F3_TVGreenScreenStudio`, `F3_MasterControlRoom`, `F3_FikomFMRadio`, `F3_EmergencyStair` |
+### 1.2 Floors & Floor Folders (`Constants.Floors`, `Constants.FloorFolders` — `v1.2.0-F1` FIKOM UMI Makassar)
+| `FloorId` (`Constants.Floors`) | `FloorFolderName` (`Constants.FloorFolders`) | Status (`ACTIVE_FLOORS`) | Canonical Rooms (`Constants.RoomsByFloor[floorId]`) |
+| :--- | :--- | :---: | :--- |
+| `"F1"` | `"Floor1_DekanatWS"` | **Active (`v1.2.0-F1`)** | **29 Rooms** (`F1_OS_West`, `F1_OS_Front`, `F1_GZ_West`, `F1_GZ_East`, `F1_DS_Dean`, `F1_TL_Dean`, `F1_SS_Shop`, `F1_VD1_Office`, `F1_VD3_Office`, `F1_DeanCorridor`, `F1_MR_Meeting`, `F1_AR_ArchiveMid`, `F1_VD2_Office`, `F1_AR_Admin`, `F1_WS_WorkingSpace`, `F1_KT_Kitchen`, `F1_WH_North`, `F1_TL_Mid`, `F1_VD4_Office`, `F1_GR_Guest`, `F1_ProdiTI`, `F1_ProdiSI`, `F1_AR_ArchiveEast`, `F1_ER1_Logistics`, `F1_ER2_Archive`, `F1_EL_StudentExec`, `F1_PR_Musholla`, `F1_ST_StairsSouth`, `F1_LR_Lecturer`) |
+| `"F2"` | `"Floor2_ICLabs"` | Hook Ready (`v1.2.1`) | `{}` *(Reserved for IC-Labs Lantai 2)* |
+| `"F3"` | `"Floor3_AulaKelasLibrary"` | Hook Ready (`v1.2.2`) | `{}` *(Reserved for Aula, Kelas & Perpustakaan)* |
+| `"F4"` | `"Floor4_Classrooms"` | Hook Ready (`v1.2.3`) | `{}` *(Reserved for Ruang Kelas Lantai 4)* |
 
-- Flat dictionary lookup: `Constants.Rooms.<RoomId> == "<RoomId>"` (e.g., `Constants.Rooms.F3_FikomFMRadio == "F3_FikomFMRadio"`).
-- Reverse floor lookup: `Constants.RoomToFloor[roomId]` -> `"B1" | "F1" | "F2" | "F3"`.
+- Flat dictionary lookup: `Constants.Rooms.<RoomId> == "<RoomId>"` (e.g., `Constants.Rooms.F1_WS_WorkingSpace == "F1_WS_WorkingSpace"`).
+- Reverse floor lookup: `Constants.RoomToFloor[roomId]` -> `"F1" | "F2" | "F3" | "F4"`.
+- Canonical `Constants.RoomOrder` (`1..29 <= 31`) preserves `VitalsCodec`'s 5-bit `roomIndex` (`0 = nil`, `1..29`) with **zero byte overhead** (`406 B/tick` = **`3.98 KB/s @ 10Hz`**).
 
 ### 1.3 Round Phases (`Constants.RoundPhases`)
 1. `"LobbyWaiting"`
@@ -278,4 +279,45 @@ Replaces verbose key-value table replication on `PlayerVitalsSync` with a fixed-
 ### 5.5 Procedural 3D Entity Rigs & Optional `VoiceChatService` Hook (`gameplay-dev`)
 - **`src/Server/Services/EntityRigBuilder.luau`:** Constructs stylized multi-part `Model` rigs under `Workspace.FikomEntities` for `SangPengujiMalam` (tattered dark toga torso/cloak, glowing projector head lantern, brass bell arm, articulated limbs) and `ManekinPenyiaran` (broadcast mannequin torso, articulated poseable arms, studio tally light/head). Exposes `ensureRoot(): Folder`, `createRig(entityId, entityType, position): Model`, `updateRigPose(rig, entityType, position, yawRad, state, dt, isObserved)`, `destroyAll()`.
 - **Optional `VoiceChatService` Mic-Noise Hook (`PlayerStateService`):** Wrapped in `pcall` so offline Studio/Lune never throws. Exposes `PlayerStateService.reportVoiceActivity(userId: number, level: number)` (clamped `0..100`, decays at `Constants.VoiceNoise.DECAY_PER_SEC`, adds up to `Constants.VoiceNoise.MAX_BONUS_HEAT` into `CrowdNoiseHeat` and mirrors `VoiceNoise` attribute + `VitalsCodec` byte).
+
+---
+
+## 6. `v1.2.0-F1` High-Fidelity Gedung FIKOM UMI Makassar (Lantai 1) Contracts (Locked in Meeting 6, `#70`–`#72+`)
+
+### 6.1 Identity, Setting & Floor Hierarchy
+- **Campus Identity:** **Fakultas Ilmu Komputer — Universitas Muslim Indonesia (FIKOM UMI Makassar, Kampus II Jl. Urip Sumoharjo Km. 5)**, local timezone **`WITA` (`UTC+8`, `23:45 WITA`)**.
+- **Reference Blueprint:** `/home/ichwal/Roblox-horor-game-fikom/reference/dena/lantai1.jpeg` (`First Floor (CCTV)`).
+- **Floor Structure (`Constants.Floors`, `Constants.FloorFolders`, `Constants.ACTIVE_FLOORS`):**
+  - Active in `v1.2.0-F1`: `F1` (`Floor1_DekanatWS`) containing all **29** canonical rooms (`Constants.RoomOrder` `1..29 <= 31`, preserving `VitalsCodec`'s 5-bit `roomIndex`, `6B + 20B/player = 3.98 KB/s`).
+  - Future floor hooks (`RoomsByFloor = {}`): `F2` (`Floor2_ICLabs`), `F3` (`Floor3_AulaKelasLibrary`), `F4` (`Floor4_Classrooms`), anchored vertically via `F1_ST_StairsSouth`.
+
+### 6.2 Canonical 29 Lantai 1 Rooms (`reference/dena/lantai1.jpeg`)
+| # | `RoomId` | Blueprint Code & Zone Role |
+| :-: | :--- | :--- |
+| 1–4 | `F1_OS_West`, `F1_OS_Front`, `F1_GZ_West`, `F1_GZ_East` | Exterior West/Front Outdoor Spaces (`OS`) & 2 Student Gazebos (`GZ`) — Front plaza & final shutter extraction perimeter |
+| 5–10 | `F1_DS_Dean`, `F1_TL_Dean`, `F1_SS_Shop`, `F1_VD1_Office`, `F1_VD3_Office`, `F1_DeanCorridor` | West Deanery Wing: Dean of Senate (`DS`), Dean Toilet (`TL`), Small Shop (`SS`), Vice Dean I (`VD1`), Vice Dean III (`VD3`), Glass-Door Main Dean Corridor |
+| 11–14 | `F1_MR_Meeting`, `F1_AR_ArchiveMid`, `F1_VD2_Office`, `F1_AR_Admin` | Central-West Administration Block: Meeting Room (`MR`), Mid Archive (`AR`), Vice Dean II (`VD2`), Academic Administration (`AR`) |
+| 15–20 | `F1_WS_WorkingSpace`, `F1_KT_Kitchen`, `F1_WH_North`, `F1_TL_Mid`, `F1_VD4_Office`, `F1_GR_Guest` | Central Industrial-Cafe Core: Open-plan Working Space (`WS`, primary 20P spawn/staging hub), North Service Kitchen Corridor (`KT`), North Warehouse (`WH`), Mid Toilet (`TL`), Vice Dean IV (`VD4`), Guest Room (`GR`) |
+| 21–23 | `F1_ProdiTI`, `F1_ProdiSI`, `F1_AR_ArchiveEast` | NE Study Program Wing: Informatics Engineering (`HE`/`SE`/`IE`), Information Systems (`HS`/`SS`/`IS`), East Archive (`AR`) |
+| 24–25 | `F1_ER1_Logistics`, `F1_ER2_Archive` | East Utility Block (confirmed per legend): WareHouse / Logistics (`ER1`) & Archive Room (`ER2`) |
+| 26–29 | `F1_EL_StudentExec`, `F1_PR_Musholla`, `F1_ST_StairsSouth`, `F1_LR_Lecturer` | SE Student, Worship & Faculty Wing: Student Executive & Legislative BEM/BLM (`EL`), Pray Room & Men/Women Ablution (`PR`/`AA`), South Stairwell (`ST` -> future `F2`), and Lecturer Room (`LR`) |
+
+### 6.3 16 Canonical CCTV Cameras (`Constants.CCTV_COUNT = 16`, `CAM-01`..`CAM-16`)
+Mapped directly to the 16 orange camera markers (`01`–`16`) on `reference/dena/lantai1.jpeg` (`floor = "F1"`):
+- `CAM-01` (`F1_OS_West` NW Exterior), `CAM-02` (`F1_OS_West` Dean Facade), `CAM-03` (`F1_SS_Shop` NE Corner), `CAM-04` (`F1_DeanCorridor` North / West Entry), `CAM-05` (`F1_MR_Meeting` NE), `CAM-06` (`F1_AR_Admin` North), `CAM-07` (`F1_WS_WorkingSpace` North/KT), `CAM-08` (`F1_KT_Kitchen` Far-NE), `CAM-09` (`F1_WS_WorkingSpace` East / `F1_ER1_Logistics`), `CAM-10` (`F1_LR_Lecturer` North Entry Hall), `CAM-11` (`F1_AR_ArchiveEast` SE / East Exit), `CAM-12` (`F1_AR_ArchiveEast` NE), `CAM-13` (`F1_LR_Lecturer` SW), `CAM-14` (`F1_LR_Lecturer` SE), `CAM-15` (`F1_OS_Front` SE Gate), `CAM-16` (`F1_OS_Front` South Perimeter / Gazebo View).
+
+### 6.4 Preserved Gameplay & Wire Contracts + Wave 5B `F1_*` Anchor Lock (`#73`)
+- All `14` `Constants.Tags`, `12` `Constants.Remotes` (incl. `ProfileSync` & `FlashlightAimUnreliable`), `6` `RoundPhases`, `6` `PlayerStatuses`, `6` `PlayerAttributes`, `5` `LightingEffectNames`, `VitalsCodec` (`6B+20B` = **`3.98 KB/s @ 10Hz`**), and `5` `NightModifiers` enum IDs remain **100% intact** (`NightModifierSpecs` titles/subtitles localized for FIKOM UMI Makassar Lantai 1; `PemadamanSektorF2` sets `initialBlackoutFloor = "F1"` targeting the Deanery & East Wing rooms until B1/F1 main breakers are restored).
+- **Locked Wave 5B `F1_*` Objective, Terminal & Entity Anchors** (replacing legacy `B1`/`F3` IDs in lockstep across `map-builder`, `gameplay-dev`, `net-ui-dev`, and `qa-lead`):
+  - **20 `FikomSpawn`s + Lobby `FikomSafeZone`:** `F1_WS_WorkingSpace` & `F1_OS_Front` covered entrance terrace.
+  - **12 `FikomThesisTape`s (*Arsip & Flashdisk Investigasi FIKOM UMI*):** Distributed across `F1` rooms matching `LoreData.ThesisTapes` (`1..12`, `floor = "F1"`).
+  - **3 `FikomBreaker`s:** `F1_ER1_Logistics` (Main East Panel), `F1_WH_North` (North Service Panel), `F1_KT_Kitchen` (West Service Panel).
+  - **8 `FikomFuseSocket`s & 10 `FikomFuseItem`s:** Distributed across `F1_ER1_Logistics`, `F1_ER2_Archive`, `F1_WH_North`, `F1_AR_ArchiveMid`, `F1_AR_ArchiveEast`, `F1_SS_Shop`, `F1_ProdiTI`, `F1_ProdiSI`, `F1_LR_Lecturer`, `F1_EL_StudentExec`.
+  - **1 Emergency Broadcast / Server Terminal (`FikomRadioConsole` tag preserved):** `F1_ER2_Archive` (Emergency Server & Archive Console).
+  - **16 `FikomCCTV` Cameras (`CAM-01`..`CAM-16`) + `CCTV_TERMINAL`:** `CCTV_TERMINAL` placed in `F1_AR_Admin` (Administration Monitor Desk).
+  - **2 `FikomExitShutter`s + Extraction `FikomSafeZone`:** `F1_OS_Front` (South Perimeter Gate near Gazebos) & `F1_OS_West` (West Courtyard Gate).
+  - **Entity Anchors (`F1`):** *Sang Penguji Malam* origin in `F1_DS_Dean` / `F1_DeanCorridor`; *Manekin Penyiaran / Sistem* anchors in `F1_LR_Lecturer`, `F1_ProdiTI`, `F1_MR_Meeting`, and `F1_EL_StudentExec` (up to `4` under `PengujiTamu`).
+  - **Waypoints & Hiding:** `>= 60` symmetrically connected Lantai 1 `FikomWaypoint`s covering all 29 rooms + `28` `FikomLocker`s & `12` `FikomUnderDesk`s across office/prodi/student rooms.
+  - **`PemadamanSektorF2` Lantai 1 Blackout Sector Rooms:** `F1_DS_Dean`, `F1_VD1_Office`, `F1_VD2_Office`, `F1_VD3_Office`, `F1_DeanCorridor`, `F1_MR_Meeting`, `F1_ProdiTI`, `F1_ProdiSI`, `F1_AR_ArchiveEast`, `F1_ER1_Logistics`, `F1_ER2_Archive`, `F1_LR_Lecturer`.
+
 

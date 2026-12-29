@@ -136,4 +136,22 @@
 ### 3. Final Release Sign-Off
 - **Release Verdict:** **APPROVED (`v1.1.0` Production Polish)** by `pm` (`#63`) and `qa-lead` (`#61`, `#64`).
 
+---
+
+## Meeting 6: `v1.2.0-F1` High-Fidelity Gedung FIKOM UMI Makassar (Lantai 1) Contract Lock
+
+- **Date / Session:** Wave 5A Kickoff (`2026-12-29 21:30 WITA`, Gemini quota `46%`)
+- **Chair:** `pm` (Product Manager & Chief Architect, `feat/v1.2-f1-contracts`)
+- **Attendees:** `pm` (`#72`), `resource-scout` (`#71`), `qa-lead` (`#73`), reported to `coordinator` (`#70`)
+- **Reference Blueprint Inspected:** `/home/ichwal/Roblox-horor-game-fikom/reference/dena/lantai1.jpeg` (`First Floor (CCTV)`)
+- **Board Sequence Transcript Citations:** `#70` (`pm` Wave 5A directive), `#71` (`resource-scout` Wave 5A directive), `#72` (`pm` Meeting 6 contract lock), `#73` (`qa-lead` Meeting 6 confirmation: `VitalsCodec` 5-bit `1..29 <= 31` verification, Wave 5B `F1_*` objective/entity anchor lock, Checkpoint 5 & 6 QA plan).
+
+### 1. Key Architectural Decisions
+1. **Authentic Campus Identity:** Re-anchored game world to **Fakultas Ilmu Komputer — Universitas Muslim Indonesia (FIKOM UMI Makassar, Kampus II Jl. Urip Sumoharjo Km. 5, `WITA` UTC+8)**.
+2. **4-Floor Hierarchy & Active Scope:** Locked `Floors = { F1, F2, F3, F4 }`, `FloorFolders = { Floor1_DekanatWS, Floor2_ICLabs, Floor3_AulaKelasLibrary, Floor4_Classrooms }`, and `ACTIVE_FLOORS = { "F1" }` (with `F1_ST_StairsSouth` hook ready for Lantai 2 IC-Labs in `v1.2.1`).
+3. **29 Canonical Lantai 1 Rooms (`RoomOrder` `1..29 <= 31`):** Locked all 29 `F1_*` rooms matching `lantai1.jpeg` (including legend-confirmed `F1_ER1_Logistics` = WareHouse/Logistik & `F1_ER2_Archive` = Archive Room), fitting cleanly inside `VitalsCodec`'s existing 5-bit `roomIndex` (`3.98 KB/s @ 10Hz` preserved!).
+4. **16 CCTV Cameras (`Constants.CCTV_COUNT = 16`, `CAM-01`..`CAM-16`):** Mapped directly to orange markers `01`–`16` on `lantai1.jpeg`.
+5. **Backward-Compatible Core Contracts:** Preserved all `14` `Tags`, `12` `Remotes`, `6` `RoundPhases`, `6` `PlayerStatuses`, `6` `PlayerAttributes`, `5` `LightingEffectNames`, `VitalsCodec` binary layout, and `5` `NightModifiers` enum IDs (localized titles/descriptions for FIKOM UMI Makassar Lantai 1).
+
+
 
