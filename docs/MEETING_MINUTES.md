@@ -83,3 +83,24 @@
 ### 2. Final Release Sign-Off & Governance Action Items
 - **Release Verdict:** **APPROVED (`v1.0.0`)** by `pm` (`#37`) and `qa-lead` (`#35`, `#38`).
 - **Process Hardening:** Added persistent `docs/PROGRESS_LOG.md` (with Bahasa Indonesia kronologi, complete 7-branch SHA registry, and copyable Quota-Limit Checkpoint Template) and codified the **Quota / Token Limit Checkpoint Rule** in `AGENTS.md` (`#36`).
+
+---
+
+## Meeting 4: `v1.0.0` Live-Studio Audit & `v1.1.0` Production Polish Contract Lock
+
+- **Date / Session:** `v1.1.0` Sprint Kickoff (`2026-12-29 16:37–16:45 WITA`, post-restart resume; Gemini pool quota `35%`)
+- **Chair:** `pm` (Product Manager & Chief Architect, `feat/v1.1-pm-contracts`)
+- **Attendees:** `pm` (`#47`), `qa-lead` (`#46`, `#48`), reported to `coordinator` (`#44`, `#45`)
+- **Board Sequence Transcript Citations:** `#44`–`#45` (v1.1.0 sprint directives), `#46` (`qa-lead` live-Studio audit finding 4 `P0`, 4 `P1`, 1 `P2`), `#47` (`pm` Meeting 4 sprint plan & contract lock), `#48` (`qa-lead` Meeting 4 confirmation: `RoomOrder` 5-bit index, `2 + buffer.len(v)` byte accounting, `DataStoreService`/`VoiceChatService` mock plan).
+
+### 1. Live-Studio Audit Findings Locked for Immediate Fix (`#46` -> `#47`)
+- **4 `P0` Blockers:** (1) `ExitHide` locker/under-desk trap (`targetId == ""` + hardcoded `FikomLocker`), (2) `PlayerStateService` missing `Status` attribute mirror & stuck revive ring, (3) entities invisible in `Workspace` (no 3D rigs), (4) zero `ProximityPrompt`s + collected tapes/fuses staying visible + broken `1.8s` radio tap-spam timeout.
+- **4 `P1` Runtime Bugs:** (5) solid locker physics ejection (`HumanoidRootPart.Anchored = true` while `Hidden`), (6) `Lighting.HorrorEffects` nested non-rendering post-effects + missing `DepthOfFieldEffect` + `FikomCCTVNightVision` clobber, (7) missing `CharacterAdded`/`Humanoid.Died` server hook (`WalkSpeed` desync), (8) `FlashlightController` initial `_predictedOn = true` desync.
+- **1 `P2` Hygiene Fix:** (9) `MapControllers/*` `:WaitForChild("Shared")` startup safety.
+
+### 2. Locked `v1.1.0` Feature Contracts (`Constants.luau`, `Types.luau`, `SHARED_CONTRACTS.md`)
+- **Binary Luau `buffer` `VitalsCodec` (`src/Shared/Net/VitalsCodec.luau`):** `6B` header + `20B/player` = `406 B/tick` -> **`3.96 KB/s` @ 10Hz** for 20P (`< 6.00 KB/s` target, ~79% reduction from v1.0.0's `19.42 KB/s`).
+- **Persistent Profile & 12-Tape Lore Archive:** `ProfileSync` remote (`12` remotes total), `ProfileService.luau` (`DataStoreService` pcall/retry + offline fallback), HUD 12-Tape Archive Gallery.
+- **5 Night Modifiers (*Jadwal Sidang Acak*):** `NormalLockdown`, `HujanBadaiPetir`, `PemadamanSektorF2`, `PengujiTamu`, `SiaranCepat` locked in `Constants.NightModifiers` & `Constants.NightModifierSpecs`.
+- **Procedural 3D Entity Rigs & `VoiceChatService` Hook:** `EntityRigBuilder.luau` (`Workspace.FikomEntities`, LOS raycast self-exclusion) + optional `pcall`-guarded `VoiceChatService` mic-noise hook (`Constants.VoiceNoise`).
+

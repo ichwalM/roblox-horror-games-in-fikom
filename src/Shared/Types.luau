@@ -63,6 +63,7 @@ export type RemoteName =
 	| "CCTVPingRequest"
 	| "DirectorCue"
 	| "MatchSummarySync"
+	| "ProfileSync"
 	| "FlashlightAimUnreliable"
 
 export type RoundPhase =
@@ -116,6 +117,26 @@ export type DirectorCueType =
 	| "CCTVPingAlert"
 	| "LoreUnlocked"
 	| "SystemToast"
+
+export type NightModifierId =
+	"NormalLockdown"
+	| "HujanBadaiPetir"
+	| "PemadamanSektorF2"
+	| "PengujiTamu"
+	| "SiaranCepat"
+
+export type NightModifierSpec = {
+	id: NightModifierId,
+	title: string,
+	subtitle: string,
+	mannequinMultiplier: number,
+	maxMannequins: number,
+	radioDurationMultiplier: number,
+	stalkerSpeedMultiplier: number,
+	sanityDrainMultiplier: number,
+	initialBlackoutFloor: FloorId?,
+	lightningIntervalSec: number?,
+}
 
 -- BalanceConfig Contracts
 export type NoiseBand = "Quiet" | "Elevated" | "Loud" | "ZergBeacon"
@@ -238,9 +259,12 @@ export type RoundStatePayload = {
 	escapedCount: number,
 	promptTitle: string?,
 	promptSubtitle: string?,
+	modifierId: NightModifierId?,
+	modifierTitle: string?,
+	modifierSubtitle: string?,
 }
 
--- 2. PlayerVitalsSync (Server -> All Clients @ 10Hz Batched)
+-- 2. PlayerVitalsSync (Server -> All Clients @ 10Hz Batched; v1.1.0 Luau buffer via VitalsCodec)
 export type PlayerVitalRecord = {
 	userId: number,
 	name: string,
@@ -257,12 +281,17 @@ export type PlayerVitalRecord = {
 	bleedoutRemaining: number,
 	carryingFuse: boolean,
 	tapesCollected: number,
+	reviveProgress: number?,
+	voiceActive: boolean?,
+	voiceNoise: number?,
 }
 
 export type PlayerVitalsBatchPayload = {
 	serverTime: number,
 	players: { PlayerVitalRecord },
 }
+
+export type VitalsWirePacket = buffer | PlayerVitalsBatchPayload
 
 -- 3. ObjectiveSync (Server -> All Clients, Event-Driven Delta/Snapshot)
 export type ObjectiveSyncPayload = {
@@ -339,6 +368,20 @@ export type PlayerMatchStat = {
 	peakCrowdNoise: number,
 }
 
+export type MatchAwardEntry = {
+	userId: number,
+	name: string,
+	label: string,
+	value: number,
+}
+
+export type MatchAwardsTable = {
+	MostEvidence: MatchAwardEntry?,
+	TeamMedic: MatchAwardEntry?,
+	ChaseSurvivor: MatchAwardEntry?,
+	CCTVSpotter: MatchAwardEntry?,
+}
+
 export type MatchSummaryPayload = {
 	victory: boolean,
 	outcomeReason: string,
@@ -349,9 +392,31 @@ export type MatchSummaryPayload = {
 	tapesRequired: number,
 	unlockedTapeIds: { string },
 	playerStats: { PlayerMatchStat },
+	awards: MatchAwardsTable?,
+	modifierId: NightModifierId?,
 }
 
--- 11. FlashlightAimUnreliable (Bidirectional UnreliableRemoteEvent @ 10Hz)
+-- 11. ProfileSync (Server -> Client Persistent Profile & 12-Tape Lore Archive)
+export type PlayerProfileData = {
+	schemaVersion: number,
+	matchesPlayed: number,
+	matchesEscaped: number,
+	totalTapesCollected: number,
+	totalRevives: number,
+	totalCctvPings: number,
+	unlockedTapeIds: { string },
+	unlockedTitles: { string },
+	equippedTitle: string?,
+	lastModifierPlayed: NightModifierId?,
+}
+
+export type ProfileSyncPayload = {
+	userId: number,
+	profile: PlayerProfileData,
+	newlyUnlockedTapeId: string?,
+}
+
+-- 12. FlashlightAimUnreliable (Bidirectional UnreliableRemoteEvent @ 10Hz)
 export type ClientFlashlightAimPayload = {
 	pitchDeg: number,
 	yawDeg: number,
@@ -367,7 +432,7 @@ export type ServerFlashlightAimBatchPayload = {
 	entries: { ReplicatedFlashlightAimEntry },
 }
 
--- Runtime Entity Snapshot (Server Services & QA Inspection)
+-- Runtime Entity Snapshot (Server Services, 3D Rig Builder & QA Inspection)
 export type EntityRuntimeSnapshot = {
 	id: string,
 	entityType: EntityType,
@@ -375,8 +440,11 @@ export type EntityRuntimeSnapshot = {
 	floor: FloorId,
 	room: RoomId?,
 	position: Vector3,
+	yawRad: number?,
 	targetUserId: number?,
 	currentSpeed: number,
+	rigName: string?,
+	isObserved: boolean?,
 }
 
 local Types = {}
