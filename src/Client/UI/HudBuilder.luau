@@ -59,6 +59,7 @@ export type Callbacks = {
 	onSpectatorOverwatch: (() -> ())?,
 	onUIClick: (() -> ())?,
 	onCloseSummary: (() -> ())?,
+	onArchiveToggle: ((isOpen: boolean) -> ())?,
 }
 
 export type HudHandle = {
@@ -70,6 +71,7 @@ export type HudHandle = {
 		records: { Types.PlayerVitalRecord },
 		localUserId: number
 	) -> (),
+	updateProfile: (self: HudHandle, payload: Types.ProfileSyncPayload) -> (),
 	updateAtmosphere: (
 		self: HudHandle,
 		vignetteAlpha: number,
@@ -89,6 +91,9 @@ export type HudHandle = {
 	showToast: (self: HudHandle, title: string, message: string, urgent: boolean?) -> (),
 	openLoreModal: (self: HudHandle, loreId: string) -> (),
 	closeLoreModal: (self: HudHandle) -> (),
+	openArchiveModal: (self: HudHandle) -> (),
+	closeArchiveModal: (self: HudHandle) -> (),
+	isArchiveOpen: (self: HudHandle) -> boolean,
 	showMatchSummary: (self: HudHandle, payload: ExtendedMatchSummary) -> (),
 	hideMatchSummary: (self: HudHandle) -> (),
 	setMobileControlsVisible: (self: HudHandle, visible: boolean) -> (),
@@ -390,7 +395,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	-- 2. Top-Left: Phase Timer & Objective Checklist
 	-- ========================================================================
 	local objPanel =
-		makePanel("ObjectivePanel", screenGui, UDim2.fromOffset(300, 168), UDim2.fromOffset(14, 14))
+		makePanel("ObjectivePanel", screenGui, UDim2.fromOffset(300, 194), UDim2.fromOffset(14, 14))
 	objPanel.ZIndex = 10
 
 	local phaseTitleLbl = makeLabel(
@@ -477,6 +482,28 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		12,
 		C.AccentDanger
 	)
+
+	local modifierBadgeLbl = makeLabel(
+		"ModifierBadge",
+		objPanel,
+		"MODIFIER: LOCKDOWN REGULER",
+		UDim2.new(1, -20, 0, 20),
+		UDim2.fromOffset(10, 166),
+		F.Mono,
+		11,
+		C.AccentAmber
+	)
+
+	local btnLoreArchive = makeButton(
+		"BtnLoreArchive",
+		screenGui,
+		"ARSIP SKRIPSI 0/12",
+		UDim2.fromOffset(176, 30),
+		UDim2.new(0, 14, 1, -154),
+		C.AccentAmber
+	)
+	btnLoreArchive.AnchorPoint = Vector2.new(0, 1)
+	btnLoreArchive.ZIndex = 12
 
 	-- ========================================================================
 	-- 3. Bottom-Left: Vitals & Anti-Zerg Crowd-Noise Heat
@@ -988,6 +1015,167 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		Enum.TextXAlignment.Center
 	)
 
+	local introModifierLbl = makeLabel(
+		"IntroModifierLabel",
+		introCard,
+		"JADWAL SIDANG: LOCKDOWN REGULER",
+		UDim2.new(1, -40, 0, 26),
+		UDim2.new(0, 20, 0.58, 0),
+		F.Signage,
+		16,
+		C.AccentAmber,
+		Enum.TextXAlignment.Center
+	)
+
+	-- ========================================================================
+	-- 9b. Persistent 12-Tape Lore Archive Gallery Modal (ProfileSync)
+	-- ========================================================================
+	local archiveModal = makePanel(
+		"LoreArchiveModal",
+		screenGui,
+		UDim2.fromOffset(560, 390),
+		UDim2.fromScale(0.5, 0.5),
+		Vector2.new(0.5, 0.5)
+	)
+	archiveModal.Visible = false
+	archiveModal.ZIndex = 32
+	makeStroke(archiveModal, C.AccentAmber, 2, 0.1)
+
+	local archiveTitleLbl = makeLabel(
+		"ArchiveTitle",
+		archiveModal,
+		"ARSIP REKAMAN SKRIPSI (0/12)",
+		UDim2.new(1, -24, 0, 28),
+		UDim2.fromOffset(12, 10),
+		F.Header,
+		22,
+		C.AccentAmber
+	)
+	local archiveStatsLbl = makeLabel(
+		"ArchiveStats",
+		archiveModal,
+		"Main: 0  •  Selamat: 0  •  Revive: 0  •  Ping CCTV: 0",
+		UDim2.new(1, -24, 0, 18),
+		UDim2.fromOffset(12, 38),
+		F.Mono,
+		12,
+		C.TextMuted
+	)
+
+	local archiveScroll = Instance.new("ScrollingFrame")
+	archiveScroll.Name = "ArchiveScroll"
+	archiveScroll.Size = UDim2.new(1, -24, 1, -118)
+	archiveScroll.Position = UDim2.fromOffset(12, 62)
+	archiveScroll.BackgroundTransparency = 1
+	archiveScroll.BorderSizePixel = 0
+	archiveScroll.ScrollBarThickness = 5
+	archiveScroll.CanvasSize = UDim2.fromOffset(0, 300)
+	archiveScroll.Parent = archiveModal
+
+	local archiveGrid = Instance.new("UIGridLayout")
+	archiveGrid.CellSize = UDim2.fromOffset(168, 66)
+	archiveGrid.CellPadding = UDim2.fromOffset(8, 8)
+	archiveGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	archiveGrid.Parent = archiveScroll
+
+	local unlockedTapeSet: { [string]: boolean } = {}
+	local archiveTileRefs: {
+		[string]: { btn: TextButton, titleLbl: TextLabel, metaLbl: TextLabel },
+	} =
+		{}
+
+	for idx, tape in ipairs(LoreData.ThesisTapes) do
+		local tile = Instance.new("TextButton")
+		tile.Name = "TapeTile_" .. tape.id
+		tile.BackgroundColor3 = C.Background
+		tile.BackgroundTransparency = 0.2
+		tile.BorderSizePixel = 0
+		tile.Text = ""
+		tile.AutoButtonColor = true
+		tile.LayoutOrder = idx
+		tile.Parent = archiveScroll
+		makeCorner(tile, 5)
+		makeStroke(tile, C.Border, 1, 0.25)
+
+		local tLbl = makeLabel(
+			"TileTitle",
+			tile,
+			string.format("#%02d TERKUNCI", tape.index),
+			UDim2.new(1, -10, 0, 34),
+			UDim2.fromOffset(5, 4),
+			F.Signage,
+			11,
+			C.TextMuted
+		)
+		local mLbl = makeLabel(
+			"TileMeta",
+			tile,
+			string.format("%s • %s", tape.floor, tape.clueTag),
+			UDim2.new(1, -10, 0, 18),
+			UDim2.fromOffset(5, 42),
+			F.Mono,
+			10,
+			C.TextMuted
+		)
+
+		archiveTileRefs[tape.id] = { btn = tile, titleLbl = tLbl, metaLbl = mLbl }
+		table.insert(
+			connections,
+			tile.MouseButton1Click:Connect(function()
+				if unlockedTapeSet[tape.id] then
+					if cb.onUIClick then
+						cb.onUIClick()
+					end
+					loreHeaderLbl.Text = tape.title
+					loreMetaLbl.Text = string.format(
+						"%s • %s (%s) • %s • %s",
+						tape.format,
+						tape.author,
+						tape.nimOrNip,
+						tape.floor,
+						tape.timestamp
+					)
+					loreBodyLbl.Text = tape.transcript
+					loreModal.Visible = true
+				end
+			end)
+		)
+	end
+
+	local btnCloseArchive = makeButton(
+		"BtnCloseArchive",
+		archiveModal,
+		"TUTUP ARSIP",
+		UDim2.fromOffset(160, 34),
+		UDim2.new(0.5, -80, 1, -46),
+		C.AccentAmber
+	)
+	table.insert(
+		connections,
+		btnCloseArchive.MouseButton1Click:Connect(function()
+			archiveModal.Visible = false
+			if cb.onUIClick then
+				cb.onUIClick()
+			end
+			if cb.onArchiveToggle then
+				cb.onArchiveToggle(false)
+			end
+		end)
+	)
+	table.insert(
+		connections,
+		btnLoreArchive.MouseButton1Click:Connect(function()
+			local nextOpen = not archiveModal.Visible
+			archiveModal.Visible = nextOpen
+			if cb.onUIClick then
+				cb.onUIClick()
+			end
+			if cb.onArchiveToggle then
+				cb.onArchiveToggle(nextOpen)
+			end
+		end)
+	)
+
 	-- ========================================================================
 	-- 10. Post-Round Awards Screen (MatchSummarySync)
 	-- ========================================================================
@@ -1134,6 +1322,17 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		phaseTitleLbl.TextColor3 = if prompt and prompt.urgent
 			then C.AccentDanger
 			else C.AccentAmber
+
+		local modSpec = if payload.modifierId
+			then Constants.NightModifierSpecs[payload.modifierId]
+			else nil
+		local modTitle = payload.modifierTitle
+			or (if modSpec then modSpec.title else "LOCKDOWN REGULER")
+		local modSub = payload.modifierSubtitle or (if modSpec then modSpec.subtitle else "")
+		modifierBadgeLbl.Text = "MODIFIER: " .. modTitle
+		introModifierLbl.Text = if #modSub > 0
+			then string.format("JADWAL SIDANG: %s — %s", modTitle, modSub)
+			else ("JADWAL SIDANG: " .. modTitle)
 
 		if payload.phase == Constants.RoundPhases.LockdownIntro then
 			if introShownForPhase ~= payload.phase then
@@ -1404,13 +1603,80 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		loreModal.Visible = false
 	end
 
+	function handle.updateProfile(_self: any, payload: Types.ProfileSyncPayload)
+		if type(payload) ~= "table" or type(payload.profile) ~= "table" then
+			return
+		end
+		local profile = payload.profile
+		table.clear(unlockedTapeSet)
+		local unlockedCount = 0
+		if type(profile.unlockedTapeIds) == "table" then
+			for _, tapeId in ipairs(profile.unlockedTapeIds) do
+				if type(tapeId) == "string" and not unlockedTapeSet[tapeId] then
+					unlockedTapeSet[tapeId] = true
+					unlockedCount += 1
+				end
+			end
+		end
+
+		local totalTapes = #LoreData.ThesisTapes
+		btnLoreArchive.Text = string.format("ARSIP SKRIPSI %d/%d", unlockedCount, totalTapes)
+		archiveTitleLbl.Text =
+			string.format("ARSIP REKAMAN SKRIPSI (%d/%d)", unlockedCount, totalTapes)
+		archiveStatsLbl.Text = string.format(
+			"Main: %d  •  Selamat: %d  •  Revive: %d  •  Ping CCTV: %d",
+			profile.matchesPlayed or 0,
+			profile.matchesEscaped or 0,
+			profile.totalRevives or 0,
+			profile.totalCctvPings or 0
+		)
+
+		for _, tape in ipairs(LoreData.ThesisTapes) do
+			local tileRef = archiveTileRefs[tape.id]
+			if tileRef then
+				local unlocked = unlockedTapeSet[tape.id] == true
+				if unlocked then
+					tileRef.titleLbl.Text = tape.title
+					tileRef.titleLbl.TextColor3 = C.TextPrimary
+					tileRef.metaLbl.Text = string.format("TERBUKA • %s", tape.floor)
+					tileRef.metaLbl.TextColor3 = C.AccentSafe
+					tileRef.btn.BackgroundColor3 = Color3.fromRGB(22, 34, 28)
+				else
+					tileRef.titleLbl.Text = string.format("#%02d TERKUNCI", tape.index)
+					tileRef.titleLbl.TextColor3 = C.TextMuted
+					tileRef.metaLbl.Text = string.format("%s • %s", tape.floor, tape.clueTag)
+					tileRef.metaLbl.TextColor3 = C.TextMuted
+					tileRef.btn.BackgroundColor3 = C.Background
+				end
+			end
+		end
+	end
+
+	function handle.openArchiveModal(_self: any)
+		archiveModal.Visible = true
+	end
+
+	function handle.closeArchiveModal(_self: any)
+		archiveModal.Visible = false
+	end
+
+	function handle.isArchiveOpen(_self: any): boolean
+		return archiveModal.Visible
+	end
+
 	function handle.showMatchSummary(_self: any, payload: ExtendedMatchSummary)
 		summaryModal.Visible = true
 		summaryTitleLbl.Text = if payload.victory
 			then "BERHASIL EVAKUASI!"
 			else "SIDANG MALAM GAGAL"
 		summaryTitleLbl.TextColor3 = if payload.victory then C.AccentSafe else C.AccentDanger
-		summaryReasonLbl.Text = payload.outcomeReason
+		local modSpec = if payload.modifierId
+			then Constants.NightModifierSpecs[payload.modifierId]
+			else nil
+		local modLabel = if modSpec then modSpec.title else nil
+		summaryReasonLbl.Text = if modLabel
+			then string.format("%s  [%s]", payload.outcomeReason, modLabel)
+			else payload.outcomeReason
 		summaryStatsLbl.Text = string.format(
 			"Terselamatkan: %d/%d  •  Rekaman: %d/%d  •  Durasi: %s",
 			payload.escapedCount,
