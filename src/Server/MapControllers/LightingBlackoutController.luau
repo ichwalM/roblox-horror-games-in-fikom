@@ -7,10 +7,12 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local AssetManifest = require(game:GetService("ReplicatedStorage").Shared.AssetManifest)
-local Constants = require(game:GetService("ReplicatedStorage").Shared.Constants)
-local Types = require(game:GetService("ReplicatedStorage").Shared.Types)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AssetManifest = require(Shared:WaitForChild("AssetManifest"))
+local Constants = require(Shared:WaitForChild("Constants"))
+local Types = require(Shared:WaitForChild("Types"))
 
 export type FixtureRecord = {
 	instance: BasePart,
@@ -34,14 +36,50 @@ local buildingBlackout = false
 local roomFlickerTimers: { [string]: number } = {}
 local flickerAccum = 0
 
-local function ensureActivePostEffects()
+local MANAGED_EFFECTS: { { name: string, className: string } } = {
+	{ name = Constants.LightingEffectNames.Atmosphere, className = "Atmosphere" },
+	{ name = Constants.LightingEffectNames.ColorCorrection, className = "ColorCorrectionEffect" },
+	{ name = Constants.LightingEffectNames.Bloom, className = "BloomEffect" },
+	{ name = Constants.LightingEffectNames.DepthOfField, className = "DepthOfFieldEffect" },
+}
+
+-- Resolve/clone canonical post-effects DIRECTLY under Lighting.
+-- Never touches Constants.LightingEffectNames.CCTVNightVision ("FikomCCTVNightVision").
+local function resolveManagedEffect(name: string, className: string): Instance
+	local direct = Lighting:FindFirstChild(name)
+	if direct and direct.ClassName == className then
+		return direct
+	end
 	local fxFolder = Lighting:FindFirstChild("HorrorEffects")
 	if fxFolder then
-		for _, child in ipairs(fxFolder:GetChildren()) do
-			if not Lighting:FindFirstChild(child.Name) then
-				child:Clone().Parent = Lighting
-			end
+		local template = fxFolder:FindFirstChild(name)
+		if template and template.ClassName == className then
+			local cloned = template:Clone()
+			cloned.Name = name
+			cloned.Parent = Lighting
+			return cloned
 		end
+	end
+	local created = Instance.new(className)
+	created.Name = name
+	created.Parent = Lighting
+	return created
+end
+
+local function ensureActivePostEffects()
+	for _, spec in ipairs(MANAGED_EFFECTS) do
+		resolveManagedEffect(spec.name, spec.className)
+	end
+end
+
+local function applyProps(target: Instance, props: { [string]: any }?)
+	if not props then
+		return
+	end
+	for k, v in pairs(props) do
+		pcall(function()
+			(target :: any)[k] = v
+		end)
 	end
 end
 
@@ -136,42 +174,26 @@ function LightingBlackoutController.setLightingPreset(presetName: Types.Lighting
 	if not preset then
 		return
 	end
-	if preset.lighting then
-		for k, v in pairs(preset.lighting) do
-			pcall(function()
-				(Lighting :: any)[k] = v
-			end)
-		end
-	end
+	applyProps(Lighting, preset.lighting)
 	if preset.atmosphere then
-		local atmo = Lighting:FindFirstChildWhichIsA("Atmosphere")
-		if atmo then
-			for k, v in pairs(preset.atmosphere) do
-				pcall(function()
-					(atmo :: any)[k] = v
-				end)
-			end
-		end
+		local atmo = resolveManagedEffect(Constants.LightingEffectNames.Atmosphere, "Atmosphere")
+		applyProps(atmo, preset.atmosphere)
 	end
 	if preset.colorCorrection then
-		local cc = Lighting:FindFirstChildWhichIsA("ColorCorrectionEffect")
-		if cc then
-			for k, v in pairs(preset.colorCorrection) do
-				pcall(function()
-					(cc :: any)[k] = v
-				end)
-			end
-		end
+		local cc = resolveManagedEffect(
+			Constants.LightingEffectNames.ColorCorrection,
+			"ColorCorrectionEffect"
+		)
+		applyProps(cc, preset.colorCorrection)
 	end
 	if preset.bloom then
-		local bloom = Lighting:FindFirstChildWhichIsA("BloomEffect")
-		if bloom then
-			for k, v in pairs(preset.bloom) do
-				pcall(function()
-					(bloom :: any)[k] = v
-				end)
-			end
-		end
+		local bloom = resolveManagedEffect(Constants.LightingEffectNames.Bloom, "BloomEffect")
+		applyProps(bloom, preset.bloom)
+	end
+	if preset.depthOfField then
+		local dof =
+			resolveManagedEffect(Constants.LightingEffectNames.DepthOfField, "DepthOfFieldEffect")
+		applyProps(dof, preset.depthOfField)
 	end
 end
 

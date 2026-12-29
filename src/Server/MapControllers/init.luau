@@ -5,10 +5,12 @@
 	under-desk anchors, dynamic lighting/blackout control, and interactive prop bindings.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Constants = require(game:GetService("ReplicatedStorage").Shared.Constants)
-local Types = require(game:GetService("ReplicatedStorage").Shared.Types)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constants = require(Shared:WaitForChild("Constants"))
+local Types = require(Shared:WaitForChild("Types"))
 
 local DoorController = require(script.DoorController)
 local LightingBlackoutController = require(script.LightingBlackoutController)
@@ -69,10 +71,36 @@ function MapControllers.getMapRoot(): Folder?
 end
 
 function MapControllers.resetForNewRound()
-	PropBinder.resetProps()
+	PropBinder.resetInteractiveProps()
 	DoorController.reset()
 	LockerHidingController.reset()
 	LightingBlackoutController.reset()
+end
+
+function MapControllers.setPropCollected(
+	propIdOrInstance: string | Instance,
+	collected: boolean
+): boolean
+	return PropBinder.setPropCollected(propIdOrInstance, collected)
+end
+
+function MapControllers.setPromptEnabled(
+	propIdOrInstance: string | Instance,
+	enabled: boolean
+): boolean
+	return PropBinder.setPromptEnabled(propIdOrInstance, enabled)
+end
+
+function MapControllers.resetInteractiveProps()
+	PropBinder.resetInteractiveProps()
+end
+
+function MapControllers.getPromptById(id: string): ProximityPrompt?
+	return PropBinder.getPromptById(id)
+end
+
+function MapControllers.getAllPrompts(): { ProximityPrompt }
+	return PropBinder.getAllPrompts()
 end
 
 function MapControllers.toggleDoor(doorId: string, forceOpen: boolean?): boolean

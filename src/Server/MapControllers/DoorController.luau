@@ -5,9 +5,11 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Constants = require(game:GetService("ReplicatedStorage").Shared.Constants)
-local MapLayout = require(game:GetService("ReplicatedStorage").Shared.MapLayout)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Constants = require(Shared:WaitForChild("Constants"))
+local MapLayout = require(Shared:WaitForChild("MapLayout"))
 
 export type DoorState = {
 	id: string,
@@ -92,6 +94,20 @@ function DoorController.bind(mapRoot: Folder)
 	end
 end
 
+local function syncDoorPrompt(st: DoorState)
+	local prompt = st.instance:FindFirstChild("FikomPrompt")
+	if prompt and prompt:IsA("ProximityPrompt") then
+		if st.isShutter then
+			prompt.ActionText = if st.isOpen then "Keluar Gedung" else "Pintu Terkunci"
+			prompt.Enabled = st.isOpen
+		elseif st.locked then
+			prompt.ActionText = "Terkunci"
+		else
+			prompt.ActionText = if st.isOpen then "Tutup Pintu" else "Buka Pintu"
+		end
+	end
+end
+
 function DoorController.toggleDoor(doorId: string, forceOpen: boolean?): boolean
 	local st = doorsById[doorId]
 	if not st then
@@ -105,6 +121,7 @@ function DoorController.toggleDoor(doorId: string, forceOpen: boolean?): boolean
 	st.instance.CFrame = if targetOpen then st.openCFrame else st.closedCFrame
 	st.instance.CanCollide = not targetOpen
 	st.instance:SetAttribute("IsOpen", targetOpen)
+	syncDoorPrompt(st)
 	return targetOpen
 end
 
@@ -121,6 +138,7 @@ function DoorController.setDoorLocked(doorId: string, locked: boolean)
 		st.instance.CanCollide = true
 		st.instance:SetAttribute("IsOpen", false)
 	end
+	syncDoorPrompt(st)
 end
 
 function DoorController.isDoorOpen(doorId: string): boolean
@@ -134,6 +152,7 @@ function DoorController.setExitShuttersOpen(isOpen: boolean)
 		st.instance.CFrame = if isOpen then st.openCFrame else st.closedCFrame
 		st.instance.CanCollide = not isOpen
 		st.instance:SetAttribute("IsOpen", isOpen)
+		syncDoorPrompt(st)
 	end
 end
 
@@ -154,6 +173,7 @@ function DoorController.reset()
 		st.instance.CanCollide = true
 		st.instance:SetAttribute("IsOpen", false)
 		st.instance:SetAttribute("Locked", false)
+		syncDoorPrompt(st)
 	end
 	DoorController.setExitShuttersOpen(false)
 end
