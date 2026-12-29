@@ -378,7 +378,9 @@ cctv:setCallbacks({
 			state.cameraLabel,
 			state.statusHint,
 			state.pingCooldownRemaining,
-			state.spectatingName
+			state.spectatingName,
+			state.cameraIndex,
+			state.cameraCount
 		)
 	end,
 	onSwitchSound = function()
