@@ -37,3 +37,10 @@ Individual steps:
 - Headless tests: `lune run tests/run_all.luau`
 - Build: `rojo build default.project.json -o build/FikomHorror20P.rbxl` and `build/FikomHorror20P.rbxlx`
 - XML verification: `python3 tests/verify_rbxlx.py`
+
+## Quota / Token Limit Checkpoint Rule
+
+Whenever an agent receives a `[quota]` low-quota warning (`<= 15%` remaining), hits a rate/capacity pause, or completes a major Wave/Checkpoint milestone, you **MUST** immediately:
+1. Ensure all completed or in-progress work in your assigned branch/worktree is safely committed (or cleanly documented without leaving corrupt partial edits).
+2. Update `docs/PROGRESS_LOG.md` (using the **Quota-Limit Checkpoint Template** inside `docs/PROGRESS_LOG.md`) with the exact timestamp, remaining quota %, current branch & commit SHA, verified tests/checks, pending tasks, and exact resume command before pausing or ending the turn.
+
