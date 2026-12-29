@@ -32,6 +32,7 @@ local TELEPORT_TARGETS: { { id: string, label: string } } = {
 	{ id = "CLUE-PRODI", label = "7. Clue SI (Key)" },
 	{ id = "TERM-L3-KILLSWITCH", label = "8. Kill-Switch ER2" },
 	{ id = "EXIT-01", label = "9. Gerbang Keluar" },
+	{ id = "EXTERIOR_VIEW", label = "10. Eksterior FIKOM" },
 }
 
 function StudioQAPanel.build(parentGui: ScreenGui, callbacks: Callbacks?): Handle

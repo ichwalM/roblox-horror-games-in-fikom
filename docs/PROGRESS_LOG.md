@@ -156,3 +156,20 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   ```bash
   git -C /home/ichwal/Roblox-horor-game-fikom status && bash scripts/ci_verify.sh
   ```
+
+
+---
+
+### [MILESTONE `v1.5.0` — Authentic Gedung FIKOM UMI Exterior & Interior Overhaul] — 2026-12-30 02:36 WITA
+- **Agen / Peran Aktif:** `coordinator` / `map-builder` / `qa-lead`
+- **Lokasi & Branch:** `/home/ichwal/Roblox-horor-game-fikom` • branch: `main`
+- **Sumber Referensi Visual Asli:** `/home/ichwal/Videos/Fikom-Cari-Orang` (`referensi/web/gedung-fikom-malam.webp`, `gedung-fikom-siang.webp`, `WORKING-SPACE_21-1536x1024.jpg`, `Gazebo-1536x864.jpg`, `Gadde-Gadde-1536x1024.png`, `foto_HD_2-1536x843.jpg`, `Virtual-Tour-Fikom-UMI/Screenshot 00-16-17..00-18-08.png`, `pratinjau_v5/1-fikom.jpg`, `kode_v5/bangunan.py` & `halaman.py`).
+- **Pembaruan Visual Eksterior & Interior Lantai 1 (tetap 100% 1:1 `lantai1.jpeg`):**
+  - **Eksterior 4 Lantai Modern Cantilevered (`ExteriorFacade_Floors2to4`):** Fasad L-shape menjorok `+2.2` studs dengan pita spandrel putih-abu horizontal, lis/cornice baja hitam matte, kaca curtain-wall gelap reflektif + mullion vertikal hitam, jendela malam remang amber-oranye ala `gedung-fikom-malam.webp`, parapet putih atap, dan kotak kaca Lantai 2 menonjol (*bay window*).
+  - **Landmark Pelataran Depan (`ExteriorLandmarks_FIKOM`):** Tugu papan nama vertikal hitam matte *"FAKULTAS ILMU KOMPUTER — Universitas Muslim Indonesia"* (Teknik Informatika & Sistem Informasi) dengan uplight, kanopi pergola besi hitam + umpak bata merah ekspos + ramp aksesibilitas pipa baja silver, kanopi membran putih-krem miring di drop-off barat, gazebo industrial hitam bertingkat + planter kayu oak & lidah mertua, pijakan *stepping stone* bersela rumput, pagar semak hijau dengan uplight hangat, serta pohon kampus tropis Makassar.
+  - **Interior Lantai 1 Asli:** Lantai marmer gelap berurat (`Dark Marble`) di Working Space & Lobby/Koridor Dekanat, dinding bata merah ekspos (`Brick`) & semen ekspos (`Concrete`), plafon industrial hitam + rel lampu sorot di Working Space, meja kayu oak lengkung + kotak peti kayu + kursi jaring hitam, lemari kaca piala FIKOM UMI, papan Visi & Misi, mural tipografi *"INFORMATION SYSTEM • INFORMATICS"*, pipa hydrant merah vertikal, partisi kaca hitam berstiker (`WORKING SPACE • TARIK`, `gadde • gadde`, `DEKANAT`, `PRODI TI/SI`) dengan bukaan pintu walkable, plafon kayu drop-ceiling + AC cassette di MR & DS, dan rak snack putih-merah *"gadde • gadde"* di Small Shop.
+  - **QA Helper:** Tambah tombol `10. Eksterior FIKOM` pada `StudioQAPanel` (`QA_Teleport` `EXTERIOR_VIEW` langsung menghadap fasad utama 4 lantai).
+- **Verifikasi CI & Performa (`scripts/ci_verify.sh` Exit 0):**
+  - `1,526` BaseParts (`CastShadow=true` turun dari `369 -> 286`, `Shadow PointLights = 5` — nol tambahan beban shadow!).
+  - `stylua --check src tests` (`0` diffs), `selene src` (`0` errors / `0` warnings), `lune run tests/run_all.luau` (**`35/35 PASSED`**), `verify_rbxlx.py` PASS (`build/FikomHorror20P.rbxl` `254,099 B`, `16/16` tags, `63` SurfaceGuis).
+

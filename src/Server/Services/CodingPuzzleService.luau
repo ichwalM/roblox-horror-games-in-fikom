@@ -263,12 +263,18 @@ function CodingPuzzleService.handleSubmit(
 					+ Vector3.new(0, -1.5, 4.5)
 			elseif payload.terminalId == "EXIT-01" then
 				targetPos = Vector3.new(-32, 3.5, 76)
+			elseif payload.terminalId == "EXTERIOR_VIEW" then
+				targetPos = Vector3.new(-16, 4.5, 58)
 			end
 		end
 		if targetPos and player.Character then
 			local hrp = player.Character:FindFirstChild("HumanoidRootPart")
 			if hrp and hrp:IsA("BasePart") then
-				hrp.CFrame = CFrame.new(targetPos)
+				if payload.terminalId == "EXTERIOR_VIEW" then
+					hrp.CFrame = CFrame.lookAt(targetPos, Vector3.new(-16, 16, 10))
+				else
+					hrp.CFrame = CFrame.new(targetPos)
+				end
 			end
 		end
 		return true, nil

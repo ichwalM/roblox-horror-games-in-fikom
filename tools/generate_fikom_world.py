@@ -75,25 +75,39 @@ MAT = {
 NORMAL_ID = {"Right": 0, "Top": 1, "Back": 2, "Left": 3, "Bottom": 4, "Front": 5}
 FONT = {"SourceSans": 3, "SourceSansBold": 4, "GothamBold": 19, "RobotoMono": 20, "Oswald": 21}
 
-# FIKOM UMI Makassar Industrial-Modern Material Palette (synced with AssetManifest.luau)
+# FIKOM UMI Makassar Authentic Industrial-Modern Palette (from real campus photos & Virtual Tour!)
 UMI_EMERALD = (14, 107, 62)       # #0E6B3E
 UMI_GOLD = (212, 175, 55)         # #D4AF37
 MUSHOLLA_GREEN = (15, 81, 50)     # #0F5132
 ABLUTION_TILE = (221, 235, 240)   # #DDEBF0
-GRANITE_FLOOR = (203, 198, 188)   # #CBC6BC
-CONCRETE_DARK = (62, 66, 70)
-CONCRETE_WALL = (196, 192, 182)
-WALL_AGED = (156, 152, 144)
-STEEL_BLACK = (28, 32, 36)
-DUCT_GREY = (128, 134, 140)
-CAFE_WOOD = (140, 94, 59)         # #8C5E3B
-DARK_TEAK = (82, 48, 30)
-GLASS_TINT = (164, 196, 204)
-ASPHALT = (42, 44, 48)
-GRASS_NIGHT = (30, 48, 34)
-WARM_TUNGSTEN = (255, 208, 142)
-COOL_FLUOR = (206, 228, 224)
-HAZARD_RED = (176, 36, 36)
+GRANITE_FLOOR = (146, 148, 150)   # Polished exposed-cement / grey granite tiles
+DARK_MARBLE = (44, 48, 54)        # Authentic dark veined marble (Working Space & Lobby)
+EXPOSED_BRICK = (138, 76, 56)     # Authentic red-brown exposed brick (Lobby, WS, Gazebo pillars)
+RAW_CONCRETE = (126, 128, 130)    # Raw brushed cement walls (Corridors & stair atrium)
+CREAM_STONE = (158, 144, 122)     # Ground-floor facade warm cream-stone cladding
+FACADE_WHITE = (206, 212, 216)    # Iconic horizontal white spandrel bands (Floors 2-4)
+FACADE_DARK_GREY = (42, 48, 54)   # Upper cornice / fascia trim
+CONCRETE_DARK = (36, 40, 44)      # Dark structural columns & ceiling slabs
+CONCRETE_WALL = (152, 152, 148)   # Interior brushed concrete walls
+WALL_AGED = (132, 132, 128)
+STEEL_BLACK = (22, 25, 29)        # Matte black steel beams, mullions, pergolas & gazebo frames
+CEILING_BLACK = (18, 20, 24)      # Industrial exposed black ceiling (Working Space)
+DUCT_GREY = (108, 114, 120)
+OAK_WOOD = (196, 158, 108)        # Light oak curved tables, wooden crates & gazebo planters
+CAFE_WOOD = (148, 104, 66)        # Medium warm wood (wood drop-ceiling & trim)
+DARK_TEAK = (78, 48, 32)
+GLASS_TINT = (42, 58, 68)         # Reflective dark architectural curtain-wall glass
+GLASS_INTERIOR = (98, 122, 132)   # Frosted/clear interior black-framed glass partitions
+MEMBRANE_CREAM = (218, 214, 202)  # Tensile membrane canopy (front-west drop-off)
+ASPHALT = (38, 40, 44)
+PAVING_GREY = (86, 88, 90)        # Hex/conblock parking & courtyard paving
+GRASS_NIGHT = (26, 46, 30)
+HEDGE_GREEN = (22, 56, 28)        # Long manicured perimeter hedge
+WARM_TUNGSTEN = (255, 198, 128)
+AMBER_WINDOW = (184, 106, 44)     # Subtle night-time amber glow behind select upper windows
+COOL_FLUOR = (204, 224, 220)
+HAZARD_RED = (176, 32, 32)
+SILVER_STEEL = (178, 182, 186)    # Stainless steel ramp handrails
 
 # 29 Canonical F1 Rooms matching reference/dena/lantai1.jpeg
 # (id, display_name, x1, x2, z1, z2, map_tint_hex, enclosed_roof)
@@ -668,47 +682,294 @@ def wall_with_doors(
 # ---------------------------------------------------------------------------
 
 
-def build_glass_partition(f1: ET.Element, refs: Refs, st: Stats, name: str, x1: float, z1: float, x2: float, z2: float):
-    """Dark aluminum framed glass office partition."""
+def build_glass_partition(
+    f1: ET.Element,
+    refs: Refs,
+    st: Stats,
+    name: str,
+    x1: float,
+    z1: float,
+    x2: float,
+    z2: float,
+    sticker: str = "",
+    door_gap: tuple[float, float] | None = None,
+):
+    """Authentic FIKOM black-aluminum framed glass partition with doorway cutout & frosted lettering."""
     is_x = abs(x2 - x1) > abs(z2 - z1)
-    cx, cz = (x1 + x2) / 2.0, (z1 + z2) / 2.0
-    ln = max(abs(x2 - x1), abs(z2 - z1))
-    part(f1, refs, st, f"{name}_Glass", (cx, 5.5, cz), (ln, 9.0, 0.35) if is_x else (0.35, 9.0, ln), GLASS_TINT, "Glass", shadow=False, trans=0.55)
-    part(f1, refs, st, f"{name}_FrameBot", (cx, 0.8, cz), (ln, 1.6, 0.65) if is_x else (0.65, 1.6, ln), STEEL_BLACK, "Metal", shadow=False)
-    part(f1, refs, st, f"{name}_FrameTop", (cx, 10.2, cz), (ln, 0.6, 0.65) if is_x else (0.65, 0.6, ln), STEEL_BLACK, "Metal", shadow=False)
-    mullions = max(2, int(ln / 8.0))
-    for i in range(mullions + 1):
-        t = i / mullions
-        mx = x1 + (x2 - x1) * t
-        mz = z1 + (z2 - z1) * t
-        part(f1, refs, st, f"{name}_Mul{i}", (mx, 5.5, mz), (0.45, 9.6, 0.65), STEEL_BLACK, "Metal", shadow=False)
+    spans: list[tuple[float, float]] = []
+    p0, p1 = (min(x1, x2), max(x1, x2)) if is_x else (min(z1, z2), max(z1, z2))
+    fixed = (z1 + z2) / 2.0 if is_x else (x1 + x2) / 2.0
+    if door_gap is not None:
+        dc, dw = door_gap
+        g0, g1 = max(p0, dc - dw / 2.0), min(p1, dc + dw / 2.0)
+        if g0 - p0 > 1.2:
+            spans.append((p0, g0))
+        if p1 - g1 > 1.2:
+            spans.append((g1, p1))
+        # Glass transom above doorway
+        gm, gl = (g0 + g1) / 2.0, g1 - g0
+        pos_t = (gm, 10.6, fixed) if is_x else (fixed, 10.6, gm)
+        sz_t = (gl, 1.8, 0.35) if is_x else (0.35, 1.8, gl)
+        part(f1, refs, st, f"{name}_Transom", pos_t, sz_t, GLASS_INTERIOR, "Glass", collide=False, shadow=False, trans=0.52, refl=0.14)
+    else:
+        spans.append((p0, p1))
+
+    for si, (a, b) in enumerate(spans):
+        ln = b - a
+        mid = (a + b) / 2.0
+        pos = lambda y: (mid, y, fixed) if is_x else (fixed, y, mid)
+        sz = lambda h, t: (ln, h, t) if is_x else (t, h, ln)
+        part(f1, refs, st, f"{name}_Glass{si}", pos(5.6), sz(9.6, 0.32), GLASS_INTERIOR, "Glass", shadow=False, trans=0.56, refl=0.14)
+        part(f1, refs, st, f"{name}_FrameBot{si}", pos(0.5), sz(1.0, 0.6), STEEL_BLACK, "Metal", shadow=False)
+        part(f1, refs, st, f"{name}_FrameMid{si}", pos(5.4), sz(0.35, 0.55), STEEL_BLACK, "Metal", collide=False, shadow=False)
+        part(f1, refs, st, f"{name}_FrameTop{si}", pos(10.6), sz(0.6, 0.6), STEEL_BLACK, "Metal", shadow=False)
+        if sticker and si == 0 and ln >= 4.0:
+            strip = part(f1, refs, st, f"{name}_Frost", pos(4.6), sz(1.5, 0.4), (218, 224, 228), "SmoothPlastic", collide=False, shadow=False, trans=0.25)
+            sign_gui(strip, refs, st, "Front" if is_x else "Right", sticker, "", (214, 220, 224), STEEL_BLACK, STEEL_BLACK)
+        mullions = max(1, int(ln / 7.5))
+        for i in range(mullions + 1):
+            c = a + ln * (i / mullions)
+            mpos = (c, 5.6, fixed) if is_x else (fixed, 5.6, c)
+            part(f1, refs, st, f"{name}_Mul{si}_{i}", mpos, (0.42, 10.2, 0.6), STEEL_BLACK, "Metal", collide=False, shadow=False)
 
 
-def build_gazebo(f1: ET.Element, refs: Refs, st: Stats, name: str, cx: float, cz: float, w: float = 28.0, d: float = 26.0):
-    """Detailed 3D Gazebo (raised deck, 4 columns, benches, table, layered emerald roof, warm pendant)."""
-    part(f1, refs, st, f"{name}_Deck", (cx, 0.5, cz), (w, 1.0, d), CAFE_WOOD, "WoodPlanks")
-    part(f1, refs, st, f"{name}_Step", (cx, 0.25, cz - d / 2 - 1.2), (8.0, 0.5, 2.4), GRANITE_FLOOR, "Granite")
+def build_gazebo(f1: ET.Element, refs: Refs, st: Stats, name: str, cx: float, cz: float, w: float = 24.0, d: float = 20.0):
+    """Authentic FIKOM UMI Industrial Gazebo (Gazebo-1536x864.jpg & pratinjau_v5):
+    Concrete plinth, double matte-black steel posts, slatted flat black steel roof,
+    vertical light-oak corner planters with snake-plants, oak benches & warm downlight."""
+    part(f1, refs, st, f"{name}_Plinth", (cx, 0.45, cz), (w, 0.9, d), PAVING_GREY, "Concrete")
+    # 4 main corner steel posts + paired inner slender steel posts (signature FIKOM gazebo detail!)
     for dx in (-1, 1):
         for dz in (-1, 1):
-            px, pz = cx + dx * (w / 2 - 1.5), cz + dz * (d / 2 - 1.5)
-            part(f1, refs, st, f"{name}_Col_{dx}_{dz}", (px, 6.2, pz), (1.3, 10.4, 1.3), STEEL_BLACK, "Metal")
-            part(f1, refs, st, f"{name}_Base_{dx}_{dz}", (px, 1.6, pz), (2.2, 1.2, 2.2), CONCRETE_DARK, "Concrete")
-    # Perimeter benches
-    part(f1, refs, st, f"{name}_BenchW", (cx - w / 2 + 2.8, 2.2, cz), (2.2, 0.6, d - 6), CAFE_WOOD, "Wood")
-    part(f1, refs, st, f"{name}_BenchE", (cx + w / 2 - 2.8, 2.2, cz), (2.2, 0.6, d - 6), CAFE_WOOD, "Wood")
-    part(f1, refs, st, f"{name}_BenchS", (cx, 2.2, cz + d / 2 - 2.8), (w - 6, 0.6, 2.2), CAFE_WOOD, "Wood")
-    # Center study table
-    part(f1, refs, st, f"{name}_TableTop", (cx, 3.2, cz), (10.0, 0.55, 7.0), DARK_TEAK, "Wood")
-    part(f1, refs, st, f"{name}_TablePed", (cx, 2.0, cz), (1.8, 2.0, 1.8), STEEL_BLACK, "Metal")
-    # Layered UMI Emerald roof with gold trim fascia
-    part(f1, refs, st, f"{name}_RoofFascia", (cx, 11.4, cz), (w + 3.0, 0.9, d + 3.0), UMI_GOLD, "Metal")
-    part(f1, refs, st, f"{name}_RoofTier1", (cx, 12.6, cz), (w + 2.0, 1.6, d + 2.0), UMI_EMERALD, "Slate")
-    part(f1, refs, st, f"{name}_RoofTier2", (cx, 14.1, cz), (w * 0.68, 1.6, d * 0.68), UMI_EMERALD, "Slate")
-    part(f1, refs, st, f"{name}_RoofCap", (cx, 15.3, cz), (w * 0.34, 1.1, d * 0.34), UMI_GOLD, "Metal")
-    # Hanging warm tungsten pendant light
-    part(f1, refs, st, f"{name}_Cord", (cx, 10.2, cz), (0.25, 2.4, 0.25), STEEL_BLACK, "Metal", collide=False)
-    lamp = part(f1, refs, st, f"{name}_Lamp", (cx, 8.9, cz), (1.6, 0.7, 1.6), WARM_TUNGSTEN, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
-    point_light(lamp, refs, st, WARM_TUNGSTEN, 1.35, 32.0)
+            px, pz = cx + dx * (w / 2 - 1.4), cz + dz * (d / 2 - 1.4)
+            part(f1, refs, st, f"{name}_ColA_{dx}_{dz}", (px, 5.6, pz), (0.75, 9.6, 0.75), STEEL_BLACK, "Metal", shadow=False)
+            part(f1, refs, st, f"{name}_ColB_{dx}_{dz}", (px - dx * 1.4, 5.6, pz), (0.45, 9.6, 0.45), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    # 2 front vertical light-oak planter boxes with snake-plant (lidah mertua) foliage
+    for dx in (-1, 1):
+        px, pz = cx + dx * (w / 2 - 1.2), cz - d / 2 + 0.6
+        part(f1, refs, st, f"{name}_Planter_{dx}", (px, 1.9, pz), (2.8, 3.8, 2.8), OAK_WOOD, "WoodPlanks", shadow=False)
+        part(f1, refs, st, f"{name}_Foliage_{dx}", (px, 4.6, pz), (2.1, 2.4, 2.1), HEDGE_GREEN, "Grass", collide=False, shadow=False)
+    # Oak perimeter benches with matte-black steel frames
+    part(f1, refs, st, f"{name}_BenchW", (cx - w / 2 + 2.4, 2.0, cz), (2.2, 0.5, d - 5.5), OAK_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_BenchBackW", (cx - w / 2 + 1.4, 3.3, cz), (0.45, 1.8, d - 5.5), OAK_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_BenchE", (cx + w / 2 - 2.4, 2.0, cz), (2.2, 0.5, d - 5.5), OAK_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_BenchBackE", (cx + w / 2 - 1.4, 3.3, cz), (0.45, 1.8, d - 5.5), OAK_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_BenchS", (cx, 2.0, cz + d / 2 - 2.4), (w - 6.0, 0.5, 2.2), OAK_WOOD, "WoodPlanks", shadow=False)
+    # Center oak study table on black steel pedestal
+    part(f1, refs, st, f"{name}_TableTop", (cx, 3.2, cz), (8.4, 0.45, 5.4), OAK_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_TablePed", (cx, 1.9, cz), (1.4, 2.2, 1.4), STEEL_BLACK, "Metal", shadow=False)
+    # Flat stepped industrial black steel slatted roof (authentic Gazebo-1536x864.jpg!)
+    part(f1, refs, st, f"{name}_Fascia1", (cx, 10.6, cz), (w + 3.4, 0.55, d + 3.4), STEEL_BLACK, "Metal", shadow=False)
+    part(f1, refs, st, f"{name}_Fascia2", (cx, 11.2, cz), (w + 2.4, 0.55, d + 2.4), STEEL_BLACK, "Metal", shadow=False)
+    part(f1, refs, st, f"{name}_RoofDeck", (cx, 11.65, cz), (w + 1.8, 0.45, d + 1.8), (16, 18, 22), "Metal", shadow=False)
+    for si in range(7):
+        sx = cx - w / 2 + 1.0 + si * ((w - 2.0) / 6.0)
+        part(f1, refs, st, f"{name}_Slat_{si}", (sx, 10.25, cz), (0.45, 0.35, d + 2.2), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    # Compact square concrete-steel bin beside gazebo
+    part(f1, refs, st, f"{name}_Bin", (cx + w / 2 + 1.8, 1.3, cz - d / 2 + 2.0), (1.8, 2.6, 1.8), CONCRETE_DARK, "Concrete", shadow=False)
+    # Warm tungsten recessed downlight
+    lamp = part(f1, refs, st, f"{name}_Lamp", (cx, 10.0, cz), (1.3, 0.35, 1.3), WARM_TUNGSTEN, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
+    point_light(lamp, refs, st, WARM_TUNGSTEN, 1.15, 28.0, shadows=False)
+
+
+def build_upper_facade_shell(f1: ET.Element, refs: Refs, st: Stats):
+    """Authentic 4-Story Modern Cantilevered Gedung FIKOM UMI Exterior Shell (Floors 2, 3, 4 + Roof).
+    Matches gedung-fikom-malam.webp, gedung-fikom-siang.webp, pratinjau_v5/1-fikom.jpg & bangunan.py:
+    - Bold horizontal white spandrel bands (PITA_PUTIH) cantilevered +2.2 studs past Floor 1
+    - Matte-black horizontal cornice ledges & vertical window mullions
+    - Full-height dark reflective curtain-wall glass
+    - Eerie horror-night amber interior glow on select upper windows (0 extra PointLights = 0 FPS drop!)
+    - Cantilevered Floor 2 glass bay-window box on the inner courtyard corner"""
+    shell = folder(f1, refs, "ExteriorFacade_Floors2to4")
+    # L-shape footprint segments: (name, axis, fixed_coord, start, end, outward_sign)
+    # Main North/West/South-West block: X[-96, 152], Z[-80, 8]; South-East wing: X[48, 152], Z[8, 86]
+    cant = 2.2  # Overhang cantilever past Floor 1 podium!
+    segments = [
+        ("FrontSW", "X", 8.0 + cant, -96.0 - cant, 48.0 - cant, 1.0),
+        ("InnerSE", "Z", 48.0 - cant, 8.0 + cant, 86.0 + cant, -1.0),
+        ("FrontSE", "X", 86.0 + cant, 48.0 - cant, 152.0 + cant, 1.0),
+        ("EastAll", "Z", 152.0 + cant, -80.0 - cant, 86.0 + cant, 1.0),
+        ("NorthAll", "X", -80.0 - cant, -96.0 - cant, 152.0 + cant, -1.0),
+        ("WestAll", "Z", -96.0 - cant, -80.0 - cant, 8.0 + cant, -1.0),
+    ]
+
+    # Cantilever soffit slab under Floor 2 (dark matte underside seen from courtyard!)
+    part(shell, refs, st, "CantileverSoffit_N", (28.0, CLEAR_H + 0.5, -36.0), (252.4, 1.0, 92.4), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(shell, refs, st, "CantileverSoffit_SE", (100.0, CLEAR_H + 0.5, 47.0), (108.4, 1.0, 82.4), STEEL_BLACK, "Metal", collide=False, shadow=False)
+
+    # 3 Upper Stories: Floor 2 (Y=15..28), Floor 3 (Y=28..41), Floor 4 (Y=41..54)
+    floor_ys = [(2, 15.0), (3, 28.0), (4, 41.0)]
+    for fl_num, y0 in floor_ys:
+        spandrel_h = 3.8
+        glass_h = 8.2
+        cornice_h = 1.0
+        spandrel_col = RAW_CONCRETE if fl_num == 2 else FACADE_WHITE
+        spandrel_mat = "Concrete" if fl_num == 2 else "SmoothPlastic"
+
+        for sname, axis, fixed, p0, p1, out_dir in segments:
+            ln = p1 - p0
+            mid = (p0 + p1) / 2.0
+            # 1. Iconic White/Concrete Horizontal Spandrel Band
+            if axis == "X":
+                part(shell, refs, st, f"F{fl_num}_{sname}_Band", (mid, y0 + spandrel_h / 2.0, fixed), (ln, spandrel_h, 1.4), spandrel_col, spandrel_mat, collide=False, shadow=False)
+                # 2. Black Horizontal Cornice Ledge (protruding further out!)
+                part(shell, refs, st, f"F{fl_num}_{sname}_Cornice", (mid, y0 + spandrel_h + glass_h + cornice_h / 2.0, fixed + out_dir * 0.9), (ln + 2.4, cornice_h, 2.8), FACADE_DARK_GREY, "Metal", collide=False, shadow=False)
+                # 3. Full-height Dark Reflective Curtain-Wall Glass
+                part(shell, refs, st, f"F{fl_num}_{sname}_Glass", (mid, y0 + spandrel_h + glass_h / 2.0, fixed - out_dir * 0.3), (ln, glass_h, 0.35), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.30, refl=0.28)
+                # Dark interior backing slab behind glass
+                part(shell, refs, st, f"F{fl_num}_{sname}_Back", (mid, y0 + spandrel_h + glass_h / 2.0, fixed - out_dir * 1.4), (ln - 1.0, glass_h - 0.4, 0.4), (10, 12, 16), "SmoothPlastic", collide=False, shadow=False)
+            else:
+                part(shell, refs, st, f"F{fl_num}_{sname}_Band", (fixed, y0 + spandrel_h / 2.0, mid), (1.4, spandrel_h, ln), spandrel_col, spandrel_mat, collide=False, shadow=False)
+                part(shell, refs, st, f"F{fl_num}_{sname}_Cornice", (fixed + out_dir * 0.9, y0 + spandrel_h + glass_h + cornice_h / 2.0, mid), (2.8, cornice_h, ln + 2.4), FACADE_DARK_GREY, "Metal", collide=False, shadow=False)
+                part(shell, refs, st, f"F{fl_num}_{sname}_Glass", (fixed - out_dir * 0.3, y0 + spandrel_h + glass_h / 2.0, mid), (0.35, glass_h, ln), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.30, refl=0.28)
+                part(shell, refs, st, f"F{fl_num}_{sname}_Back", (fixed - out_dir * 1.4, y0 + spandrel_h + glass_h / 2.0, mid), (0.4, glass_h - 0.4, ln - 1.0), (10, 12, 16), "SmoothPlastic", collide=False, shadow=False)
+
+            # 4. Vertical Structural Black Mullions + Sparse Eerie Amber-Lit Horror Windows
+            bay_step = 14.0
+            n_bays = max(2, int(ln / bay_step))
+            step = ln / n_bays
+            for bi in range(n_bays + 1):
+                c = p0 + bi * step
+                if axis == "X":
+                    part(shell, refs, st, f"F{fl_num}_{sname}_Mul{bi}", (c, y0 + 6.5, fixed + out_dir * 0.25), (0.65, 13.0, 1.3), STEEL_BLACK, "Metal", collide=False, shadow=False)
+                else:
+                    part(shell, refs, st, f"F{fl_num}_{sname}_Mul{bi}", (fixed + out_dir * 0.25, y0 + 6.5, c), (1.3, 13.0, 0.65), STEEL_BLACK, "Metal", collide=False, shadow=False)
+
+                # Sparse eerie warm-amber lit rooms behind glass on front/courtyard sides (gedung-fikom-malam.webp!)
+                if bi < n_bays and sname in ("FrontSW", "InnerSE", "FrontSE", "WestAll") and ((bi * 7 + fl_num * 3) % 5 in (0, 2)):
+                    wc = c + step * 0.5
+                    wlen = step * 0.72
+                    if axis == "X":
+                        part(shell, refs, st, f"F{fl_num}_{sname}_Glow{bi}", (wc, y0 + spandrel_h + glass_h * 0.52, fixed - out_dir * 0.85), (wlen, glass_h * 0.68, 0.25), AMBER_WINDOW, "Neon", collide=False, shadow=False, trans=0.38)
+                    else:
+                        part(shell, refs, st, f"F{fl_num}_{sname}_Glow{bi}", (fixed - out_dir * 0.85, y0 + spandrel_h + glass_h * 0.52, wc), (0.25, glass_h * 0.68, wlen), AMBER_WINDOW, "Neon", collide=False, shadow=False, trans=0.38)
+
+    # Top White Roof Parapet Crown (Y=54..59) — iconic thick white penthouse band from gedung-fikom-malam.webp!
+    y_top = 54.0
+    for sname, axis, fixed, p0, p1, out_dir in segments:
+        ln = p1 - p0
+        mid = (p0 + p1) / 2.0
+        if axis == "X":
+            part(shell, refs, st, f"Crown_{sname}", (mid, y_top + 2.4, fixed + out_dir * 0.5), (ln + 1.4, 4.8, 1.8), FACADE_WHITE, "SmoothPlastic", collide=False, shadow=False)
+        else:
+            part(shell, refs, st, f"Crown_{sname}", (fixed + out_dir * 0.5, y_top + 2.4, mid), (1.8, 4.8, ln + 1.4), FACADE_WHITE, "SmoothPlastic", collide=False, shadow=False)
+    part(shell, refs, st, "UpperRoofDeck_N", (28.0, y_top + 4.2, -36.0), (252.0, 1.2, 92.0), CONCRETE_DARK, "Concrete", collide=False, shadow=False)
+    part(shell, refs, st, "UpperRoofDeck_SE", (100.0, y_top + 4.2, 47.0), (108.0, 1.2, 82.0), CONCRETE_DARK, "Concrete", collide=False, shadow=False)
+
+    # Cantilevered Floor 2 Glass Bay-Window Box (seen in fakultas.png at inner L-corner!)
+    bx, bz = 38.0, 19.0
+    part(shell, refs, st, "BayBox_Base", (bx, 16.6, bz), (16.0, 3.2, 14.0), RAW_CONCRETE, "Concrete", collide=False, shadow=False)
+    part(shell, refs, st, "BayBox_Glass", (bx, 22.3, bz), (15.4, 8.2, 13.4), GLASS_TINT, "Glass", collide=False, shadow=False, trans=0.28, refl=0.30)
+    part(shell, refs, st, "BayBox_Glow", (bx, 22.3, bz), (13.6, 6.2, 11.6), AMBER_WINDOW, "Neon", collide=False, shadow=False, trans=0.42)
+    part(shell, refs, st, "BayBox_Roof", (bx, 27.1, bz), (17.2, 1.4, 15.2), STEEL_BLACK, "Metal", collide=False, shadow=False)
+
+
+def build_exterior_campus_landmarks(f1: ET.Element, refs: Refs, st: Stats):
+    """Authentic FIKOM UMI Makassar Front Courtyard Landmarks (pratinjau_v5/1-fikom.jpg, 00-16-17.png, gedung-fikom-malam.webp):
+    1. Iconic Black Vertical Monument Totem Sign ('FAKULTAS ILMU KOMPUTER / UMI / TI & SI') with uplight
+    2. Front Black Steel Entrance Pergola Canopy with Red Exposed Brick Pillar Bases & Accessibility Ramp
+    3. Tensile White-Cream Membrane Canopy on the West Drop-off
+    4. Manicured Green Perimeter Hedges with Warm Amber Uplights
+    5. Concrete Stepping-Stone Pathways with Grass Seams & Tropical Campus Trees"""
+    ext = folder(f1, refs, "ExteriorLandmarks_FIKOM")
+
+    # 1. Iconic Black Vertical Monument Totem Sign (front center-east, facing South/courtyard!)
+    tx, tz = -16.0, 25.0
+    part(ext, refs, st, "Totem_Plinth", (tx, 0.8, tz), (6.4, 1.6, 3.2), PAVING_GREY, "Concrete")
+    part(ext, refs, st, "Totem_Body", (tx, 6.8, tz), (5.2, 10.6, 1.8), STEEL_BLACK, "Metal")
+    part(ext, refs, st, "Totem_HeaderGold", (tx, 13.0, tz), (5.2, 2.2, 1.85), (96, 78, 56), "Metal")
+    part(ext, refs, st, "Totem_AccentBar", (tx, 11.6, tz), (5.35, 0.25, 1.95), FACADE_WHITE, "Neon", collide=False, shadow=False)
+    sign_gui(
+        part(ext, refs, st, "Totem_PlateS", (tx, 7.6, tz + 0.96), (4.8, 9.8, 0.12), STEEL_BLACK, "SmoothPlastic", collide=False, shadow=False),
+        refs, st, "Front",
+        "FAKULTAS\nILMU KOMPUTER\nUniversitas Muslim Indonesia",
+        "Program Studi:\n• Teknik Informatika  ↗\n• Sistem Informasi   ↗\n[ UMI MAKASSAR ]",
+        (22, 24, 28), (248, 246, 240), UMI_GOLD,
+    )
+    sign_gui(
+        part(ext, refs, st, "Totem_PlateN", (tx, 7.6, tz - 0.96), (4.8, 9.8, 0.12), STEEL_BLACK, "SmoothPlastic", collide=False, shadow=False),
+        refs, st, "Back",
+        "FAKULTAS\nILMU KOMPUTER\nUniversitas Muslim Indonesia",
+        "Program Studi:\n• Teknik Informatika  ↗\n• Sistem Informasi   ↗",
+        (22, 24, 28), (248, 246, 240), UMI_GOLD,
+    )
+    # Warm ground uplights illuminating the monument totem!
+    totem_up = part(ext, refs, st, "Totem_Uplight", (tx, 0.35, tz + 2.2), (3.2, 0.3, 0.8), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
+    point_light(totem_up, refs, st, WARM_TUNGSTEN, 1.3, 22.0, shadows=False)
+
+    # 2. Continuous Black Steel Front Entrance Pergola Canopy + Red Exposed Brick Plinth Pillars!
+    part(ext, refs, st, "Pergola_Deck", (-24.0, 11.4, 13.5), (144.0, 0.7, 11.0), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(ext, refs, st, "Pergola_Fascia", (-24.0, 11.2, 19.1), (145.0, 1.1, 0.55), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    for px in (-90.0, -70.0, -52.0, -32.0, -10.0, 12.0, 32.0, 46.0):
+        # Authentic red-brick pillar plinth + slender black steel column (pratinjau_v5/1-fikom.jpg!)
+        part(ext, refs, st, f"PergolaBrick_{int(px)}", (px, 1.8, 18.4), (1.8, 3.6, 1.8), EXPOSED_BRICK, "Brick", shadow=False)
+        part(ext, refs, st, f"PergolaPost_{int(px)}", (px, 7.2, 18.4), (0.65, 7.8, 0.65), STEEL_BLACK, "Metal", shadow=False)
+    # Recessed warm soffit downlights under entrance pergola (emissive strips only, 1 shared non-shadow light)
+    for lx in (-78.0, -42.0, -4.0, 28.0):
+        part(ext, refs, st, f"PergolaGlow_{int(lx)}", (lx, 10.95, 13.8), (1.2, 0.2, 1.2), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
+    perg_lt = part(ext, refs, st, "Pergola_MainGlow", (28.0, 10.9, 14.5), (1.6, 0.25, 1.6), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
+    point_light(perg_lt, refs, st, WARM_TUNGSTEN, 1.25, 34.0, shadows=False)
+
+    # Accessibility Ramp with Stainless Steel Handrails (front entrance to Deanery/WS)
+    part(ext, refs, st, "EntryRamp_Deck", (-56.0, 0.35, 22.0), (14.0, 0.5, 6.0), PAVING_GREY, "Concrete", shadow=False)
+    for rz in (19.3, 24.7):
+        part(ext, refs, st, f"RampRail_{int(rz)}", (-56.0, 2.8, rz), (14.0, 0.22, 0.22), SILVER_STEEL, "Metal", collide=False, shadow=False)
+        for rx in (-62.5, -56.0, -49.5):
+            part(ext, refs, st, f"RampPost_{int(rz)}_{int(rx)}", (rx, 1.5, rz), (0.22, 2.6, 0.22), SILVER_STEEL, "Metal", collide=False, shadow=False)
+
+    # 3. Tensile White-Cream Membrane Canopy on the West Drop-off (00-16-17.png & fakultas.png!)
+    r_tilt = (1.0, 0.0, 0.0, 0.0, 0.94, -0.34, 0.0, 0.34, 0.94)
+    part(ext, refs, st, "MembraneCanopy_Sail1", (-112.0, 12.2, 22.0), (26.0, 0.35, 18.0), MEMBRANE_CREAM, "Fabric", rot=r_tilt, collide=False, shadow=False)
+    part(ext, refs, st, "MembraneCanopy_Sail2", (-138.0, 12.2, 22.0), (26.0, 0.35, 18.0), MEMBRANE_CREAM, "Fabric", rot=r_tilt, collide=False, shadow=False)
+    for mx in (-148.0, -125.0, -102.0):
+        part(ext, refs, st, f"MembraneMast_{int(mx)}", (mx, 7.0, 22.0), (0.9, 14.0, 0.9), FACADE_WHITE, "Metal", shadow=False)
+
+    # 4. Manicured Green Perimeter Hedge Wall with Warm Amber Uplights (gedung-fikom-malam.webp!)
+    for hx, hz, hw, hd in [
+        (-86.0, 32.0, 28.0, 3.6),
+        (24.0, 32.0, 36.0, 3.6),
+        (-102.0, -28.0, 3.8, 72.0),
+    ]:
+        part(ext, refs, st, f"HedgeBase_{int(hx)}_{int(hz)}", (hx, 0.7, hz), (hw, 1.4, hd), CREAM_STONE, "Concrete", shadow=False)
+        part(ext, refs, st, f"HedgeBush_{int(hx)}_{int(hz)}", (hx, 3.1, hz), (hw - 0.4, 3.6, hd - 0.4), HEDGE_GREEN, "Grass", shadow=False)
+    for ux in (-96.0, -86.0, -76.0, 12.0, 24.0, 36.0):
+        part(ext, refs, st, f"HedgeUplight_{int(ux)}", (ux, 1.6, 34.0), (0.7, 0.9, 0.4), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
+
+    # 5. Concrete Stepping Stones with Grass Seams (Gazebo-1536x864.jpg!)
+    part(ext, refs, st, "SteppingGrass_BedW", (-66.0, 0.14, 39.0), (26.0, 0.14, 10.0), GRASS_NIGHT, "Grass", collide=False, shadow=False)
+    part(ext, refs, st, "SteppingGrass_BedE", (2.0, 0.14, 39.0), (26.0, 0.14, 10.0), GRASS_NIGHT, "Grass", collide=False, shadow=False)
+    for si in range(5):
+        for sj in range(2):
+            part(ext, refs, st, f"StepStoneW_{si}_{sj}", (-76.0 + si * 5.0, 0.22, 36.8 + sj * 4.4), (3.8, 0.14, 3.2), PAVING_GREY, "Concrete", collide=False, shadow=False)
+            part(ext, refs, st, f"StepStoneE_{si}_{sj}", (-8.0 + si * 5.0, 0.22, 36.8 + sj * 4.4), (3.8, 0.14, 3.2), PAVING_GREY, "Concrete", collide=False, shadow=False)
+
+    # 6. Makassar Night Campus Trees (pale trunks + dark lush silhouettes framing the building!)
+    for ti, (txp, tzp, th) in enumerate([
+        (-96.0, 56.0, 15.0), (-96.0, 76.0, 17.0), (36.0, 52.0, 14.0),
+        (36.0, 72.0, 16.0), (-158.0, -72.0, 18.0), (-158.0, 4.0, 16.0),
+        (-28.0, 34.0, 13.0),
+    ]):
+        part(ext, refs, st, f"TreeTrunk_{ti}", (txp, th * 0.45, tzp), (1.4, th * 0.9, 1.4), (118, 106, 92), "Wood", shadow=False)
+        part(ext, refs, st, f"TreeCanopyA_{ti}", (txp, th, tzp), (10.5, 6.2, 10.5), (18, 42, 22), "Grass", collide=False, shadow=False)
+        part(ext, refs, st, f"TreeCanopyB_{ti}", (txp + 2.0, th + 3.2, tzp - 1.5), (7.2, 4.6, 7.2), (22, 50, 26), "Grass", collide=False, shadow=False)
+
+
+def build_ws_curved_table(f1: ET.Element, refs: Refs, st: Stats, name: str, cx: float, cz: float):
+    """Authentic FIKOM Working Space Light-Oak Organic Curved Table + Wooden Crate Stools + Black Mesh Chairs
+    (WORKING-SPACE_21-1536x1024.jpg & 00-16-59.png)."""
+    # Segmented S-curve oak table wings (zero collision conflict, walkable around!)
+    part(f1, refs, st, f"{name}_WingA", (cx - 4.2, 2.75, cz - 1.0), (8.6, 0.45, 4.2), OAK_WOOD, "WoodPlanks", rot=rot_y(16), shadow=False)
+    part(f1, refs, st, f"{name}_WingB", (cx + 4.2, 2.75, cz + 1.0), (8.6, 0.45, 4.2), OAK_WOOD, "WoodPlanks", rot=rot_y(-16), shadow=False)
+    part(f1, refs, st, f"{name}_PedA", (cx - 4.2, 1.35, cz - 1.0), (1.0, 2.5, 1.0), STEEL_BLACK, "Metal", shadow=False)
+    part(f1, refs, st, f"{name}_PedB", (cx + 4.2, 1.35, cz + 1.0), (1.0, 2.5, 1.0), STEEL_BLACK, "Metal", shadow=False)
+    # Authentic wooden crates (peti kayu) & ergonomic black mesh chairs
+    part(f1, refs, st, f"{name}_Crate1", (cx - 5.2, 0.95, cz - 4.0), (2.2, 1.9, 2.2), OAK_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_Crate2", (cx + 5.2, 0.95, cz + 4.0), (2.2, 1.9, 2.2), OAK_WOOD, "WoodPlanks", shadow=False)
+    part(f1, refs, st, f"{name}_MeshChair1", (cx - 1.8, 1.75, cz + 2.8), (2.1, 2.5, 2.1), STEEL_BLACK, "Fabric", shadow=False)
+    part(f1, refs, st, f"{name}_MeshChair2", (cx + 2.0, 1.75, cz - 2.8), (2.1, 2.5, 2.1), STEEL_BLACK, "Fabric", shadow=False)
+    # Abandoned student laptop glowing faintly on table
+    part(f1, refs, st, f"{name}_LaptopBase", (cx + 3.0, 3.05, cz + 0.8), (1.8, 0.12, 1.3), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(f1, refs, st, f"{name}_LaptopScr", (cx + 3.0, 3.65, cz + 0.2), (1.8, 1.15, 0.12), (48, 86, 112), "Neon", collide=False, shadow=False)
 
 
 def build_desk_set(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float, z: float, w: float = 8.0, d: float = 4.0, monitor: bool = True, rot_deg: float = 0.0):
@@ -784,67 +1045,98 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     wall_with_doors(f1, refs, st, "Fence_OSF_S", "X", 86.0, -104.0, 48.0, CONCRETE_DARK, "Concrete", [(-32.0, 24.0)], door_h=12.0, h=9.0)
     part(f1, refs, st, "Fence_OSF_W", (-104.0, 4.5, 12.0), (1.5, 9.0, 148.0), CONCRETE_DARK, "Concrete")
 
-    # 2. Interior Building Floor Slab (Polished Granite/Terrazzo #CBC6BC)
-    part(f1, refs, st, "BldFloor_West", (-24.0, 0.08, -36.0), (144.0, 0.2, 88.0), GRANITE_FLOOR, "Marble")
-    part(f1, refs, st, "BldFloor_NorthE", (100.0, 0.08, -54.0), (104.0, 0.2, 52.0), GRANITE_FLOOR, "Marble")
-    part(f1, refs, st, "BldFloor_SouthE", (100.0, 0.08, 34.0), (104.0, 0.2, 104.0), GRANITE_FLOOR, "Marble")
-    part(f1, refs, st, "BldFloor_HallE", (100.0, 0.08, -23.0), (104.0, 0.2, 10.0), (186, 182, 174), "Marble")
+    # 2. Authentic Interior Building Floors:
+    # Dark Veined Marble in Working Space & Lobby/Deanery Corridor (WORKING-SPACE_21 & 00-16-59.png!)
+    part(f1, refs, st, "BldFloor_West", (-52.0, 0.08, -36.0), (88.0, 0.2, 88.0), GRANITE_FLOOR, "Concrete")
+    part(f1, refs, st, "BldFloor_DeanLobbyMarble", (-21.0, 0.10, -29.0), (62.0, 0.2, 74.0), DARK_MARBLE, "Marble", refl=0.08)
+    part(f1, refs, st, "BldFloor_WS_DarkMarble", (29.0, 0.12, -29.0), (38.0, 0.22, 74.0), DARK_MARBLE, "Marble", refl=0.10)
+    part(f1, refs, st, "BldFloor_NorthE", (100.0, 0.08, -54.0), (104.0, 0.2, 52.0), GRANITE_FLOOR, "Concrete")
+    part(f1, refs, st, "BldFloor_SouthE", (100.0, 0.08, 34.0), (104.0, 0.2, 104.0), GRANITE_FLOOR, "Concrete")
+    part(f1, refs, st, "BldFloor_HallE", (100.0, 0.08, -23.0), (104.0, 0.2, 10.0), (118, 120, 122), "Concrete")
 
-    # Sealed Building Roof Slabs (Interior pitch-black horror containment!)
+    # Sealed Building Roof Slabs (Interior pitch-black horror containment + Industrial Black WS ceiling!)
     part(f1, refs, st, "Roof_MainNorth", (28.0, CLEAR_H + 1.0, -54.0), (248.0, 2.0, 52.0), CONCRETE_DARK, "Concrete")
     part(f1, refs, st, "Roof_WestSouth", (-24.0, CLEAR_H + 1.0, -10.0), (144.0, 2.0, 36.0), CONCRETE_DARK, "Concrete")
     part(f1, refs, st, "Roof_EastSouth", (100.0, CLEAR_H + 1.0, 28.0), (104.0, 2.0, 116.0), CONCRETE_DARK, "Concrete")
+    # Industrial exposed black ceiling soffit & track-light rails in Working Space (WORKING-SPACE_21 & 00-16-59.png)
+    part(f1, refs, st, "WS_BlackCeiling", (29.0, CLEAR_H - 0.15, -29.0), (37.5, 0.3, 73.0), CEILING_BLACK, "Metal", collide=False, shadow=False)
+    for tx in (18.0, 29.0, 40.0):
+        part(f1, refs, st, f"WS_TrackRail_{int(tx)}", (tx, CLEAR_H - 0.85, -29.0), (0.35, 0.35, 68.0), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    # Modern Warm-Wood Drop-Ceilings + White AC Cassettes in Meeting Room (MR) & Dean of Senate (DS) (foto_HD_2!)
+    part(f1, refs, st, "MR_WoodCeiling", (-11.0, CLEAR_H - 0.45, -50.0), (38.0, 0.4, 28.0), CAFE_WOOD, "WoodPlanks", collide=False, shadow=False)
+    part(f1, refs, st, "MR_ACCassette", (-11.0, CLEAR_H - 0.8, -50.0), (4.6, 0.45, 4.6), (232, 236, 238), "SmoothPlastic", collide=False, shadow=False)
+    part(f1, refs, st, "DS_WoodCeiling", (-74.0, CLEAR_H - 0.45, -57.0), (40.0, 0.4, 42.0), CAFE_WOOD, "WoodPlanks", collide=False, shadow=False)
+    part(f1, refs, st, "DS_ACCassette", (-74.0, CLEAR_H - 0.8, -57.0), (4.6, 0.45, 4.6), (232, 236, 238), "SmoothPlastic", collide=False, shadow=False)
 
     # 3. Exposed Industrial Ceiling Steel Beams, AC Ducting & Concrete Columns
     for bx in range(-88, 152, 24):
-        part(f1, refs, st, f"BeamX_{bx}", (bx, CLEAR_H - 1.2, -52.0), (1.2, 1.4, 52.0), STEEL_BLACK, "Metal", collide=False)
+        part(f1, refs, st, f"BeamX_{bx}", (bx, CLEAR_H - 1.2, -52.0), (1.2, 1.4, 52.0), STEEL_BLACK, "Metal", collide=False, shadow=False)
     for bz in (-64, -44, -22, 6, 36, 68):
         x_start = -92 if bz < 8 else 48
         ln = 150 - x_start
-        part(f1, refs, st, f"BeamZ_{bz}", (x_start + ln / 2.0, CLEAR_H - 1.2, bz), (ln, 1.2, 1.2), STEEL_BLACK, "Metal", collide=False)
+        part(f1, refs, st, f"BeamZ_{bz}", (x_start + ln / 2.0, CLEAR_H - 1.2, bz), (ln, 1.2, 1.2), STEEL_BLACK, "Metal", collide=False, shadow=False)
     # Suspended AC Duct runs along Working Space & East corridor
-    part(f1, refs, st, "ACDuct_North", (28.0, CLEAR_H - 2.1, -60.0), (200.0, 1.6, 2.2), DUCT_GREY, "Metal", collide=False)
-    part(f1, refs, st, "ACDuct_East", (128.0, CLEAR_H - 2.1, 30.0), (2.2, 1.6, 84.0), DUCT_GREY, "Metal", collide=False)
-    # Exposed dark concrete structural columns
+    part(f1, refs, st, "ACDuct_North", (28.0, CLEAR_H - 2.1, -60.0), (200.0, 1.6, 2.2), DUCT_GREY, "Metal", collide=False, shadow=False)
+    part(f1, refs, st, "ACDuct_East", (128.0, CLEAR_H - 2.1, 30.0), (2.2, 1.6, 84.0), DUCT_GREY, "Metal", collide=False, shadow=False)
+    # Exposed matte-black & raw-cement structural columns
     for cx, cz in [(-52, -66), (-32, -66), (10, -66), (48, -66), (98, -66), (138, -66), (10, -28), (48, -28), (48, 8), (104, 10), (104, 40), (104, 72)]:
-        part(f1, refs, st, f"Col_{cx}_{cz}", (cx, CLEAR_H / 2.0, cz), (2.0, CLEAR_H, 2.0), CONCRETE_DARK, "Concrete")
+        part(f1, refs, st, f"Col_{cx}_{cz}", (cx, CLEAR_H / 2.0, cz), (2.0, CLEAR_H, 2.0), STEEL_BLACK, "Metal", shadow=False)
 
-    # 4. Main Facade Banner Signage ("FAKULTAS ILMU KOMPUTER — UNIVERSITAS MUSLIM INDONESIA")
-    facade = part(f1, refs, st, "FacadeSign_FIKOM_UMI", (-42.0, 12.6, 9.6), (62.0, 4.2, 1.0), UMI_EMERALD, "Metal")
-    part(f1, refs, st, "FacadeTrim_GoldTop", (-42.0, 14.9, 9.6), (63.0, 0.5, 1.2), UMI_GOLD, "Metal")
-    part(f1, refs, st, "FacadeTrim_GoldBot", (-42.0, 10.3, 9.6), (63.0, 0.5, 1.2), UMI_GOLD, "Metal")
-    sign_gui(facade, refs, st, "Front", "FAKULTAS ILMU KOMPUTER", "UNIVERSITAS MUSLIM INDONESIA • KAMPUS II MAKASSAR", UMI_EMERALD, (255, 250, 236), UMI_GOLD)
+    # 4. Authentic 4-Story Exterior Facade Shell (Floors 2-4) + Courtyard Landmarks (Totem, Pergola, Membrane, Hedges!)
+    build_upper_facade_shell(f1, refs, st)
+    build_exterior_campus_landmarks(f1, refs, st)
 
-    # 5. Exterior & Interior Walls with Real Door Cutouts (1:1 lantai1.jpeg!)
-    # Outer envelope
-    part(f1, refs, st, "ExtW_North", (28.0, CLEAR_H / 2.0, -80.0), (248.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Concrete")
-    part(f1, refs, st, "ExtW_West", (-96.0, CLEAR_H / 2.0, -36.0), (WALL_T, CLEAR_H, 88.0), CONCRETE_WALL, "Concrete")
-    wall_with_doors(f1, refs, st, "ExtW_SouthLeft", "X", 8.0, -96.0, 48.0, CONCRETE_WALL, "Concrete", [(-84.0, 7.0), (-42.0, 10.0), (-2.0, 8.0), (28.0, 12.0)])
-    part(f1, refs, st, "ExtW_EastNorth", (152.0, CLEAR_H / 2.0, -47.0), (WALL_T, CLEAR_H, 66.0), CONCRETE_WALL, "Concrete")
-    part(f1, refs, st, "ExtW_EastSouth", (152.0, CLEAR_H / 2.0, 34.0), (WALL_T, CLEAR_H, 104.0), CONCRETE_WALL, "Concrete")
-    part(f1, refs, st, "ExtW_SouthEast", (100.0, CLEAR_H / 2.0, 86.0), (104.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Concrete")
-    wall_with_doors(f1, refs, st, "ExtW_SEWest", "Z", 48.0, 8.0, 86.0, CONCRETE_WALL, "Concrete", [(56.0, 8.0), (78.0, 8.0)])
+    # Main Facade Banner mounted cleanly on the Floor 2 Cantilever Front Band (visible from courtyard!)
+    facade = part(f1, refs, st, "FacadeSign_FIKOM_UMI", (-24.0, 16.9, 11.2), (68.0, 3.6, 0.8), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(f1, refs, st, "FacadeTrim_GoldTop", (-24.0, 18.85, 11.2), (69.0, 0.35, 1.0), UMI_GOLD, "Metal", collide=False, shadow=False)
+    part(f1, refs, st, "FacadeTrim_GoldBot", (-24.0, 14.95, 11.2), (69.0, 0.35, 1.0), UMI_GOLD, "Metal", collide=False, shadow=False)
+    sign_gui(facade, refs, st, "Front", "FAKULTAS ILMU KOMPUTER", "UNIVERSITAS MUSLIM INDONESIA • KAMPUS II MAKASSAR", (20, 24, 28), (255, 252, 244), UMI_GOLD)
 
-    # Kitchen corridor divider (Z=-66)
-    wall_with_doors(f1, refs, st, "IntW_KT_Div", "X", -66.0, -52.0, 152.0, WALL_AGED, "Plaster", [(-42.0, 6.0), (28.0, 8.0)])
-    # West Deanery Wing partitions
-    wall_with_doors(f1, refs, st, "IntW_DS_East", "Z", -52.0, -80.0, 8.0, CONCRETE_WALL, "Plaster", [(-52.0, 8.0), (-24.0, 6.0), (-2.0, 6.0)])
+    # 5. Exterior & Interior Walls with Real Door Cutouts (1:1 lantai1.jpeg + real FIKOM materials!)
+    # Outer Ground-Floor Podium Envelope: Warm Cream Stone Cladding (fakultas.png!) + Black Plinth Trim
+    part(f1, refs, st, "ExtW_North", (28.0, CLEAR_H / 2.0, -80.0), (248.0, CLEAR_H, WALL_T), CREAM_STONE, "Slate")
+    part(f1, refs, st, "ExtW_West", (-96.0, CLEAR_H / 2.0, -36.0), (WALL_T, CLEAR_H, 88.0), CREAM_STONE, "Slate")
+    wall_with_doors(f1, refs, st, "ExtW_SouthLeft", "X", 8.0, -96.0, 48.0, CREAM_STONE, "Slate", [(-84.0, 7.0), (-42.0, 10.0), (-2.0, 8.0), (28.0, 12.0)])
+    part(f1, refs, st, "ExtW_EastNorth", (152.0, CLEAR_H / 2.0, -47.0), (WALL_T, CLEAR_H, 66.0), CREAM_STONE, "Slate")
+    part(f1, refs, st, "ExtW_EastSouth", (152.0, CLEAR_H / 2.0, 34.0), (WALL_T, CLEAR_H, 104.0), CREAM_STONE, "Slate")
+    part(f1, refs, st, "ExtW_SouthEast", (100.0, CLEAR_H / 2.0, 86.0), (104.0, CLEAR_H, WALL_T), CREAM_STONE, "Slate")
+    wall_with_doors(f1, refs, st, "ExtW_SEWest", "Z", 48.0, 8.0, 86.0, CREAM_STONE, "Slate", [(56.0, 8.0), (78.0, 8.0)])
+
+    # Kitchen corridor divider (Z=-66) — Raw brushed concrete
+    wall_with_doors(f1, refs, st, "IntW_KT_Div", "X", -66.0, -52.0, 152.0, RAW_CONCRETE, "Concrete", [(-42.0, 6.0), (28.0, 8.0)])
+    # West Deanery Wing partitions — Brushed concrete
+    wall_with_doors(f1, refs, st, "IntW_DS_East", "Z", -52.0, -80.0, 8.0, RAW_CONCRETE, "Concrete", [(-52.0, 8.0), (-24.0, 6.0), (-2.0, 6.0)])
     part(f1, refs, st, "IntW_DS_South", (-74.0, CLEAR_H / 2.0, -34.0), (44.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
     part(f1, refs, st, "IntW_SS_East", (-74.0, CLEAR_H / 2.0, -13.0), (WALL_T, CLEAR_H, 42.0), CONCRETE_WALL, "Plaster")
     part(f1, refs, st, "IntW_VD13_Div", (-63.0, CLEAR_H / 2.0, -13.0), (22.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
 
-    # Mid Block (MR, AR_Mid, VD2, AR_Admin)
-    wall_with_doors(f1, refs, st, "IntW_Mid_W", "Z", -32.0, -66.0, 8.0, CONCRETE_WALL, "Plaster", [(-50.0, 8.0), (-18.0, 6.0)])
-    part(f1, refs, st, "IntW_Mid_E", (10.0, CLEAR_H / 2.0, -29.0), (WALL_T, CLEAR_H, 74.0), CONCRETE_WALL, "Plaster")
+    # Mid Block (MR, AR_Mid, VD2, AR_Admin) — Authentic Exposed Red Brick facing Working Space (00-16-59.png!)
+    wall_with_doors(f1, refs, st, "IntW_Mid_W", "Z", -32.0, -66.0, 8.0, RAW_CONCRETE, "Concrete", [(-50.0, 8.0), (-18.0, 6.0)])
+    part(f1, refs, st, "IntW_Mid_E", (10.0, CLEAR_H / 2.0, -29.0), (WALL_T, CLEAR_H, 74.0), EXPOSED_BRICK, "Brick")
     part(f1, refs, st, "IntW_MR_S", (-11.0, CLEAR_H / 2.0, -34.0), (42.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
     part(f1, refs, st, "IntW_ARMid_S", (-11.0, CLEAR_H / 2.0, -26.0), (42.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
     part(f1, refs, st, "IntW_VD2_E", (-12.0, CLEAR_H / 2.0, -19.0), (WALL_T, CLEAR_H, 14.0), CONCRETE_WALL, "Plaster")
     part(f1, refs, st, "IntW_VD2_S", (-22.0, CLEAR_H / 2.0, -12.0), (20.0, CLEAR_H, WALL_T), CONCRETE_WALL, "Plaster")
 
-    # Glass partitions for Executive Offices & Working Space modern feel
-    build_glass_partition(f1, refs, st, "Glass_DeanFront", -50.0, 6.8, -34.0, 6.8)
-    build_glass_partition(f1, refs, st, "Glass_WS_Front", 12.0, 6.8, 46.0, 6.8)
-    build_glass_partition(f1, refs, st, "Glass_ProdiTI", 98.0, -28.0, 118.0, -28.0)
+    # Authentic Red Exposed Brick feature cladding inside Working Space North/East & Lobby + Red Hydrant Pipes (00-16-59 & 00-18-02!)
+    part(f1, refs, st, "WS_BrickFeature_N1", (16.5, 6.5, -65.0), (13.0, 13.0, 0.45), EXPOSED_BRICK, "Brick", collide=False, shadow=False)
+    part(f1, refs, st, "WS_BrickFeature_N2", (40.5, 6.5, -65.0), (13.0, 13.0, 0.45), EXPOSED_BRICK, "Brick", collide=False, shadow=False)
+    for bpx, bpz in [(-50.8, -42.0), (-33.2, -42.0), (46.8, -36.0), (46.8, -14.0), (66.0, -19.2)]:
+        part(f1, refs, st, f"BrickPier_{int(bpx)}_{int(bpz)}", (bpx, 7.2, bpz), (2.2, 14.4, 2.2), EXPOSED_BRICK, "Brick", collide=False, shadow=False)
+    # Exposed Red Vertical Fire-Hydrant Standpipes (00-18-02.png & 00-18-08.png signature detail!)
+    for hpi, (hpx, hpz) in enumerate([(-33.0, -6.0), (11.2, -14.0), (49.2, -26.0), (49.2, 68.0)]):
+        part(f1, refs, st, f"HydrantPipe_{hpi}", (hpx, 7.4, hpz), (0.38, 14.6, 0.38), HAZARD_RED, "Metal", collide=False, shadow=False)
+        part(f1, refs, st, f"HydrantBox_{hpi}", (hpx, 3.6, hpz), (1.1, 1.4, 0.8), HAZARD_RED, "Metal", collide=False, shadow=False)
+    # Black Typography Wall Mural: "INFORMATION SYSTEM • COMPUTER SCIENCE • NETWORKING" (00-18-02.png!)
+    mural = part(f1, refs, st, "FIKOM_TypographyMural", (74.0, 6.8, -26.9), (26.0, 9.6, 0.35), (18, 20, 24), "SmoothPlastic", collide=False, shadow=False)
+    sign_gui(mural, refs, st, "Front", "INFORMATION SYSTEM  •  INFORMATICS", "ALGORITHM • DATA SCIENCE • COMPUTER NETWORK • CYBER SECURITY • AI • IoT • FIKOM UMI", (18, 20, 24), (218, 224, 232), (220, 92, 58))
+
+    # Glass partitions with matte-black frames, doorway cutouts & frosted campus stickers (WORKING-SPACE_21 & Gadde-Gadde!)
+    build_glass_partition(f1, refs, st, "Glass_DeanFront", -50.0, 6.8, -34.0, 6.8, "DEKANAT FIKOM UMI", door_gap=(-42.0, 10.0))
+    build_glass_partition(f1, refs, st, "Glass_WS_Front", 12.0, 6.8, 46.0, 6.8, "WORKING SPACE  •  TARIK", door_gap=(28.0, 12.0))
+    build_glass_partition(f1, refs, st, "Glass_GaddeFront", -94.0, 6.8, -76.0, 6.8, "gadde  •  gadde", door_gap=(-84.0, 7.0))
+    build_glass_partition(f1, refs, st, "Glass_ProdiTI", 98.0, -28.0, 118.0, -28.0, "PRODI TEKNIK INFORMATIKA", door_gap=(108.0, 8.0))
+    build_glass_partition(f1, refs, st, "Glass_ProdiSI", 118.0, -28.0, 138.0, -28.0, "PRODI SISTEM INFORMASI", door_gap=(128.0, 8.0))
 
     # WH_North / TL_Mid / VD4 / GR / Prodi / AR_East block
     wall_with_doors(f1, refs, st, "IntW_MidCluster_W", "Z", 48.0, -66.0, -28.0, CONCRETE_WALL, "Plaster", [(-49.0, 5.0)])
@@ -872,11 +1164,21 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     build_gazebo(f1, refs, st, "Gazebo_West", -67.0, 58.0)
     build_gazebo(f1, refs, st, "Gazebo_East", 1.0, 58.0)
 
-    # 7. Rich Authentic Room Interiors (>450 furniture/prop parts!)
-    # Working Space (WS): Cafe tables, benches, reception pillar, warm tungsten pendants! (Keep north spawn zone Z<-34 clear!)
+    # 7. Rich Authentic Room Interiors (matched to WORKING-SPACE_21, 00-16-59, Gadde-Gadde & foto_HD_2!)
+    # Working Space (WS): Light-Oak organic curved tables, wooden crate stools, trophy cabinet, Visi-Misi board & warm tungsten track spots!
+    # (Keep north spawn zone Z < -34 clear!)
+    build_ws_curved_table(f1, refs, st, "WSCurved_N", 29.0, -22.0)
+    build_ws_curved_table(f1, refs, st, "WSCurved_S", 29.0, -7.0)
     for i, (wx, wz) in enumerate([(18, -22), (36, -22), (34, -8), (18, -8)]):
-        build_cafe_table(f1, refs, st, f"WSCafe_{i}", wx, wz)
         build_light_fixture(f1, refs, st, f"Light_WS_Pendant_{i}", wx, wz, WARM_TUNGSTEN, 1.05, 28.0, pendant=True, shadows=(i in (0, 2)))
+    # Authentic Glass Trophy Cabinet (Lemari Piala FIKOM UMI from 00-16-59.png!)
+    part(f1, refs, st, "WS_TrophyBase", (44.8, 1.2, 2.5), (2.4, 2.4, 6.0), STEEL_BLACK, "Metal", shadow=False)
+    part(f1, refs, st, "WS_TrophyGlass", (44.8, 5.2, 2.5), (2.2, 5.6, 5.6), GLASS_INTERIOR, "Glass", trans=0.62, shadow=False)
+    for ti, tzp in enumerate((0.8, 2.5, 4.2)):
+        part(f1, refs, st, f"WS_TrophyCup_{ti}", (44.8, 4.2 + (ti % 2) * 1.4, tzp), (0.7, 1.3, 0.7), UMI_GOLD, "Metal", collide=False, shadow=False)
+    # Visi & Misi FIKOM UMI Acrylic Board on Red Brick Wall (00-16-59.png!)
+    visi = part(f1, refs, st, "WS_VisiMisiBoard", (11.1, 6.6, -22.0), (0.3, 4.8, 10.0), (242, 240, 234), "SmoothPlastic", collide=False, shadow=False)
+    sign_gui(visi, refs, st, "Right", "VISI & MISI FIKOM UMI", "FAKULTAS ILMU KOMPUTER • UNGGUL & BERKARAKTER ISLAMI", (242, 240, 234), (24, 30, 38), UMI_EMERALD)
     # Dean of Senate (DS): Executive desk, UMI crest backdrop, bookshelf, leather sofa
     build_desk_set(f1, refs, st, "DS_ExecDesk", -74.0, -68.0, 12.0, 5.0)
     build_shelf_rack(f1, refs, st, "DS_Bookshelf", -93.0, -58.0, 2.4, 18.0, DARK_TEAK)
@@ -895,9 +1197,13 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     for nm, vx, vz in [("VD1", -64, -20), ("VD2", -20, -18), ("VD3", -64, -2), ("VD4", 58, -39)]:
         build_desk_set(f1, refs, st, f"{nm}_Desk", vx, vz, 7.5, 3.6)
     part(f1, refs, st, "AR_AdminCounter", (-12.0, 2.0, 2.5), (26.0, 4.0, 3.0), DARK_TEAK, "Wood")
-    # Small Shop (SS): Koperasi counter & snack racks
-    part(f1, refs, st, "SS_Counter", (-82.0, 2.0, -2.0), (12.0, 4.0, 3.0), CAFE_WOOD, "Wood")
-    build_shelf_rack(f1, refs, st, "SS_SnackRack1", -93.0, -16.0, 2.2, 16.0, (92, 118, 124))
+    # Small Shop (SS): Authentic "gadde • gadde" FIKOM Mini-Mart (white-red snack racks + POS cashier counter!)
+    part(f1, refs, st, "SS_Counter", (-82.0, 1.9, -1.5), (10.0, 3.8, 3.0), (236, 238, 240), "SmoothPlastic", shadow=False)
+    part(f1, refs, st, "SS_POSMonitor", (-82.0, 4.6, -1.5), (2.2, 1.6, 0.3), (48, 74, 92), "Neon", collide=False, shadow=False)
+    build_shelf_rack(f1, refs, st, "SS_SnackRack1", -93.0, -16.0, 2.2, 16.0, (232, 234, 236))
+    build_shelf_rack(f1, refs, st, "SS_SnackRack2", -77.5, -18.0, 2.2, 14.0, (232, 234, 236))
+    part(f1, refs, st, "SS_RackAccent1", (-91.8, 4.2, -16.0), (0.2, 8.2, 0.4), HAZARD_RED, "Metal", collide=False, shadow=False)
+    part(f1, refs, st, "SS_RackAccent2", (-78.7, 4.2, -18.0), (0.2, 8.2, 0.4), HAZARD_RED, "Metal", collide=False, shadow=False)
     # Guest Room (GR): Sofa set & coffee table
     part(f1, refs, st, "GR_SofaA", (82.0, 1.6, -40.5), (14.0, 3.2, 3.8), UMI_EMERALD, "Fabric")
     part(f1, refs, st, "GR_CoffeeTbl", (82.0, 1.2, -34.5), (7.0, 2.0, 3.6), CAFE_WOOD, "Wood")
@@ -1040,39 +1346,27 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     for wid, _, wx, wz, _ in WAYPOINTS:
         part(f1, refs, st, wid, (wx, 3.0, wz), (1.4, 1.4, 1.4), UMI_GOLD, "Neon", collide=False, shadow=False, trans=0.95, tags=["FikomWaypoint"])
 
-    # Additional ambient Makassar campus architectural details (balustrades, planters, exterior bollards, roof parapets)
-    for i in range(14):
-        bx = -98.0 + i * 11.0
-        part(f1, refs, st, f"PlazaBollard_{i}", (bx, 1.8, 12.5), (0.8, 3.6, 0.8), STEEL_BLACK, "Metal", shadow=False)
-        part(f1, refs, st, f"PlazaBollardCap_{i}", (bx, 3.7, 12.5), (0.9, 0.35, 0.9), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
-    for i in range(8):
-        px = -90.0 + i * 18.0
-        part(f1, refs, st, f"PlanterBox_{i}", (px, 1.2, 36.0), (5.0, 2.4, 3.2), CONCRETE_DARK, "Concrete", shadow=False)
-        part(f1, refs, st, f"PlanterSoil_{i}", (px, 2.45, 36.0), (4.4, 0.3, 2.6), (62, 46, 32), "Slate", shadow=False)
-        part(f1, refs, st, f"PlanterBush_{i}", (px, 3.5, 36.0), (3.8, 2.0, 2.2), UMI_EMERALD, "Grass", shadow=False)
-    # Decorative gold UMI trim strips along exposed concrete roof parapets & wall skirting
-    part(f1, refs, st, "Parapet_N", (28.0, CLEAR_H + 3.0, -80.0), (248.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
-    part(f1, refs, st, "Parapet_S_W", (-24.0, CLEAR_H + 3.0, 8.0), (144.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
-    part(f1, refs, st, "Parapet_S_E", (100.0, CLEAR_H + 3.0, 86.0), (104.0, 2.2, 2.0), UMI_EMERALD, "Concrete")
-    for r_idx in range(18):
-        part(f1, refs, st, f"RoofHVAC_{r_idx}", (-78.0 + r_idx * 12.0, CLEAR_H + 2.8, -56.0), (4.8, 1.8, 3.6), DUCT_GREY, "Metal", collide=False)
+    # Additional Makassar campus architectural details (exterior bollards, matte-black louvers, rooftop HVAC on Floor 4 roof)
+    for i in range(12):
+        bx = -92.0 + i * 12.0
+        part(f1, refs, st, f"PlazaBollard_{i}", (bx, 1.5, 17.5), (0.65, 3.0, 0.65), STEEL_BLACK, "Metal", shadow=False)
+        part(f1, refs, st, f"PlazaBollardCap_{i}", (bx, 3.1, 17.5), (0.75, 0.3, 0.75), WARM_TUNGSTEN, "Neon", collide=False, shadow=False)
+    for r_idx in range(10):
+        part(f1, refs, st, f"RoofHVAC_{r_idx}", (-72.0 + r_idx * 20.0, 59.8, -56.0), (5.2, 2.2, 4.0), DUCT_GREY, "Metal", collide=False, shadow=False)
 
-    # --- High-Fidelity Architectural Polish (>1,050 BaseParts!) ---
-    # 1. Dark aluminum vertical facade louvers (industrial-modern UMI campus aesthetic)
-    for i in range(18):
-        lx = -92.0 + i * 7.8
-        part(f1, refs, st, f"FacadeLouver_S_{i}", (lx, 11.4, 9.1), (0.45, 5.8, 1.1), STEEL_BLACK, "Metal", collide=False)
+    # --- High-Fidelity Industrial-Modern FIKOM UMI Polish ---
+    # 1. Ground-floor matte-black plinth trim & vertical architectural mullions
+    part(f1, refs, st, "Plinth_FrontSW", (-24.0, 0.55, 8.95), (144.0, 1.1, 0.35), STEEL_BLACK, "Metal", collide=False, shadow=False)
     for i in range(16):
         lz = -76.0 + i * 9.8
-        part(f1, refs, st, f"FacadeLouver_E_{i}", (153.1, 7.5, lz), (0.9, 13.0, 0.5), STEEL_BLACK, "Metal", collide=False)
+        part(f1, refs, st, f"FacadeLouver_E_{i}", (153.1, 7.5, lz), (0.7, 13.0, 0.45), STEEL_BLACK, "Metal", collide=False, shadow=False)
     for i in range(10):
         lz = -74.0 + i * 7.8
-        part(f1, refs, st, f"FacadeLouver_W_{i}", (-97.1, 7.5, lz), (0.9, 13.0, 0.5), STEEL_BLACK, "Metal", collide=False)
+        part(f1, refs, st, f"FacadeLouver_W_{i}", (-97.1, 7.5, lz), (0.7, 13.0, 0.45), STEEL_BLACK, "Metal", collide=False, shadow=False)
 
-    # 2. UMI Emerald & Gold collar caps on structural columns + plinth bases
+    # 2. Matte-black & concrete structural column bases
     for cx, cz in [(-52, -66), (-32, -66), (10, -66), (48, -66), (98, -66), (138, -66), (10, -28), (48, -28), (48, 8), (104, 10), (104, 40), (104, 72)]:
-        part(f1, refs, st, f"ColBase_{cx}_{cz}", (cx, 0.8, cz), (2.4, 1.6, 2.4), UMI_EMERALD, "Concrete")
-        part(f1, refs, st, f"ColGold_{cx}_{cz}", (cx, 12.6, cz), (2.3, 0.5, 2.3), UMI_GOLD, "Metal", collide=False)
+        part(f1, refs, st, f"ColBase_{cx}_{cz}", (cx, 0.7, cz), (2.3, 1.4, 2.3), CONCRETE_DARK, "Concrete", shadow=False)
 
     # 3. 8 Mading Campus Bulletin Boards (synced with LoreData.MadingPosts)
     mading_specs = [
@@ -1128,17 +1422,12 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     # Raised corridor ceiling light baffles inside Working Space
     for bi in range(8):
         part(f1, refs, st, f"WS_Baffle_{bi}", (28.0, 12.6, -54.0 + bi * 8.0), (28.0, 1.2, 0.5), CAFE_WOOD, "Wood", collide=False)
-    # Campus exterior benches flanking Gazebo Walkway
-    for bi, bz in enumerate((26.0, 36.0, 50.0, 64.0)):
-        part(f1, refs, st, f"WalkBenchW_{bi}", (-44.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood", shadow=False)
-        part(f1, refs, st, f"WalkBenchWLeg_{bi}", (-44.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal", shadow=False)
-        part(f1, refs, st, f"WalkBenchE_{bi}", (-20.0, 1.4, bz), (2.0, 0.6, 7.0), CAFE_WOOD, "Wood", shadow=False)
-        part(f1, refs, st, f"WalkBenchELeg_{bi}", (-20.0, 0.6, bz), (1.4, 1.2, 5.4), STEEL_BLACK, "Metal", shadow=False)
-    # Decorative South Entrance Awning Canopy & Pillars
-    part(f1, refs, st, "Awning_Dean", (-42.0, 9.8, 12.2), (18.0, 0.7, 7.6), STEEL_BLACK, "Metal")
-    part(f1, refs, st, "Awning_WS", (28.0, 9.8, 12.2), (24.0, 0.7, 7.6), STEEL_BLACK, "Metal")
-    part(f1, refs, st, "Awning_DeanGold", (-42.0, 9.8, 16.0), (18.4, 0.8, 0.5), UMI_GOLD, "Metal", collide=False)
-    part(f1, refs, st, "Awning_WSGold", (28.0, 9.8, 16.0), (24.4, 0.8, 0.5), UMI_GOLD, "Metal", collide=False)
+    # Campus exterior benches flanking Gazebo Walkway (Light Oak + Matte Black Steel)
+    for bi, bz in enumerate((48.0, 62.0)):
+        part(f1, refs, st, f"WalkBenchW_{bi}", (-44.0, 1.4, bz), (2.0, 0.55, 6.8), OAK_WOOD, "WoodPlanks", shadow=False)
+        part(f1, refs, st, f"WalkBenchWLeg_{bi}", (-44.0, 0.6, bz), (1.4, 1.2, 5.2), STEEL_BLACK, "Metal", shadow=False)
+        part(f1, refs, st, f"WalkBenchE_{bi}", (-20.0, 1.4, bz), (2.0, 0.55, 6.8), OAK_WOOD, "WoodPlanks", shadow=False)
+        part(f1, refs, st, f"WalkBenchELeg_{bi}", (-20.0, 0.6, bz), (1.4, 1.2, 5.2), STEEL_BLACK, "Metal", shadow=False)
     # Extra interior shelving boxes in ER1 & AR_East + hallway directional signs
     for si in range(10):
         part(f1, refs, st, f"ER1_Crate_{si}", (54.0 + (si % 5) * 4.2, 1.1, 6.0 if si < 5 else -15.0), (3.0, 2.2, 2.6), CAFE_WOOD, "Wood", shadow=False)
