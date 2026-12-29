@@ -2,6 +2,17 @@
 
 Welcome to **MALAM DI GEDUNG FIKOM**, a 20-player cooperative Indonesian university survival horror game built in Roblox using Rojo 7.8, strict Luau, Lune headless simulation, Selene, and StyLua.
 
+## Team Onboarding Skill (Start Here!)
+
+At the start of any session (or when a teammate/agent joins the repo), **immediately read**:
+- `.agents/skills/fikom-team-onboarding/SKILL.md` — full `v1.1.0` project snapshot, 60-second context bootstrap, role ownership map, `v1.2.0` task backlog, Studio safety guardrails, and Definition of Done.
+
+Specialist workspace skills under `.agents/skills/`:
+- `fikom-team-onboarding` — Project context bootstrap, status, role map & `v1.2+` backlog
+- `roblox-20p-horror-design` — Anti-zerg Crowd-Noise Heat, 4-floor layout, AI, CCTV & atmosphere
+- `roblox-rojo-workflow` — Rojo 7.8 build/serve, CLI toolchain & worktree steps
+- `roblox-qa-simulation` — Lune 20P `MockRoblox` simulation & `.rbxlx` verification
+
 ## Source of Truth & Architecture
 
 - **Shared Contracts**: Always read `docs/SHARED_CONTRACTS.md`, `src/Shared/Types.luau`, and `src/Shared/Constants.luau` before modifying gameplay, map, networking, or UI code.
@@ -18,7 +29,7 @@ Welcome to **MALAM DI GEDUNG FIKOM**, a 20-player cooperative Indonesian univers
 
 1. **Strict Luau**: Start every `.luau` file in `src/` with `--!strict`. Keep types exported from `src/Shared/Types.luau`.
 2. **Server Authority**: Never trust client-supplied positions, inventory, damage, objective progress, or revives. Validate types, finite numbers (`x == x and math.abs(x) < math.huge`), distances, life state, and rate limits on every `RemoteEvent`.
-3. **10Hz Network Budget**: Keep steady-state replication `< 28 KB/s` per client for 20 players. Batch vitals/objectives at <= 10Hz and use `UnreliableRemoteEvent` for high-frequency cosmetic vectors like flashlight aim.
+3. **10Hz Network Budget**: Keep `PlayerVitalsSync` encoded via binary Luau `buffer` (`src/Shared/Net/VitalsCodec.luau`, `< 6 KB/s` per client for 20P) and total active egress `< 28 KB/s` per client. Use `UnreliableRemoteEvent` (`FlashlightAimUnreliable`) for high-frequency cosmetic vectors.
 4. **Zero-403 Assets**: Use verified built-in `rbxasset://sounds/...` audio paths with procedural sound effects (`PitchShiftSoundEffect`, `ReverbSoundEffect`, `DistortionSoundEffect`, `EqualizerSoundEffect`) rather than unverified external asset IDs.
 5. **Formatting & Linting**: Tabs (width 4), column width 100, Unix line endings (`stylua.toml`), and offline Roblox std (`roblox.yml` + `selene.toml`).
 6. **Worktree Isolation**: Never commit directly to another role's files or edit root `main` while working on a `feat/*` branch. Do not modify `.gitignore` unnecessarily.
