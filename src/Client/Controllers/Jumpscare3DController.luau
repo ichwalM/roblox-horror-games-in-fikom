@@ -32,8 +32,8 @@ type RigPiece = {
 local Jumpscare3DController = {}
 Jumpscare3DController.__index = Jumpscare3DController
 
-local LUNGE_START_STUDS = 4.4
-local LUNGE_END_STUDS = 1.55
+local LUNGE_START_STUDS = 5.0
+local LUNGE_END_STUDS = 2.75
 
 local function makePiece(
 	parent: Instance,
@@ -142,7 +142,7 @@ function Jumpscare3DController._buildVisage(self: any)
 		model,
 		"Cranium",
 		Vector3.new(1.52, 1.88, 1.48),
-		Color3.fromRGB(174, 166, 158),
+		Color3.fromRGB(198, 190, 182),
 		Enum.Material.Slate,
 		Enum.PartType.Ball
 	)
@@ -170,19 +170,20 @@ function Jumpscare3DController._buildVisage(self: any)
 		)
 	end
 
-	-- 2. Furrowed shadowed brow ridges & sunken nasal bridge
+	-- 2. Furrowed shadowed brow ridges & sunken nasal bridge (blended cleanly into cranium)
 	for sideIdx, side in ipairs({ -1, 1 }) do
 		local brow = makePiece(
 			model,
 			"BrowRidge_" .. tostring(sideIdx),
-			Vector3.new(0.68, 0.22, 0.46),
-			Color3.fromRGB(124, 114, 108),
-			Enum.Material.Slate
+			Vector3.new(0.56, 0.16, 0.38),
+			Color3.fromRGB(168, 158, 150),
+			Enum.Material.Slate,
+			Enum.PartType.Ball
 		)
 		add(
 			brow,
-			CFrame.new(side * 0.34, 0.52, 0.54)
-				* CFrame.Angles(math.rad(12), math.rad(-side * 10), math.rad(-side * 16))
+			CFrame.new(side * 0.32, 0.48, 0.46)
+				* CFrame.Angles(math.rad(10), math.rad(-side * 12), math.rad(-side * 14))
 		)
 
 		-- Gaunt protruding cheekbones & deep hollow cheeks underneath
@@ -609,7 +610,7 @@ function Jumpscare3DController._buildVisage(self: any)
 		end
 	end
 
-	-- 8. Dual cinematic horror lights:
+	-- 8. Dual cinematic horror lights positioned cleanly IN FRONT of the face (+Z = 1.45..2.05) so NearPlane NEVER clips & skull catches full terrifying detail:
 	-- (A) Cold surgical overhead rim-light carving out hair, cheekbones & skull cracks
 	local rimHost = makePiece(
 		model,
@@ -622,31 +623,31 @@ function Jumpscare3DController._buildVisage(self: any)
 	)
 	local rimLight = Instance.new("PointLight")
 	rimLight.Name = "JumpscareSurgicalRim"
-	rimLight.Color = Color3.fromRGB(185, 224, 255)
-	rimLight.Brightness = 4.2
-	rimLight.Range = 13
+	rimLight.Color = Color3.fromRGB(205, 232, 255)
+	rimLight.Brightness = 4.8
+	rimLight.Range = 16
 	rimLight.Shadows = false
 	rimLight.Parent = rimHost
-	add(rimHost, CFrame.new(0, 1.45, 0.35))
+	add(rimHost, CFrame.new(0, 1.45, 1.45))
 
-	-- (B) Harsh crimson under-chin horror strobe illuminating up into sockets & jagged teeth
+	-- (B) Harsh crimson-white front/under-chin horror strobe illuminating pale skull, sockets & jagged teeth
 	local flashHost = makePiece(
 		model,
 		"FlashLightHost",
 		Vector3.new(0.18, 0.18, 0.18),
-		Color3.fromRGB(255, 36, 42),
+		Color3.fromRGB(255, 84, 78),
 		Enum.Material.SmoothPlastic,
 		nil,
 		1.0
 	)
 	local flashLight = Instance.new("PointLight")
 	flashLight.Name = "JumpscareStrobe"
-	flashLight.Color = Color3.fromRGB(255, 24, 30)
-	flashLight.Brightness = 6.8
-	flashLight.Range = 15
+	flashLight.Color = Color3.fromRGB(255, 110, 96)
+	flashLight.Brightness = 7.2
+	flashLight.Range = 18
 	flashLight.Shadows = false
 	flashLight.Parent = flashHost
-	add(flashHost, CFrame.new(0, -0.95, 1.38))
+	add(flashHost, CFrame.new(0, -0.35, 1.95))
 
 	self._model = model
 	self._pieces = pieces
@@ -688,14 +689,14 @@ function Jumpscare3DController.step(self: any, dt: number)
 	local easeOut = 1 - inv * inv * inv
 	local dist = LUNGE_START_STUDS - easeOut * (LUNGE_START_STUDS - LUNGE_END_STUDS)
 
-	-- Intense camera-locked multi-harmonic tremor
+	-- Intense camera-locked multi-harmonic tremor (bounded rotation so skull stays dead-center)
 	local t = self._clock
-	local jitterX = math.sin(t * 94.0) * 0.12 + math.cos(t * 53.0) * 0.05
-	local jitterY = math.cos(t * 82.0) * 0.10 + math.sin(t * 47.0) * 0.045
-	local jitterZ = math.sin(t * 68.0) * 0.08
-	local pitch = math.sin(t * 49.0) * math.rad(7)
-	local yaw = math.cos(t * 41.0) * math.rad(9)
-	local roll = math.sin(t * 58.0) * math.rad(16)
+	local jitterX = math.sin(t * 94.0) * 0.08 + math.cos(t * 53.0) * 0.04
+	local jitterY = math.cos(t * 82.0) * 0.07 + math.sin(t * 47.0) * 0.035
+	local jitterZ = math.sin(t * 68.0) * 0.06
+	local pitch = math.sin(t * 49.0) * math.rad(3.5)
+	local yaw = math.cos(t * 41.0) * math.rad(4.5)
+	local roll = math.sin(t * 58.0) * math.rad(7.5)
 
 	local anchorCF = cam.CFrame
 		* CFrame.new(jitterX, jitterY - 0.06, -dist + jitterZ)
@@ -734,13 +735,13 @@ function Jumpscare3DController.step(self: any, dt: number)
 		local doubleFlash = math.cos(t * 112.0) > 0.72
 		if doubleFlash then
 			self._flashLight.Color = Color3.fromRGB(255, 226, 220)
-			self._flashLight.Brightness = 7.6
+			self._flashLight.Brightness = 8.4
 		elseif strobe then
-			self._flashLight.Color = Color3.fromRGB(255, 24, 30)
-			self._flashLight.Brightness = 6.8
+			self._flashLight.Color = Color3.fromRGB(255, 92, 82)
+			self._flashLight.Brightness = 7.4
 		else
-			self._flashLight.Color = Color3.fromRGB(165, 16, 24)
-			self._flashLight.Brightness = 2.6
+			self._flashLight.Color = Color3.fromRGB(220, 44, 48)
+			self._flashLight.Brightness = 4.6
 		end
 	end
 

@@ -33,6 +33,7 @@ local TELEPORT_TARGETS: { { id: string, label: string } } = {
 	{ id = "TERM-L3-KILLSWITCH", label = "8. Kill-Switch ER2" },
 	{ id = "EXIT-01", label = "9. Gerbang Keluar" },
 	{ id = "EXTERIOR_VIEW", label = "10. Eksterior FIKOM" },
+	{ id = "INSPECT_GHOSTS", label = "11. Lihat Hantu 3D" },
 }
 
 function StudioQAPanel.build(parentGui: ScreenGui, callbacks: Callbacks?): Handle
@@ -66,7 +67,7 @@ function StudioQAPanel.build(parentGui: ScreenGui, callbacks: Callbacks?): Handl
 
 	local panel = Instance.new("Frame")
 	panel.Name = "StudioQAPanelFrame"
-	panel.Size = UDim2.fromOffset(276, 316)
+	panel.Size = UDim2.fromOffset(276, 354)
 	panel.Position = UDim2.new(1, -14, 1, -50)
 	panel.AnchorPoint = Vector2.new(1, 1)
 	panel.BackgroundColor3 = Color3.fromRGB(12, 18, 24)
@@ -161,7 +162,7 @@ function StudioQAPanel.build(parentGui: ScreenGui, callbacks: Callbacks?): Handl
 		"BtnQAToggleAI",
 		"PAUSE/PLAY HANTU",
 		8,
-		210,
+		246,
 		126,
 		Color3.fromRGB(68, 44, 18),
 		cb.onToggleAI
@@ -170,7 +171,7 @@ function StudioQAPanel.build(parentGui: ScreenGui, callbacks: Callbacks?): Handl
 		"BtnQARefill",
 		"ISI BATERAI/HP",
 		142,
-		210,
+		246,
 		126,
 		Color3.fromRGB(16, 78, 48),
 		cb.onRefillVitals
@@ -179,7 +180,7 @@ function StudioQAPanel.build(parentGui: ScreenGui, callbacks: Callbacks?): Handl
 		"BtnQAJumpscare",
 		"TEST 3D JUMPSCARE!",
 		8,
-		248,
+		284,
 		260,
 		Color3.fromRGB(132, 20, 24),
 		cb.onTestJumpscare
@@ -187,7 +188,7 @@ function StudioQAPanel.build(parentGui: ScreenGui, callbacks: Callbacks?): Handl
 
 	local tip = Instance.new("TextLabel")
 	tip.Size = UDim2.new(1, -16, 0, 26)
-	tip.Position = UDim2.fromOffset(8, 284)
+	tip.Position = UDim2.fromOffset(8, 320)
 	tip.BackgroundTransparency = 1
 	tip.Font = Enum.Font.RobotoMono
 	tip.TextSize = 10

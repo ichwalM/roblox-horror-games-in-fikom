@@ -81,7 +81,7 @@ UMI_GOLD = (212, 175, 55)         # #D4AF37
 MUSHOLLA_GREEN = (15, 81, 50)     # #0F5132
 ABLUTION_TILE = (221, 235, 240)   # #DDEBF0
 GRANITE_FLOOR = (146, 148, 150)   # Polished exposed-cement / grey granite tiles
-DARK_MARBLE = (44, 48, 54)        # Authentic dark veined marble (Working Space & Lobby)
+DARK_MARBLE = (66, 70, 76)        # Authentic dark veined marble (Working Space & Lobby)
 EXPOSED_BRICK = (138, 76, 56)     # Authentic red-brown exposed brick (Lobby, WS, Gazebo pillars)
 RAW_CONCRETE = (126, 128, 130)    # Raw brushed cement walls (Corridors & stair atrium)
 CREAM_STONE = (158, 144, 122)     # Ground-floor facade warm cream-stone cladding
@@ -534,6 +534,12 @@ def p_tok(p: ET.Element, k: str, v: int):
     ET.SubElement(p, "token", {"name": k}).text = str(v)
 
 
+def p_vec2(p: ET.Element, k: str, x: float, y: float):
+    el = ET.SubElement(p, "Vector2", {"name": k})
+    ET.SubElement(el, "X").text = f"{x:.1f}"
+    ET.SubElement(el, "Y").text = f"{y:.1f}"
+
+
 def p_vec3(p: ET.Element, k: str, x: float, y: float, z: float):
     el = ET.SubElement(p, "Vector3", {"name": k})
     ET.SubElement(el, "X").text = f"{x:.3f}"
@@ -631,7 +637,25 @@ def sign_gui(
     p_bool(sp, "AlwaysOnTop", False)
     p_tok(sp, "Face", NORMAL_ID.get(face, NORMAL_ID["Front"]))
     p_flt(sp, "LightInfluence", 0.0)
-    p_flt(sp, "MaxDistance", 75.0)
+    p_flt(sp, "MaxDistance", 95.0)
+    # Match CanvasSize 1:1 to physical host face dimensions so text NEVER stretches!
+    host_props = host.find("Properties")
+    sz_el = host_props.find("Vector3[@name='size']") if host_props is not None else None
+    fw, fh = 12.0, 6.0
+    if sz_el is not None:
+        hx = float((sz_el.findtext("X") or "12").strip())
+        hy = float((sz_el.findtext("Y") or "6").strip())
+        hz = float((sz_el.findtext("Z") or "1").strip())
+        if face in ("Left", "Right"):
+            fw, fh = hz, hy
+        elif face in ("Top", "Bottom"):
+            fw, fh = hx, hz
+        else:
+            fw, fh = hx, hy
+    cw = max(256, min(2048, int(round(fw * 52.0))))
+    ch = max(128, min(2048, int(round(fh * 52.0))))
+    p_tok(sp, "SizingMode", 0)  # Enum.SurfaceGuiSizingMode.FixedSize -> honors exact CanvasSize
+    p_vec2(sp, "CanvasSize", float(cw), float(ch))
     lbl = ET.SubElement(sg, "Item", {"class": "TextLabel", "referent": refs.next()})
     lp = ET.SubElement(lbl, "Properties")
     p_str(lp, "Name", "TitleLabel")
@@ -1358,11 +1382,11 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     build_upper_facade_shell(f1, refs, st)
     build_exterior_campus_landmarks(f1, refs, st)
 
-    # Main Facade Banner mounted cleanly on the Floor 2 Cantilever Front Band (visible from courtyard!)
-    facade = part(f1, refs, st, "FacadeSign_FIKOM_UMI", (-24.0, 16.9, 11.2), (68.0, 3.6, 0.8), STEEL_BLACK, "Metal", collide=False, shadow=False)
-    part(f1, refs, st, "FacadeTrim_GoldTop", (-24.0, 18.85, 11.2), (69.0, 0.35, 1.0), UMI_GOLD, "Metal", collide=False, shadow=False)
-    part(f1, refs, st, "FacadeTrim_GoldBot", (-24.0, 14.95, 11.2), (69.0, 0.35, 1.0), UMI_GOLD, "Metal", collide=False, shadow=False)
-    sign_gui(facade, refs, st, "Back", "FAKULTAS ILMU KOMPUTER", "UNIVERSITAS MUSLIM INDONESIA • KAMPUS II MAKASSAR", (20, 24, 28), (255, 252, 244), UMI_GOLD)
+    # Main Facade Plaque mounted cleanly on the Floor 2 Cantilever Front Band (1:1 aspect ratio, unstretched!)
+    facade = part(f1, refs, st, "FacadeSign_FIKOM_UMI", (-24.0, 16.9, 11.2), (38.0, 3.6, 0.7), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(f1, refs, st, "FacadeTrim_GoldTop", (-24.0, 18.82, 11.2), (39.0, 0.25, 0.9), UMI_GOLD, "Metal", collide=False, shadow=False)
+    part(f1, refs, st, "FacadeTrim_GoldBot", (-24.0, 14.98, 11.2), (39.0, 0.25, 0.9), UMI_GOLD, "Metal", collide=False, shadow=False)
+    sign_gui(facade, refs, st, "Back", "FAKULTAS ILMU KOMPUTER", "UNIVERSITAS MUSLIM INDONESIA • KAMPUS II MAKASSAR", (18, 22, 26), (252, 248, 238), UMI_GOLD)
 
     # 5. Exterior & Interior Walls with Real Door Cutouts (1:1 lantai1.jpeg + real FIKOM materials!)
     # Outer Ground-Floor Podium Envelope: Warm Cream Stone Cladding (fakultas.png!) + Black Plinth Trim

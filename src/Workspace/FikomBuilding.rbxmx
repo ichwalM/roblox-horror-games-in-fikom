@@ -460,7 +460,7 @@
           <float name="Reflectance">0.0800</float>
           <token name="TopSurface">0</token>
           <token name="BottomSurface">0</token>
-          <Color3uint8 name="Color3uint8">4281086006</Color3uint8>
+          <Color3uint8 name="Color3uint8">4282533452</Color3uint8>
         </Properties>
       </Item>
       <Item class="Part" referent="RBX000019">
@@ -495,7 +495,7 @@
           <float name="Reflectance">0.1000</float>
           <token name="TopSurface">0</token>
           <token name="BottomSurface">0</token>
-          <Color3uint8 name="Color3uint8">4281086006</Color3uint8>
+          <Color3uint8 name="Color3uint8">4282533452</Color3uint8>
         </Properties>
       </Item>
       <Item class="Part" referent="RBX000020">
@@ -14365,7 +14365,12 @@
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>510.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX000420">
               <Properties>
@@ -14472,7 +14477,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">5</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>510.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX000424">
               <Properties>
@@ -17845,9 +17855,9 @@ Universitas Muslim Indonesia</string>
             <R22>1.0000</R22>
           </CoordinateFrame>
           <Vector3 name="size">
-            <X>68.000</X>
+            <X>38.000</X>
             <Y>3.600</Y>
-            <Z>0.800</Z>
+            <Z>0.700</Z>
           </Vector3>
           <token name="Material">1088</token>
           <float name="Transparency">0.0000</float>
@@ -17862,7 +17872,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>1976.0</X>
+              <Y>187.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000525">
             <Properties>
@@ -17872,15 +17887,15 @@ Universitas Muslim Indonesia</string>
               <bool name="TextWrapped">true</bool>
               <token name="Font">19</token>
               <Color3 name="BackgroundColor3">
-                <R>0.0784</R>
-                <G>0.0941</G>
-                <B>0.1098</B>
+                <R>0.0706</R>
+                <G>0.0863</G>
+                <B>0.1020</B>
               </Color3>
               <float name="BackgroundTransparency">0.0500</float>
               <Color3 name="TextColor3">
-                <R>1.0000</R>
-                <G>0.9882</G>
-                <B>0.9569</B>
+                <R>0.9882</R>
+                <G>0.9725</G>
+                <B>0.9333</B>
               </Color3>
               <UDim2 name="Size">
                 <XS>1</XS>
@@ -17898,9 +17913,9 @@ Universitas Muslim Indonesia</string>
               <bool name="TextWrapped">true</bool>
               <token name="Font">20</token>
               <Color3 name="BackgroundColor3">
-                <R>0.0784</R>
-                <G>0.0941</G>
-                <B>0.1098</B>
+                <R>0.0706</R>
+                <G>0.0863</G>
+                <B>0.1020</B>
               </Color3>
               <float name="BackgroundTransparency">0.0500</float>
               <Color3 name="TextColor3">
@@ -17934,7 +17949,7 @@ Universitas Muslim Indonesia</string>
           <bool name="CastShadow">false</bool>
           <CoordinateFrame name="CFrame">
             <X>-24.000</X>
-            <Y>18.850</Y>
+            <Y>18.820</Y>
             <Z>11.200</Z>
             <R00>1.0000</R00>
             <R01>0.0000</R01>
@@ -17947,9 +17962,9 @@ Universitas Muslim Indonesia</string>
             <R22>1.0000</R22>
           </CoordinateFrame>
           <Vector3 name="size">
-            <X>69.000</X>
-            <Y>0.350</Y>
-            <Z>1.000</Z>
+            <X>39.000</X>
+            <Y>0.250</Y>
+            <Z>0.900</Z>
           </Vector3>
           <token name="Material">1088</token>
           <float name="Transparency">0.0000</float>
@@ -17969,7 +17984,7 @@ Universitas Muslim Indonesia</string>
           <bool name="CastShadow">false</bool>
           <CoordinateFrame name="CFrame">
             <X>-24.000</X>
-            <Y>14.950</Y>
+            <Y>14.980</Y>
             <Z>11.200</Z>
             <R00>1.0000</R00>
             <R01>0.0000</R01>
@@ -17982,9 +17997,9 @@ Universitas Muslim Indonesia</string>
             <R22>1.0000</R22>
           </CoordinateFrame>
           <Vector3 name="size">
-            <X>69.000</X>
-            <Y>0.350</Y>
-            <Z>1.000</Z>
+            <X>39.000</X>
+            <Y>0.250</Y>
+            <Z>0.900</Z>
           </Vector3>
           <token name="Material">1088</token>
           <float name="Transparency">0.0000</float>
@@ -20099,7 +20114,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">5</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>1352.0</X>
+              <Y>499.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000588">
             <Properties>
@@ -20831,7 +20851,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>520.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000610">
             <Properties>
@@ -21356,7 +21381,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>338.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000626">
             <Properties>
@@ -21881,7 +21911,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>312.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000642">
             <Properties>
@@ -22406,7 +22441,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>312.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000658">
             <Properties>
@@ -27536,7 +27576,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">0</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>520.0</X>
+              <Y>250.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000809">
             <Properties>
@@ -28548,7 +28593,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>676.0</X>
+              <Y>338.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000839">
             <Properties>
@@ -33061,7 +33111,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">5</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>520.0</X>
+              <Y>229.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000969">
             <Properties>
@@ -33164,7 +33219,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>520.0</X>
+              <Y>229.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX000973">
             <Properties>
@@ -36451,7 +36511,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>598.0</X>
+              <Y>270.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001068">
             <Properties>
@@ -36553,7 +36618,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001072">
             <Properties>
@@ -36655,7 +36725,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001076">
             <Properties>
@@ -36757,7 +36832,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001080">
             <Properties>
@@ -36859,7 +36939,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001084">
             <Properties>
@@ -36961,7 +37046,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001088">
             <Properties>
@@ -37063,7 +37153,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001092">
             <Properties>
@@ -37165,7 +37260,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001096">
             <Properties>
@@ -37267,7 +37367,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001100">
             <Properties>
@@ -37369,7 +37474,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001104">
             <Properties>
@@ -37471,7 +37581,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001108">
             <Properties>
@@ -37573,7 +37688,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001112">
             <Properties>
@@ -37675,7 +37795,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001116">
             <Properties>
@@ -37777,7 +37902,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001120">
             <Properties>
@@ -37879,7 +38009,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001124">
             <Properties>
@@ -37981,7 +38116,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001128">
             <Properties>
@@ -38083,7 +38223,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001132">
             <Properties>
@@ -38185,7 +38330,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001136">
             <Properties>
@@ -38287,7 +38437,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001140">
             <Properties>
@@ -38389,7 +38544,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001144">
             <Properties>
@@ -38491,7 +38651,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001148">
             <Properties>
@@ -38593,7 +38758,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001152">
             <Properties>
@@ -38695,7 +38865,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001156">
             <Properties>
@@ -38797,7 +38972,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001160">
             <Properties>
@@ -38899,7 +39079,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001164">
             <Properties>
@@ -39001,7 +39186,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001168">
             <Properties>
@@ -39103,7 +39293,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001172">
             <Properties>
@@ -39205,7 +39400,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001176">
             <Properties>
@@ -39307,7 +39507,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001180">
             <Properties>
@@ -39409,7 +39614,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>572.0</X>
+              <Y>128.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001184">
             <Properties>
@@ -58400,7 +58610,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>312.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001740">
             <Properties>
@@ -58503,7 +58718,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>312.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001744">
             <Properties>
@@ -58606,7 +58826,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>312.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001748">
             <Properties>
@@ -60633,7 +60858,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">5</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>1248.0</X>
+              <Y>624.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001812">
             <Properties>
@@ -60736,7 +60966,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">0</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>624.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001816">
             <Properties>
@@ -60874,7 +61109,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>135.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001821">
             <Properties>
@@ -61061,7 +61301,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>135.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001828">
             <Properties>
@@ -61248,7 +61493,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>135.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001835">
             <Properties>
@@ -61435,7 +61685,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>135.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001842">
             <Properties>
@@ -61622,7 +61877,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>135.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001849">
             <Properties>
@@ -61774,7 +62034,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>187.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001855">
             <Properties>
@@ -61877,7 +62142,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>333.0</X>
+              <Y>187.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001859">
             <Properties>
@@ -61980,7 +62250,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>333.0</X>
+              <Y>187.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX001863">
             <Properties>
@@ -67235,7 +67510,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">0</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002016">
             <Properties>
@@ -67372,7 +67652,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002021">
             <Properties>
@@ -67509,7 +67794,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002026">
             <Properties>
@@ -67646,7 +67936,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">2</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>395.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002031">
             <Properties>
@@ -67783,7 +68078,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002036">
             <Properties>
@@ -67920,7 +68220,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">0</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002041">
             <Properties>
@@ -68057,7 +68362,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002046">
             <Properties>
@@ -68194,7 +68504,12 @@ Universitas Muslim Indonesia</string>
             <bool name="AlwaysOnTop">false</bool>
             <token name="Face">3</token>
             <float name="LightInfluence">0.0000</float>
-            <float name="MaxDistance">75.0000</float>
+            <float name="MaxDistance">95.0000</float>
+            <token name="SizingMode">0</token>
+            <Vector2 name="CanvasSize">
+              <X>256.0</X>
+              <Y>239.0</Y>
+            </Vector2>
           </Properties>
           <Item class="TextLabel" referent="RBX002051">
             <Properties>
@@ -75706,7 +76021,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002270">
               <Properties>
@@ -75878,7 +76198,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002276">
               <Properties>
@@ -76050,7 +76375,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002282">
               <Properties>
@@ -76222,7 +76552,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002288">
               <Properties>
@@ -76394,7 +76729,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002294">
               <Properties>
@@ -76566,7 +76906,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002300">
               <Properties>
@@ -76738,7 +77083,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002306">
               <Properties>
@@ -76910,7 +77260,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002312">
               <Properties>
@@ -77082,7 +77437,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002318">
               <Properties>
@@ -81524,7 +81884,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">3</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002446">
               <Properties>
@@ -81661,7 +82026,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">5</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002451">
               <Properties>
@@ -81798,7 +82168,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">5</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002456">
               <Properties>
@@ -81935,7 +82310,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">5</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002461">
               <Properties>
@@ -82072,7 +82452,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">3</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002466">
               <Properties>
@@ -82209,7 +82594,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">0</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002471">
               <Properties>
@@ -82346,7 +82736,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">2</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002476">
               <Properties>
@@ -82483,7 +82878,12 @@ Universitas Muslim Indonesia</string>
               <bool name="AlwaysOnTop">false</bool>
               <token name="Face">0</token>
               <float name="LightInfluence">0.0000</float>
-              <float name="MaxDistance">75.0000</float>
+              <float name="MaxDistance">95.0000</float>
+              <token name="SizingMode">0</token>
+              <Vector2 name="CanvasSize">
+                <X>256.0</X>
+                <Y>128.0</Y>
+              </Vector2>
             </Properties>
             <Item class="TextLabel" referent="RBX002481">
               <Properties>

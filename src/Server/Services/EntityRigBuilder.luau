@@ -165,8 +165,8 @@ local function buildSangPengujiMalam(model: Model): RigParts
 	local leftLegAtt: { SubAttachment } = {}
 	local rightLegAtt: { SubAttachment } = {}
 
-	local bonePale = Color3.fromRGB(116, 108, 102)
-	local boneDark = Color3.fromRGB(92, 84, 78)
+	local bonePale = Color3.fromRGB(168, 158, 144)
+	local boneDark = Color3.fromRGB(122, 112, 102)
 	local bruiseShadow = Color3.fromRGB(58, 48, 52)
 	local coatBlack = Color3.fromRGB(11, 10, 14)
 	local coatInner = Color3.fromRGB(16, 13, 18)
@@ -292,7 +292,7 @@ local function buildSangPengujiMalam(model: Model): RigParts
 		nil,
 		false
 	)
-	addSub(torsoAtt, sternum, CFrame.new(0, 0.56, -0.48))
+	addSub(torsoAtt, sternum, CFrame.new(0, 0.56, -0.54))
 
 	for ri = 1, 6 do
 		local ribY = 1.24 - ri * 0.34
@@ -301,7 +301,7 @@ local function buildSangPengujiMalam(model: Model): RigParts
 		local ribL = createPart(
 			model,
 			"RibL_" .. tostring(ri),
-			Vector3.new(ribLen, 0.13, 0.16),
+			Vector3.new(ribLen, 0.14, 0.18),
 			bonePale,
 			Enum.Material.Slate,
 			0,
@@ -311,13 +311,13 @@ local function buildSangPengujiMalam(model: Model): RigParts
 		addSub(
 			torsoAtt,
 			ribL,
-			CFrame.new(-ribSpread, ribY, -0.34)
+			CFrame.new(-ribSpread, ribY, -0.46)
 				* CFrame.Angles(math.rad(14), math.rad(-26), math.rad(-14))
 		)
 		local ribR = createPart(
 			model,
 			"RibR_" .. tostring(ri),
-			Vector3.new(ribLen, 0.13, 0.16),
+			Vector3.new(ribLen, 0.14, 0.18),
 			bonePale,
 			Enum.Material.Slate,
 			0,
@@ -327,7 +327,7 @@ local function buildSangPengujiMalam(model: Model): RigParts
 		addSub(
 			torsoAtt,
 			ribR,
-			CFrame.new(ribSpread, ribY, -0.34)
+			CFrame.new(ribSpread, ribY, -0.46)
 				* CFrame.Angles(math.rad(14), math.rad(26), math.rad(14))
 		)
 	end
@@ -1159,18 +1159,18 @@ local function buildManekinPenyiaran(model: Model): RigParts
 	)
 	addSub(headAtt, facePlate, CFrame.new(0, -0.02, -0.44))
 
-	-- Vertical bleeding dark fracture down the faceless visage
+	-- Delicate bleeding hairline fracture down the pale fiberglass face + sunken void eye sockets
 	local fractureParts = {
-		{ x = 0.04, y = 0.38, z = -0.62, w = 0.06, h = 0.46, rz = -8 },
-		{ x = 0.0, y = 0.02, z = -0.64, w = 0.07, h = 0.44, rz = 11 },
-		{ x = -0.05, y = -0.34, z = -0.61, w = 0.055, h = 0.42, rz = -10 },
+		{ x = 0.05, y = 0.38, z = -0.62, w = 0.028, h = 0.44, rz = -8 },
+		{ x = 0.0, y = 0.02, z = -0.64, w = 0.032, h = 0.40, rz = 11 },
+		{ x = -0.05, y = -0.32, z = -0.61, w = 0.026, h = 0.38, rz = -10 },
 	}
 	for fi, fp in ipairs(fractureParts) do
 		local frac = createPart(
 			model,
 			"VerticalFracture_" .. tostring(fi),
-			Vector3.new(fp.w, fp.h, 0.08),
-			Color3.fromRGB(12, 4, 6),
+			Vector3.new(fp.w, fp.h, 0.06),
+			Color3.fromRGB(16, 4, 6),
 			Enum.Material.Slate,
 			0,
 			nil,
@@ -1183,20 +1183,24 @@ local function buildManekinPenyiaran(model: Model): RigParts
 		local bleed = createPart(
 			model,
 			"BleedingSeam_" .. tostring(bi),
-			Vector3.new(0.11, 0.56, 0.06),
+			Vector3.new(0.045, 0.46, 0.05),
 			bloodCrack,
 			Enum.Material.Slate,
 			0,
 			nil,
 			false
 		)
-		addSub(headAtt, bleed, CFrame.new(if bi == 1 then 0.03 else -0.04, 0.22 - bi * 0.3, -0.63))
+		addSub(
+			headAtt,
+			bleed,
+			CFrame.new(if bi == 1 then 0.04 else -0.04, 0.20 - bi * 0.28, -0.625)
+		)
 	end
 
 	local socketL = createPart(
 		model,
 		"SocketL",
-		Vector3.new(0.32, 0.16, 0.24),
+		Vector3.new(0.28, 0.26, 0.24),
 		Color3.fromRGB(4, 2, 5),
 		Enum.Material.SmoothPlastic,
 		0,
@@ -1206,20 +1210,20 @@ local function buildManekinPenyiaran(model: Model): RigParts
 	local socketR = createPart(
 		model,
 		"SocketR",
-		Vector3.new(0.32, 0.16, 0.24),
+		Vector3.new(0.28, 0.26, 0.24),
 		Color3.fromRGB(4, 2, 5),
 		Enum.Material.SmoothPlastic,
 		0,
 		Enum.PartType.Ball,
 		false
 	)
-	addSub(headAtt, socketL, CFrame.new(-0.26, 0.1, -0.54))
-	addSub(headAtt, socketR, CFrame.new(0.26, 0.1, -0.54))
+	addSub(headAtt, socketL, CFrame.new(-0.25, 0.1, -0.54))
+	addSub(headAtt, socketR, CFrame.new(0.25, 0.1, -0.54))
 
 	local eyeSlitL = createPart(
 		model,
 		"EyeSlitL",
-		Vector3.new(0.36, 0.075, 0.14),
+		Vector3.new(0.26, 0.06, 0.12),
 		Color3.fromRGB(2, 1, 3),
 		Enum.Material.SmoothPlastic,
 		0,
@@ -1229,7 +1233,7 @@ local function buildManekinPenyiaran(model: Model): RigParts
 	local eyeSlitR = createPart(
 		model,
 		"EyeSlitR",
-		Vector3.new(0.36, 0.075, 0.14),
+		Vector3.new(0.26, 0.06, 0.12),
 		Color3.fromRGB(2, 1, 3),
 		Enum.Material.SmoothPlastic,
 		0,

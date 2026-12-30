@@ -814,7 +814,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		"ToastBanner",
 		screenGui,
 		UDim2.fromOffset(420, 56),
-		UDim2.new(0.5, 0, 0, 18),
+		UDim2.new(0.5, 0, 0, 218),
 		Vector2.new(0.5, 0)
 	)
 	toastPanel.Visible = false

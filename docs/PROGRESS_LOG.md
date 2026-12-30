@@ -207,5 +207,6 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
 - **Hasil CI 6-Tahap (`bash scripts/ci_verify.sh` — PASS bersih):**
   - `stylua --check`, `selene src`, `rojo sourcemap` + `luau-analyze --mode=strict`, `lune run tests/run_all.luau` (**`35/35 PASSED`, `0 FAILED`**), `rojo build` (`.rbxl` & `.rbxlx`), serta `python3 tests/verify_rbxlx.py` semuanya lulus bersih.
 - **Gerbang Berikutnya:**
-  - [ ] Live Roblox Studio visual QA check untuk interior realistis, 2 rig entitas 3D, dan 3D camera-space jumpscare sebelum membuka **Fase 2** (*Mode Cerita 4 Bab "Tragedi Skripsi 1998"*).
+  - [x] Live Roblox Studio visual QA check (`v2.0.0-Fase1.1`): ditemukan & diperbaiki `SurfaceGui.CanvasSize` 1:1 (menghilangkan regangan font spanduk/papan nama), penyesuaian jarak `LUNGE_END_STUDS = 2.75` + lampu depan `Jumpscare3DController` agar bebas *near-clip*, pemindahan `ToastBanner` ke `Y = 218` (bebas tumpang tindih `ObjectivePanel`), penonjolan tulang rusuk `SangPengujiMalam` & penghalusan retak wajah `ManekinPenyiaran`, serta penambahan tombol QA `11. Lihat Hantu 3D`.
+  - [ ] Siap masuk ke **Fase 2** (*Mode Cerita 4 Bab "Tragedi Skripsi 1998" + Bank Soal Acak + 2 Ending*) saat diarahkan pengguna.
 

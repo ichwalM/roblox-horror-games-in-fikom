@@ -264,14 +264,76 @@ function CodingPuzzleService.handleSubmit(
 			elseif payload.terminalId == "EXIT-01" then
 				targetPos = Vector3.new(-32, 3.5, 76)
 			elseif payload.terminalId == "EXTERIOR_VIEW" then
-				targetPos = Vector3.new(-16, 4.5, 44)
+				targetPos = Vector3.new(-24, 6.0, 82)
+			elseif payload.terminalId == "INSPECT_GHOSTS" then
+				if
+					DEPS.entityAIService
+					and typeof(DEPS.entityAIService.banishAll) == "function"
+				then
+					DEPS.entityAIService.banishAll(600)
+				end
+				if
+					DEPS.mapControllers
+					and DEPS.mapControllers.Lighting
+					and typeof(DEPS.mapControllers.Lighting.setRoomLight) == "function"
+				then
+					DEPS.mapControllers.Lighting.setRoomLight(
+						Constants.Rooms.F1_WS_WorkingSpace,
+						true
+					)
+				end
+				local st = DEPS.playerStateService.getState(player.UserId)
+				if st then
+					st.status = Constants.PlayerStatuses.Alive
+					st.battery = 100
+					st.sanity = 100
+				end
+				local rigMod = script.Parent:FindFirstChild("EntityRigBuilder")
+				if rigMod and rigMod:IsA("ModuleScript") then
+					local okRig, rigBuilder: any = pcall(require, rigMod)
+					if okRig and rigBuilder then
+						local p1 = Vector3.new(23.5, 3.35, -36.0)
+						local p2 = Vector3.new(31.5, 2.75, -36.0)
+						local r1 = rigBuilder.createRig(
+							"QA_Showcase_Stalker",
+							Constants.Entities.SangPengujiMalam,
+							p1
+						)
+						local r2 = rigBuilder.createRig(
+							"QA_Showcase_Manekin",
+							Constants.Entities.ManekinPenyiaran,
+							p2
+						)
+						rigBuilder.updateRigPose(
+							r1,
+							Constants.Entities.SangPengujiMalam,
+							p1,
+							math.pi,
+							"Hunt",
+							0.35,
+							false
+						)
+						rigBuilder.updateRigPose(
+							r2,
+							Constants.Entities.ManekinPenyiaran,
+							p2,
+							math.pi,
+							"WeepingStalk",
+							0.35,
+							false
+						)
+					end
+				end
+				targetPos = Vector3.new(27.5, 3.5, -24.0)
 			end
 		end
 		if targetPos and player.Character then
 			local hrp = player.Character:FindFirstChild("HumanoidRootPart")
 			if hrp and hrp:IsA("BasePart") then
 				if payload.terminalId == "EXTERIOR_VIEW" then
-					hrp.CFrame = CFrame.lookAt(targetPos, Vector3.new(-16, 18, 10))
+					hrp.CFrame = CFrame.lookAt(targetPos, Vector3.new(-8, 22, 10))
+				elseif payload.terminalId == "INSPECT_GHOSTS" then
+					hrp.CFrame = CFrame.lookAt(targetPos, Vector3.new(27.5, 4.2, -36.0))
 				else
 					hrp.CFrame = CFrame.new(targetPos)
 				end
