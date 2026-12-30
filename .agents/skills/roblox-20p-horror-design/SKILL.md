@@ -7,17 +7,15 @@ description: 20-player cooperative horror design guide for MALAM DI GEDUNG FIKOM
 
 Use this skill when designing or modifying gameplay balance, map flow, monsters, objectives, or UI for **MALAM DI GEDUNG FIKOM**.
 
-## Core Pillars
+## Core Pillars (`v2.0.0` FIKOM UMI Makassar)
 
-1. **4-Floor Gedung FIKOM Layout**:
-   - `B1` (`Basement_B1`): `B1_Archive`, `B1_Darkroom`, `B1_Electrical`, `B1_CanteenMusholla`, `B1_ParkingShutter`
-   - `F1` (`Floor1_LobbyTUAuditorium`): `F1_MainLobby`, `F1_TataUsaha`, `F1_Auditorium`, `F1_SecurityCCTV`, `F1_Corridor`, `F1_Restroom`
-   - `F2` (`Floor2_ClassesAndLabs`): `F2_Classroom201`, `F2_Classroom202`, `F2_Classroom203`, `F2_MultimediaLab`, `F2_ThesisDefenseRoom`, `F2_VoidBalcony`
-   - `F3` (`Floor3_BroadcastingWing`): `F3_TVGreenScreenStudio`, `F3_MasterControlRoom`, `F3_FikomFMRadio`, `F3_EmergencyStair`
-2. **Anti-Zerg Crowd-Noise Heat**: Discourage >5-player blobs by escalating local noise heat when players crowd, sprint, or stack lights. Direct "Sang Penguji Malam" toward high-heat wings so squads split organically across B1–F3.
-3. **Scaling Across N = 1..20**: Always derive objective counts, timers, speeds, and sanity parameters from `BalanceConfig.getMatchScaling(playerCount)` so solo QA runs and 20-player lobbies both play smoothly.
-4. **Dual Threats**:
-   - *Sang Penguji Malam*: acoustic/heat-driven hunter patrolling corridors and responding to breakers, doors, and radio broadcasts.
-   - *Manekin Penyiaran*: gaze-reactive threat near broadcast/studio spaces using server-validated dot-product sight checks.
-5. **No Dead-Time Loop**: Downed players have bleed-out and revive windows; eliminated players switch to CCTV viewing with rate-limited tactical pings.
-6. **Network & Mobile Discipline**: Batch replication at <= 10Hz (`< 28 KB/s` per client), keep flashlight aim on `UnreliableRemoteEvent`, preserve readable shadow detail for mobile screens, and use authentic Indonesian campus signage.
+1. **Authentic 4-Floor FIKOM UMI Makassar Architecture**:
+   - `F1` (`Floor1_DekanatWS`, Active High-Fidelity): 29 canonical rooms (`F1_OS_West`, `F1_OS_Front`, `F1_GZ_West`, `F1_GZ_East`, `F1_DS_Dean`, `F1_WS_WorkingSpace`, `F1_ER1_Logistics`, `F1_ER2_Archive`, `F1_PR_Musholla`, `F1_LR_Lecturer`, etc.) + exterior 4-story cantilevered facade.
+   - `F2` (`Floor2_ICLabs`), `F3` (`Floor3_AulaKelasLibrary`), `F4` (`Floor4_Classrooms`): structural hooks reserved for subsequent focused waves.
+2. **Build Pelan-Pelan Tapi Maksimal (Maximum Visual & Horror Realism)**:
+   - Leverage capable desktop GPU hardware (`GlobalShadows = true`, layered atmospheric fog, realistic marble/brick/concrete roughness & reflectance, localized spotlights, dust motes, exposed hanging wires, bloody/aged horror decals, emergency strobe cones) without hurting smooth 20P performance.
+   - Make ghosts genuinely terrifying & uncanny (`Sang Penguji Malam` gaunt elongated corpse-lecturer + articulated clawed fingers, sunken hollow sockets, pale cracked skull, tattered academic toga; `Manekin Sistem` fractured porcelain/fiberglass test dummy with asymmetrical twisted spine & head-snap poses).
+3. **4-Act Story Progression (*Tragedi Skripsi 1998* — Fase 2)**:
+   - Bab 1 (Multiple Choice, `WS`/Dekanat) -> Bab 2 (Code Blocks + Co-op Clue, `Prodi`/`ER1`) -> Bab 3 (Free Typing / Debugging + Stabilizer Breakers/Fuses, `LR`/`EL`) -> Bab 4 (Final Skripsi 1998 Compile in `ER2`) + Normal Ending vs True Ending (`>= 6/12` Thesis Tapes).
+4. **Anti-Zerg Crowd-Noise Heat & Scaling (`N = 1..20`)**: Discourage >5-player blobs via `CrowdNoiseHeat` + `SquadSanityAura`, always deriving scaling from `BalanceConfig.getMatchScaling(playerCount)`.
+5. **No Dead-Time Loop & Network Discipline**: Downed teammates have 45s revive windows; spectators operate 16 WITA CCTV cameras (`CAM-01`..`CAM-16`). Keep `PlayerVitalsSync` `< 6 KB/s` (`VitalsCodec`) and total active 20P egress `< 28 KB/s`.

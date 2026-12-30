@@ -429,10 +429,53 @@ def encode_tags(tags: list[str]) -> str:
     return base64.b64encode(b"\x00".join(t.encode("utf-8") for t in tags)).decode("ascii")
 
 
+def rot_x(deg: float) -> tuple[float, ...]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return (1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c)
+
+
 def rot_y(deg: float) -> tuple[float, ...]:
     r = math.radians(deg)
     c, s = math.cos(r), math.sin(r)
     return (c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c)
+
+
+def rot_z(deg: float) -> tuple[float, ...]:
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return (c, -s, 0.0, s, c, 0.0, 0.0, 0.0, 1.0)
+
+
+def mat_mul(a: tuple[float, ...], b: tuple[float, ...]) -> tuple[float, ...]:
+    return (
+        a[0] * b[0] + a[1] * b[3] + a[2] * b[6],
+        a[0] * b[1] + a[1] * b[4] + a[2] * b[7],
+        a[0] * b[2] + a[1] * b[5] + a[2] * b[8],
+        a[3] * b[0] + a[4] * b[3] + a[5] * b[6],
+        a[3] * b[1] + a[4] * b[4] + a[5] * b[7],
+        a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
+        a[6] * b[0] + a[7] * b[3] + a[8] * b[6],
+        a[6] * b[1] + a[7] * b[4] + a[8] * b[7],
+        a[6] * b[2] + a[7] * b[5] + a[8] * b[8],
+    )
+
+
+def rot_xyz(rx_deg: float, ry_deg: float, rz_deg: float) -> tuple[float, ...]:
+    return mat_mul(rot_y(ry_deg), mat_mul(rot_x(rx_deg), rot_z(rz_deg)))
+
+
+def cf_point(
+    origin: tuple[float, float, float],
+    rot: tuple[float, ...],
+    local: tuple[float, float, float],
+) -> tuple[float, float, float]:
+    lx, ly, lz = local
+    return (
+        origin[0] + rot[0] * lx + rot[1] * ly + rot[2] * lz,
+        origin[1] + rot[3] * lx + rot[4] * ly + rot[5] * lz,
+        origin[2] + rot[6] * lx + rot[7] * ly + rot[8] * lz,
+    )
 
 
 def look_at(px: float, py: float, pz: float, tx: float, ty: float, tz: float) -> tuple[float, ...]:
@@ -535,6 +578,8 @@ def part(
     rot: tuple[float, ...] | None = None,
     collide: bool = True,
     shadow: bool | None = None,
+    anchored: bool = True,
+    massless: bool = False,
     trans: float = 0.0,
     refl: float = 0.0,
     tags: list[str] | None = None,
@@ -542,11 +587,13 @@ def part(
     it = ET.SubElement(parent, "Item", {"class": cls, "referent": refs.next()})
     pr = ET.SubElement(it, "Properties")
     p_str(pr, "Name", name)
-    p_bool(pr, "Anchored", True)
+    p_bool(pr, "Anchored", anchored)
     p_bool(pr, "CanCollide", collide)
     p_bool(pr, "CanQuery", collide or bool(tags))
     p_bool(pr, "CanTouch", bool(tags) or cls == "SpawnLocation")
     p_bool(pr, "CastShadow", collide if shadow is None else shadow)
+    if massless:
+        p_bool(pr, "Massless", True)
     p_cf(pr, "CFrame", pos[0], pos[1], pos[2], rot)
     p_vec3(pr, "size", size[0], size[1], size[2])
     p_tok(pr, "Material", MAT.get(mat, MAT["Concrete"]))
@@ -1003,6 +1050,23 @@ def build_shelf_rack(f1: ET.Element, refs: Refs, st: Stats, name: str, x: float,
         part(f1, refs, st, f"{name}_Box_{int(sy)}", (x, sy + 0.9, z - d * 0.2), (w * 0.7, 1.4, 3.0), (146, 128, 98), "Fabric", shadow=False)
 
 
+def weld(
+    parent: ET.Element,
+    refs: Refs,
+    name: str,
+    part0_ref: str,
+    part1_ref: str,
+    c0_xyz: tuple[float, float, float],
+) -> None:
+    it = ET.SubElement(parent, "Item", {"class": "Weld", "referent": refs.next()})
+    pr = ET.SubElement(it, "Properties")
+    p_str(pr, "Name", name)
+    p_cf(pr, "C0", c0_xyz[0], c0_xyz[1], c0_xyz[2])
+    p_cf(pr, "C1", 0.0, 0.0, 0.0)
+    ET.SubElement(pr, "Ref", {"name": "Part0"}).text = part0_ref
+    ET.SubElement(pr, "Ref", {"name": "Part1"}).text = part1_ref
+
+
 def build_light_fixture(
     f1: ET.Element,
     refs: Refs,
@@ -1022,6 +1086,208 @@ def build_light_fixture(
     else:
         bar = part(f1, refs, st, name, (x, CLEAR_H - 0.7, z), (6.0, 0.4, 1.1), rgb, "Neon", collide=False, shadow=False, tags=["FikomLightFixture"])
     point_light(bar, refs, st, rgb, bright, rng, shadows=shadows)
+
+
+def build_door_with_hardware(
+    f1: ET.Element,
+    refs: Refs,
+    st: Stats,
+    did: str,
+    dx: float,
+    dz: float,
+    dw: float,
+    rot_deg: float,
+):
+    """Build FikomDoor leaf with welded brushed-steel lever handles & kickplates plus structural jambs."""
+    r = rot_y(rot_deg)
+    origin = (dx, 4.75, dz)
+    w_leaf = dw - 0.3
+    door_el = part(
+        f1, refs, st, did, origin, (w_leaf, 9.5, 0.7), DARK_TEAK, "Wood", rot=r, tags=["FikomDoor"]
+    )
+    door_ref = door_el.attrib["referent"]
+
+    # Stationary structural door frame jambs, header lintel & latch strike plate
+    jamb_col = (34, 38, 42)
+    part(f1, refs, st, f"{did}_JambL", cf_point(origin, r, (-dw / 2.0 + 0.12, 0.0, 0.0)), (0.32, 9.6, 1.85), jamb_col, "Metal", rot=r, collide=False, shadow=False)
+    part(f1, refs, st, f"{did}_JambR", cf_point(origin, r, (dw / 2.0 - 0.12, 0.0, 0.0)), (0.32, 9.6, 1.85), jamb_col, "Metal", rot=r, collide=False, shadow=False)
+    part(f1, refs, st, f"{did}_Header", cf_point(origin, r, (0.0, 4.88, 0.0)), (dw + 0.35, 0.36, 1.85), jamb_col, "Metal", rot=r, collide=False, shadow=False)
+    part(f1, refs, st, f"{did}_Strike", cf_point(origin, r, (dw / 2.0 - 0.28, -0.90, 0.0)), (0.10, 0.70, 0.48), SILVER_STEEL, "Metal", rot=r, collide=False, shadow=False)
+
+    # Door-mounted metallic kickplates & steel lever handles (welded to swing cleanly with door leaf)
+    kick_w = max(1.6, w_leaf - 0.45)
+    latch_x = w_leaf * 0.5 - 0.68
+    lever_x = latch_x - 0.22
+    for side_lbl, z_sign in (("F", 1.0), ("B", -1.0)):
+        kick_off = (0.0, -4.08, z_sign * 0.38)
+        kick_el = part(
+            door_el, refs, st, f"{did}_Kick{side_lbl}", cf_point(origin, r, kick_off),
+            (kick_w, 1.20, 0.06), (146, 152, 158), "Metal", rot=r,
+            collide=False, shadow=False, anchored=False, massless=True, refl=0.18,
+        )
+        weld(door_el, refs, f"{did}_WeldKick{side_lbl}", door_ref, kick_el.attrib["referent"], kick_off)
+
+        esc_off = (latch_x, -0.92, z_sign * 0.38)
+        esc_el = part(
+            door_el, refs, st, f"{did}_Esc{side_lbl}", cf_point(origin, r, esc_off),
+            (0.32, 0.92, 0.06), SILVER_STEEL, "Metal", rot=r,
+            collide=False, shadow=False, anchored=False, massless=True, refl=0.22,
+        )
+        weld(door_el, refs, f"{did}_WeldEsc{side_lbl}", door_ref, esc_el.attrib["referent"], esc_off)
+
+        lev_off = (lever_x, -0.82, z_sign * 0.52)
+        lev_el = part(
+            door_el, refs, st, f"{did}_Lever{side_lbl}", cf_point(origin, r, lev_off),
+            (0.76, 0.15, 0.16), SILVER_STEEL, "Metal", rot=r,
+            collide=False, shadow=False, anchored=False, massless=True, refl=0.28,
+        )
+        weld(door_el, refs, f"{did}_WeldLev{side_lbl}", door_ref, lev_el.attrib["referent"], lev_off)
+
+
+def build_exit_sign(
+    f1: ET.Element,
+    refs: Refs,
+    st: Stats,
+    name: str,
+    pos: tuple[float, float, float],
+    rot_deg: float,
+    face: str,
+    sub_label: str = "EXIT  ▼",
+):
+    """Backlit emergency KELUAR / EXIT sign mounted above corridor doors (zero physics/light cost)."""
+    r = rot_y(rot_deg)
+    part(f1, refs, st, f"{name}_Box", pos, (3.8, 1.15, 0.36), STEEL_BLACK, "Metal", rot=r, collide=False, shadow=False)
+    panel = part(f1, refs, st, name, pos, (3.5, 0.92, 0.42), (34, 198, 96), "Neon", rot=r, collide=False, shadow=False)
+    sign_gui(panel, refs, st, face, "KELUAR", sub_label, (8, 42, 22), (232, 255, 236), (118, 255, 152))
+
+
+def build_horror_campus_details(f1: ET.Element, refs: Refs, st: Stats):
+    """Abandoned F1 Makassar campus horror dressing (all collide=False, shadow=False, untagged)."""
+    det = folder(f1, refs, "HorrorCampusDetails_F1")
+
+    # 1. Hanging black power cables & dislodged/dark ceiling tiles (DeanCorridor, ER1, ER2, LR)
+    hanging_cables = [
+        ("Cable_DeanN", -46.0, -54.0, 4.2, 12.0, -16.0),
+        ("Cable_DeanM", -37.5, -30.0, 3.6, -14.0, 18.0),
+        ("Cable_DeanS", -45.5, -8.0, 4.5, 10.0, 14.0),
+        ("Cable_ER1_A", 55.0, -8.0, 3.8, -12.0, -14.0),
+        ("Cable_ER1_B", 69.0, 4.5, 4.4, 16.0, 10.0),
+        ("Cable_ER2_A", 84.5, -12.5, 3.7, -10.0, 15.0),
+        ("Cable_ER2_B", 95.5, 2.5, 4.1, 14.0, -12.0),
+        ("Cable_LR_A", 112.0, 8.0, 4.0, 12.0, 14.0),
+        ("Cable_LR_B", 136.0, 36.0, 4.6, -15.0, -12.0),
+        ("Cable_LR_C", 122.0, 66.0, 3.9, 10.0, -16.0),
+    ]
+    for cname, cx, cz, drop_len, rx_d, rz_d in hanging_cables:
+        part(det, refs, st, f"{cname}_JBox", (cx, CLEAR_H - 0.25, cz), (0.9, 0.45, 0.9), STEEL_BLACK, "Metal", collide=False, shadow=False)
+        crot = rot_xyz(rx_d, 0.0, rz_d)
+        top_len = drop_len * 0.56
+        bot_len = drop_len * 0.48
+        p1 = cf_point((cx, CLEAR_H - 0.35, cz), crot, (0.0, -top_len * 0.5, 0.0))
+        part(det, refs, st, f"{cname}_Seg1", p1, (0.20, top_len, 0.20), (16, 18, 22), "Fabric", rot=crot, collide=False, shadow=False)
+        tip_anchor = cf_point((cx, CLEAR_H - 0.35, cz), crot, (0.0, -top_len, 0.0))
+        crot2 = rot_xyz(-rx_d * 0.6, 22.0, -rz_d * 0.7)
+        p2 = cf_point(tip_anchor, crot2, (0.0, -bot_len * 0.5, 0.0))
+        part(det, refs, st, f"{cname}_Seg2", p2, (0.16, bot_len, 0.16), (20, 22, 26), "Fabric", rot=crot2, collide=False, shadow=False)
+        p_tip = cf_point(tip_anchor, crot2, (0.0, -bot_len, 0.0))
+        part(det, refs, st, f"{cname}_Copper", p_tip, (0.22, 0.24, 0.22), (162, 102, 48), "Metal", rot=crot2, collide=False, shadow=False)
+
+    dislodged_tiles = [
+        ("Tile_Dean_1", -42.0, 14.3, -46.0, 14.0, 8.0, -18.0),
+        ("Tile_Dean_2", -41.0, 14.2, -16.0, -16.0, -12.0, 12.0),
+        ("Tile_ER1_1", 60.0, 14.25, -4.0, 18.0, 15.0, -10.0),
+        ("Tile_ER2_1", 90.0, 14.2, -6.0, -14.0, 20.0, 16.0),
+        ("Tile_LR_1", 126.0, 14.3, 18.0, 12.0, -10.0, 18.0),
+        ("Tile_LR_2", 132.0, 14.2, 54.0, -15.0, 14.0, -14.0),
+    ]
+    for tname, tx, ty, tz, rx_d, ry_d, rz_d in dislodged_tiles:
+        part(det, refs, st, f"{tname}_Gap", (tx, CLEAR_H - 0.05, tz), (4.2, 0.2, 4.2), (10, 12, 14), "SmoothPlastic", collide=False, shadow=False)
+        part(det, refs, st, tname, (tx, ty, tz), (3.9, 0.16, 3.9), (38, 40, 38), "Plaster", rot=rot_xyz(rx_d, ry_d, rz_d), collide=False, shadow=False)
+    for fi, (fx, fz, fy_rot) in enumerate([(-49.2, -44.0, 28.0), (51.0, -15.2, -35.0), (107.0, 42.0, 18.0)]):
+        part(det, refs, st, f"FallenTileShard_{fi}", (fx, 0.24, fz), (2.6, 0.14, 2.2), (46, 46, 42), "Plaster", rot=rot_y(fy_rot), collide=False, shadow=False)
+
+    # 2. Glowing faint blue/amber error-screen monitors on desks (WorkingSpace, AR_Admin, ProdiTI/SI)
+    error_monitors = [
+        ("ErrMon_WS_Blue", 25.2, 3.65, -22.2, 14.0, (34, 84, 152), "Back", "BSOD 0x0000DEAD", "CRITICAL_PROCESS_DIED"),
+        ("ErrMon_WS_Amber", 32.8, 3.65, -6.2, -18.0, (176, 102, 28), "Back", "KERNEL PANIC", "POWER_SURGE // 23:45"),
+        ("ErrMon_AR_1", -20.5, 4.95, 2.2, 0.0, (34, 84, 152), "Back", "CAM-09 OFFLINE", "ERR_SIGNAL_LOST"),
+        ("ErrMon_AR_2", -13.5, 4.95, 2.2, 0.0, (176, 102, 28), "Back", "LOCKDOWN OVERRIDE", "AUTH_FAIL_23:45"),
+        ("ErrMon_AR_3", -5.5, 4.95, 2.2, 0.0, (34, 84, 152), "Back", "NO CARRIER", "FEED_CORRUPTED"),
+        ("ErrMon_TI_1", 110.2, 3.9, -56.6, 12.0, (34, 84, 152), "Back", "SEGFAULT (11)", "THREAD_LOCKED"),
+        ("ErrMon_TI_2", 106.2, 3.9, -42.6, -10.0, (176, 102, 28), "Back", "COMPILE HALT", "PIN_PRODI_ERR"),
+        ("ErrMon_SI_1", 130.2, 3.9, -56.6, -12.0, (176, 102, 28), "Back", "DEADLOCK DETECTED", "DB_TIMEOUT"),
+        ("ErrMon_SI_2", 126.2, 3.9, -42.6, 10.0, (34, 84, 152), "Back", "0xC000021A", "SYSTEM_HALTED"),
+    ]
+    for ename, ex, ey, ez, erot, ergb, eface, etitle, esub in error_monitors:
+        mr = rot_y(erot)
+        part(det, refs, st, f"{ename}_Stand", (ex, ey - 0.65, ez), (0.6, 0.55, 0.5), STEEL_BLACK, "Metal", rot=mr, collide=False, shadow=False)
+        part(det, refs, st, f"{ename}_Bezel", (ex, ey, ez), (2.45, 1.50, 0.22), STEEL_BLACK, "SmoothPlastic", rot=mr, collide=False, shadow=False)
+        scr = part(det, refs, st, ename, cf_point((ex, ey, ez), mr, (0.0, 0.0, 0.08)), (2.25, 1.32, 0.14), ergb, "Neon", rot=mr, collide=False, shadow=False, trans=0.14)
+        sign_gui(scr, refs, st, eface, etitle, esub, (12, 20, 32) if ergb[2] > ergb[0] else (32, 18, 8), (206, 232, 255), ergb)
+
+    # 3. Dark grime / oil / rust stain slabs near ER1_Logistics & ER2_Archive
+    stain_specs = [
+        ("Stain_ER1_Oil1", 52.5, 0.20, -10.5, 6.2, 0.04, 4.8, (22, 20, 18), "Slate", 0.28, 18.0),
+        ("Stain_ER1_Rust1", 61.5, 0.20, -14.8, 5.4, 0.04, 3.6, (66, 32, 20), "CorrodedMetal", 0.34, -12.0),
+        ("Stain_ER1_Grime1", 68.0, 0.20, -2.5, 7.0, 0.04, 5.2, (32, 34, 28), "Slate", 0.38, 25.0),
+        ("Stain_ER1_Door", 49.8, 0.20, -4.0, 3.8, 0.04, 4.4, (26, 24, 22), "Slate", 0.32, 6.0),
+        ("Stain_ER2_Oil1", 80.5, 0.20, -13.5, 5.6, 0.04, 4.2, (20, 20, 22), "Slate", 0.30, -20.0),
+        ("Stain_ER2_Rust1", 92.0, 0.20, -7.5, 4.8, 0.04, 6.2, (64, 30, 20), "CorrodedMetal", 0.36, 14.0),
+        ("Stain_ER2_Grime1", 99.5, 0.20, 3.0, 5.0, 0.04, 4.6, (30, 32, 28), "Slate", 0.36, -8.0),
+        # Lower wall damp/rust streaks
+        ("WallRust_ER1_N", 58.0, 1.8, -17.05, 8.5, 3.2, 0.12, (62, 32, 22), "CorrodedMetal", 0.42, 0.0),
+        ("WallGrime_ER1_W", 48.95, 1.6, 3.5, 0.12, 2.8, 7.2, (28, 30, 26), "Slate", 0.42, 0.0),
+        ("WallRust_ER2_N", 90.0, 1.9, -17.05, 10.0, 3.4, 0.12, (58, 30, 22), "CorrodedMetal", 0.42, 0.0),
+    ]
+    for sname, sx, sy, sz, sw, sh, sd, srgb, smat, strans, srot in stain_specs:
+        part(det, refs, st, sname, (sx, sy, sz), (sw, sh, sd), srgb, smat, rot=rot_y(srot), collide=False, shadow=False, trans=strans)
+
+    # 4. Heavy braided server cable trunks + red/green rack status LEDs in ER2_Archive
+    # Overhead steel cable tray & braided trunks linking ER2_ServerA (82,-10), ER2_ServerB (98,-10), RADIO-FIKOM-FM (88,2)
+    part(det, refs, st, "ER2_TrayCross", (90.0, 9.1, -10.0), (20.0, 0.35, 1.8), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(det, refs, st, "ER2_TrayDropA", (82.0, 9.1, -4.0), (1.4, 0.35, 13.0), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(det, refs, st, "ER2_TrayDropB", (98.0, 9.1, -4.0), (1.4, 0.35, 13.0), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    part(det, refs, st, "ER2_TrayRadio", (90.0, 9.1, 2.0), (17.5, 0.35, 1.4), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    # Thick braided cable trunks (CorrodedMetal/Fabric dark charcoal)
+    for bi, (bx, by, bz, bsz, brot) in enumerate([
+        (90.0, 8.85, -10.0, (19.0, 0.55, 0.85), 0.0),
+        (82.0, 8.85, -4.0, (0.75, 0.55, 12.6), 0.0),
+        (98.0, 8.85, -4.0, (0.75, 0.55, 12.6), 0.0),
+        (88.0, 6.6, 1.2, (0.75, 4.8, 0.75), 0.0),
+        (82.6, 5.4, -14.8, (0.65, 6.8, 0.65), 0.0),
+        (97.4, 5.4, -14.8, (0.65, 6.8, 0.65), 0.0),
+        (85.0, 0.34, -3.5, (0.85, 0.42, 12.5), 24.0),
+        (93.0, 0.34, -3.5, (0.85, 0.42, 12.5), -24.0),
+    ]):
+        part(det, refs, st, f"ER2_BraidedTrunk_{bi}", (bx, by, bz), bsz, (20, 22, 26), "CorrodedMetal", rot=rot_y(brot), collide=False, shadow=False)
+
+    # Dense red/green blinking-style rack status LEDs on ER2_ServerA, ER2_ServerB, and RADIO-FIKOM-FM
+    for ri, rx in enumerate((82.0, 98.0)):
+        for row in range(8):
+            ly = 1.6 + row * 0.82
+            for col in range(3):
+                lz = -14.5 + col * 4.5
+                is_red = ((ri + row + col) % 3 == 0)
+                led_rgb = (212, 32, 38) if is_red else (42, 212, 96)
+                part(det, refs, st, f"ER2_RackLED_{ri}_{row}_{col}", (rx - 1.38, ly, lz), (0.14, 0.16, 0.36), led_rgb, "Neon", collide=False, shadow=False)
+                part(det, refs, st, f"ER2_RackLEDE_{ri}_{row}_{col}", (rx + 1.38, ly, lz), (0.14, 0.16, 0.36), led_rgb, "Neon", collide=False, shadow=False)
+    for ci, cx_off in enumerate((-3.4, -1.8, -0.2, 1.4, 3.0)):
+        led_rgb = (212, 32, 38) if ci % 2 == 0 else (42, 212, 96)
+        part(det, refs, st, f"ER2_RadioLED_{ci}", (88.0 + cx_off, 3.9, 4.15), (0.35, 0.20, 0.12), led_rgb, "Neon", collide=False, shadow=False)
+
+    # 5. Backlit emergency KELUAR / EXIT signs above main corridor & wing doors
+    exit_signs = [
+        ("ExitSign_DeanDoor", -52.4, 10.4, -52.0, 90.0, "Left", "KORIDOR  ▼"),
+        ("ExitSign_DeanSouth", -42.0, 10.4, 7.6, 0.0, "Front", "KELUAR  ▼"),
+        ("ExitSign_AdminSouth", -2.0, 10.4, 7.6, 0.0, "Front", "KELUAR  ▼"),
+        ("ExitSign_WSSouth", 28.0, 10.4, 7.6, 0.0, "Front", "EVAKUASI  ▼"),
+        ("ExitSign_ER1Door", 47.6, 10.4, -4.0, 90.0, "Left", "LOGISTIK / ER2  ▼"),
+        ("ExitSign_Musholla", 48.4, 10.4, 56.0, 90.0, "Right", "PELATARAN  ▼"),
+        ("ExitSign_LRDoor", 124.0, 10.4, -17.6, 0.0, "Back", "KORIDOR UTAMA  ▼"),
+        ("ExitSign_StairsS", 48.4, 10.4, 78.0, 90.0, "Right", "EXIT  ▼"),
+    ]
+    for sname, sx, sy, sz, srot, sface, ssub in exit_signs:
+        build_exit_sign(det, refs, st, sname, (sx, sy, sz), srot, sface, ssub)
 
 
 # ---------------------------------------------------------------------------
@@ -1264,13 +1530,14 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
         sp = part(f1, refs, st, f"Sign_{rid}", (cx, sy, z1 + 1.2), (11.0, 2.3, 0.4), UMI_EMERALD, "Metal", collide=False)
         sign_gui(sp, refs, st, "Back", f"{plate} // {title_id}", warn or "")
 
-    # 9. Ceiling Fluorescent Fixtures across all interior rooms (only 5 hero interior lights cast dynamic shadows)
+    # 9. Ceiling Fluorescent Fixtures across all interior rooms (8 total shadows=True: 6 rooms + 2 WS pendants)
     hero_shadow_rooms = {
         "F1_DS_Dean",
         "F1_MR_Meeting",
-        "F1_Corridor_Dean",
-        "F1_Corridor_East",
+        "F1_ER1_Logistics",
         "F1_ER2_Archive",
+        "F1_ProdiTI",
+        "F1_LR_Lecturer",
     }
     for rid, _, x1, x2, z1, z2, _, enclosed in ROOMS:
         if not enclosed or rid == "F1_WS_WorkingSpace":
@@ -1283,9 +1550,9 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
     # 20 Spawns in F1_WS_WorkingSpace (flush & invisible so marble floor looks clean)
     for i, (sx, sy, sz) in enumerate(SPAWN_POSITIONS, start=1):
         part(f1, refs, st, f"Spawn_{i:02d}", (sx, 0.25, sz), (4.0, 0.2, 4.0), UMI_EMERALD, "SmoothPlastic", cls="SpawnLocation", collide=False, shadow=False, trans=1.0, tags=["FikomSpawn"])
-    # 24 Doors
+    # 24 Doors with frame jambs, steel lever handles & metallic kickplates
     for did, _, dx, dz, dw, rot_deg in DOORS:
-        part(f1, refs, st, did, (dx, 4.75, dz), (dw - 0.3, 9.5, 0.7), DARK_TEAK, "Wood", rot=rot_y(rot_deg), tags=["FikomDoor"])
+        build_door_with_hardware(f1, refs, st, did, dx, dz, dw, rot_deg)
     # 28 Lockers + 12 Under-Desks
     for lid, _, lx, lz, rot_deg in LOCKERS:
         part(f1, refs, st, lid, (lx, 4.0, lz), (3.2, 8.0, 2.6), (56, 78, 72), "Metal", rot=rot_y(rot_deg), tags=["FikomLocker"])
@@ -1443,6 +1710,9 @@ def generate_building_rbxmx(out_path: pathlib.Path) -> Stats:
         part(f1, refs, st, f"APAR_{fi}", (fx, 2.4, fz), (0.8, 2.4, 0.8), HAZARD_RED, "Metal", collide=False)
         part(f1, refs, st, f"ACUnit_{fi}", (fx, 10.2, fz + 2.0), (1.2, 1.6, 4.4), (232, 236, 238), "SmoothPlastic", collide=False)
 
+    # Architectural & creepy abandoned FIKOM campus horror dressing (shadow=False, collide=False)
+    build_horror_campus_details(f1, refs, st)
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ET.indent(root, space="  ")
     ET.ElementTree(root).write(out_path, encoding="utf-8", xml_declaration=True)
@@ -1454,24 +1724,25 @@ def generate_lighting_rbxmx(out_path: pathlib.Path) -> None:
     root = ET.Element("roblox", {"version": "4"})
     fx = folder(root, refs, "HorrorEffects")
 
+    # Synced 1:1 with AssetManifest.LightingPresets.LockdownAmbient
     at = ET.SubElement(fx, "Item", {"class": "Atmosphere", "referent": refs.next()})
     ap = ET.SubElement(at, "Properties")
     p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.36); p_flt(ap, "Offset", 0.12)
-    p_col3(ap, "Color", 14, 20, 32); p_col3(ap, "Decay", 6, 8, 16); p_flt(ap, "Glare", 0.0); p_flt(ap, "Haze", 2.0)
+    p_col3(ap, "Color", 14, 20, 32); p_col3(ap, "Decay", 6, 8, 16); p_flt(ap, "Glare", 0.0); p_flt(ap, "Haze", 1.9)
 
     cc = ET.SubElement(fx, "Item", {"class": "ColorCorrectionEffect", "referent": refs.next()})
     cp = ET.SubElement(cc, "Properties")
-    p_str(cp, "Name", "FikomColorCorrection"); p_flt(cp, "Brightness", -0.10); p_flt(cp, "Contrast", 0.34)
-    p_flt(cp, "Saturation", -0.44); p_col3(cp, "TintColor", 196, 206, 222); p_bool(cp, "Enabled", True)
+    p_str(cp, "Name", "FikomColorCorrection"); p_flt(cp, "Brightness", -0.05); p_flt(cp, "Contrast", 0.28)
+    p_flt(cp, "Saturation", -0.28); p_col3(cp, "TintColor", 206, 214, 228); p_bool(cp, "Enabled", True)
 
     bl = ET.SubElement(fx, "Item", {"class": "BloomEffect", "referent": refs.next()})
     bp = ET.SubElement(bl, "Properties")
-    p_str(bp, "Name", "FikomBloom"); p_flt(bp, "Intensity", 0.35); p_flt(bp, "Size", 18.0)
-    p_flt(bp, "Threshold", 1.55); p_bool(bp, "Enabled", True)
+    p_str(bp, "Name", "FikomBloom"); p_flt(bp, "Intensity", 0.52); p_flt(bp, "Size", 22.0)
+    p_flt(bp, "Threshold", 1.15); p_bool(bp, "Enabled", True)
 
     df = ET.SubElement(fx, "Item", {"class": "DepthOfFieldEffect", "referent": refs.next()})
     dp = ET.SubElement(df, "Properties")
-    p_str(dp, "Name", "FikomDepthOfField"); p_bool(dp, "Enabled", True); p_flt(dp, "FarIntensity", 0.18)
+    p_str(dp, "Name", "FikomDepthOfField"); p_bool(dp, "Enabled", True); p_flt(dp, "FarIntensity", 0.16)
     p_flt(dp, "FocusDistance", 42.0); p_flt(dp, "InFocusRadius", 38.0); p_flt(dp, "NearIntensity", 0.08)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

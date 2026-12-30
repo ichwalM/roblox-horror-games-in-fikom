@@ -320,4 +320,29 @@ Mapped directly to the 16 orange camera markers (`01`–`16`) on `reference/dena
   - **Waypoints & Hiding:** `>= 60` symmetrically connected Lantai 1 `FikomWaypoint`s covering all 29 rooms + `28` `FikomLocker`s & `12` `FikomUnderDesk`s across office/prodi/student rooms.
   - **`PemadamanSektorF2` Lantai 1 Blackout Sector Rooms:** `F1_DS_Dean`, `F1_VD1_Office`, `F1_VD2_Office`, `F1_VD3_Office`, `F1_DeanCorridor`, `F1_MR_Meeting`, `F1_ProdiTI`, `F1_ProdiSI`, `F1_AR_ArchiveEast`, `F1_ER1_Logistics`, `F1_ER2_Archive`, `F1_LR_Lecturer`.
 
+---
+
+## 7. `v2.0.0` Phased Swarm Plan: Maximum Realism & "Tragedi Skripsi 1998" Story Mode
+
+> **Engineering Mandate ("Build Pelan-Pelan Tapi Maksimal di Satu Fitur"):**
+> Leverage strong client/host GPU hardware without bloating 20-player network egress (`< 28 KB/s`). Execute **Fase 1** to 100% polish and live Studio verification BEFORE modifying story mechanics in **Fase 2**.
+
+### 7.1 Fase 1 (ACTIVE SWARM TARGET): Realistic Horror Graphics, Terrifying Entities & Audio Terror
+Strict disjoint file ownership across swarm workers (never edit outside owned files):
+
+| Worker | Owned Files | Deliverable Scope (Maximum Quality) |
+| :--- | :--- | :--- |
+| **`resource-scout`** | `src/Shared/AssetManifest.luau`, `src/Shared/LoreData.luau` | Refine `LightingPresets` (`LockdownAmbient`, `FlickerWarning`, `BlackoutHunt`, `DarkroomRed`, `RadioClimax`) for deep moody shadows, rain/storm volumetric haze, rich specular floors, and multi-layered horror `Sound` DSP chains (breathing, wet scrape, deep sub-bass proximity rumble, harsher realistic jumpscare screech). |
+| **`map-builder`** | `tools/generate_fikom_world.py`, `src/Lighting/HorrorEffects.rbxmx`, `src/Workspace/FikomBuilding.rbxmx`, `src/Server/MapControllers/LightingBlackoutController.luau` | Upgrade architectural & micro-horror realism on F1: detailed wooden/glass doors with steel handles & kickplates, dark corridor emergency exit signs, hanging ceiling cables/broken acoustic tiles, abandoned flickering workstation screens, realistic ER2 server cable bundles, ambient floating dust motes (`ParticleEmitter` on hero fixtures), localized volumetric spotlight beams, and calibrated hero shadow lights (`<= 10` shadow `Light`s total) + flickering off/on emergency strobe behavior. Preserve 100% of 29 rooms & `16/16` tags! |
+| **`gameplay-dev`** | `src/Server/Services/EntityRigBuilder.luau`, `src/Server/Services/EntityAIService.luau` | Complete hyper-detailed scary 3D horror overhaul (`50+` sculpted organic/anatomical parts per entity): **Sang Penguji Malam** (gaunt 8.5-stud decaying lecturer: cracked pale-ash cranium, deep void sockets with tiny pinprick cold/blood-red pupils, unhinged gaping jaw with teeth/collarbone, wet ragged black hair strands, protruding spine/ribs through tattered dark FIKOM jacket, 5-joint elongated arms + razor claw fingers, dripping black mist & ember particles, erratic head-twitch, hunched sprint lunge, close-range intimidation lean). **Manekin Sistem** (uncanny cracked fiberglass/porcelain campus dummy, rusted neck/elbow/knee ball-joints, faceless bleeding vertical crack or painted crooked smile, randomized eerie asymmetrical twisted pose per movement step). Must keep headless Lune compatibility and preserve LOS raycast exclusion! |
+| **`net-ui-dev`** | `src/Client/Controllers/Jumpscare3DController.luau`, `src/Client/Controllers/HorrorAtmosphereController.luau`, `src/Client/Controllers/FlashlightController.luau` | Overhaul `Jumpscare3DController` into a terrifying high-detail 3D camera-space attack (mirroring new skull/jaw/eyes/hair geometry, dynamic under-chin crimson/cold rim-light strobing, jaw unhinging snap, flying hair wisps, blood-static vignette) + flashlight volumetric cone/beam realism, subtle flicker when ghost < 35 studs, and proximity heartbeat/camera breathing micro-shake. |
+| **`qa-lead`** | `tests/run_all.luau`, `tests/verify_rbxlx.py`, `docs/QA_TEST_REPORT.md` | Enforce strict shadow/perf budget (`<= 10` shadow lights), verify rig part-count/structure & zero Luau/Selene regressions, run full `bash scripts/ci_verify.sh`, and run live Roblox Studio visual verification (interior + entities + 3D jumpscare). |
+
+### 7.2 Fase 2 (LOCKED SPEC — Execute After Fase 1 Sign-Off): 4-Act Story Mode (*Tragedi Skripsi 1998*)
+Locked in `/grill-me` (Questions 1–6):
+1. **Sequential 4 Acts inside F1:** Bab 1 (*Inisialisasi Daya*: Working Space & Dekanat, **Multiple Choice Murni**, sanity `-5` minor shock on miss) -> Bab 2 (*Membuka Arsip*: Prodi TI/SI & ER1, **Klik Blok Kode + Clue Papan Tulis**, opens East/ER2 doors) -> Bab 3 (*Menjinakkan Bug*: LR/BEM/East Wing, **Ketik Kode Bebas/Debug + Breaker/Fuse Stabilization**, full 3D jumpscare + spawns Penguji Malam on miss) -> Bab 4 (*Sidang Terakhir ER2*: **Compile Skripsi 1998** using `KEY_PURGE`).
+2. **Randomized Question Banks:** 3–5 programming/logic variations per Act so replays stay fresh.
+3. **Story Embedded in Code & Radio:** Ghost personal logs in code comments + Radio narrative beats between Acts.
+4. **2 Endings:** `< 6/12` Thesis Tapes -> **Normal Ending** (temporary force-kill banish, escape at 23:45); `>= 6/12` Thesis Tapes -> **True Ending 1998** (`"STATUS SIDANG: LULUS — BERKAS SELESAI"`, ghost finds peace, warm dawn lighting opens gates).
+
 

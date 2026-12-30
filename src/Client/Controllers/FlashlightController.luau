@@ -3,12 +3,15 @@
 	FlashlightController.luau
 	Client-predicted SpotLight & <= 10Hz UnreliableRemoteEvent beam sync for "MALAM DI GEDUNG FIKOM".
 	Supports PC 'F' key + Mobile touch button, battery flicker/depletion, entity-proximity
-	flicker interference, and pooled 3rd-person teammate flashlight beams for 20 players.
+	electromagnetic flicker interference (threatIntensity > 0.42), realistic local multi-cone
+	SpotLight beam (main crisp beam + inner hot-spot + wide soft spill, Shadows=true local only),
+	and pooled 3rd-person teammate flashlight beams (Shadows=false) for 20 players.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BalanceConfig = require(Shared:WaitForChild("BalanceConfig"))
@@ -62,13 +65,33 @@ FlashlightController.__index = FlashlightController
 
 local AIM_SEND_INTERVAL_SEC = 1 / BalanceConfig.FLASHLIGHT_AIM_HZ -- 0.125s (8Hz <= 10Hz cap)
 local AIM_MIN_DELTA_DEG = 0.5
-local LOCAL_BASE_BRIGHTNESS = 4.4
-local LOCAL_RANGE_STUDS = 64
-local LOCAL_ANGLE_DEG = 46
+
+local LOCAL_MAIN_BRIGHTNESS = 5.2
+local LOCAL_MAIN_RANGE_STUDS = 72
+local LOCAL_MAIN_ANGLE_DEG = 40
+
+local LOCAL_HOTSPOT_BRIGHTNESS = 3.2
+local LOCAL_HOTSPOT_RANGE_STUDS = 86
+local LOCAL_HOTSPOT_ANGLE_DEG = 19
+
+local LOCAL_SPILL_BRIGHTNESS = 1.25
+local LOCAL_SPILL_RANGE_STUDS = 36
+local LOCAL_SPILL_ANGLE_DEG = 72
+
+local LOCAL_FILL_BRIGHTNESS = 0.72
+local LOCAL_FILL_RANGE_STUDS = 16
+
 local REMOTE_BASE_BRIGHTNESS = 2.2
 local REMOTE_RANGE_STUDS = 44
 local REMOTE_ANGLE_DEG = 40
-local BEAM_COLOR = Color3.fromRGB(242, 248, 232)
+
+local BEAM_COLOR = Color3.fromRGB(246, 250, 236)
+local HOTSPOT_COLOR = Color3.fromRGB(255, 252, 242)
+local SPILL_COLOR = Color3.fromRGB(205, 218, 206)
+local EMI_SAG_COLOR = Color3.fromRGB(196, 224, 198)
+local LOW_BATT_COLOR = Color3.fromRGB(242, 206, 152)
+
+local EMI_THREAT_THRESHOLD = 0.42
 
 local function clampPitch(deg: number): number
 	return math.clamp(deg, -80, 80)
@@ -85,7 +108,11 @@ local function extractPitchYawDeg(lookVector: Vector3): (number, number)
 	return clampPitch(math.deg(pitchRad)), clampYaw(math.deg(yawRad))
 end
 
-local function createBeamHolder(name: string, parent: Instance): (BasePart, SpotLight)
+local function createBeamHolder(
+	name: string,
+	parent: Instance,
+	withLocalRealism: boolean
+): (BasePart, SpotLight)
 	local holder = Instance.new("Part")
 	holder.Name = name
 	holder.Size = Vector3.new(0.25, 0.25, 0.25)
@@ -101,18 +128,42 @@ local function createBeamHolder(name: string, parent: Instance): (BasePart, Spot
 	spot.Name = "FikomFlashlightBeam"
 	spot.Color = BEAM_COLOR
 	spot.Face = Enum.NormalId.Front
-	spot.Shadows = true
+	spot.Shadows = withLocalRealism
 	spot.Enabled = false
 	spot.Parent = holder
 
-	local fill = Instance.new("PointLight")
-	fill.Name = "FikomFlashlightFill"
-	fill.Color = Color3.fromRGB(210, 222, 206)
-	fill.Brightness = 0.65
-	fill.Range = 14
-	fill.Shadows = false
-	fill.Enabled = false
-	fill.Parent = holder
+	if withLocalRealism then
+		local hotspot = Instance.new("SpotLight")
+		hotspot.Name = "FikomFlashlightHotspot"
+		hotspot.Color = HOTSPOT_COLOR
+		hotspot.Face = Enum.NormalId.Front
+		hotspot.Brightness = LOCAL_HOTSPOT_BRIGHTNESS
+		hotspot.Range = LOCAL_HOTSPOT_RANGE_STUDS
+		hotspot.Angle = LOCAL_HOTSPOT_ANGLE_DEG
+		hotspot.Shadows = false
+		hotspot.Enabled = false
+		hotspot.Parent = holder
+
+		local spill = Instance.new("SpotLight")
+		spill.Name = "FikomFlashlightSpill"
+		spill.Color = SPILL_COLOR
+		spill.Face = Enum.NormalId.Front
+		spill.Brightness = LOCAL_SPILL_BRIGHTNESS
+		spill.Range = LOCAL_SPILL_RANGE_STUDS
+		spill.Angle = LOCAL_SPILL_ANGLE_DEG
+		spill.Shadows = false
+		spill.Enabled = false
+		spill.Parent = holder
+
+		local fill = Instance.new("PointLight")
+		fill.Name = "FikomFlashlightFill"
+		fill.Color = SPILL_COLOR
+		fill.Brightness = LOCAL_FILL_BRIGHTNESS
+		fill.Range = LOCAL_FILL_RANGE_STUDS
+		fill.Shadows = false
+		fill.Enabled = false
+		fill.Parent = holder
+	end
 
 	return holder, spot
 end
@@ -141,6 +192,9 @@ function FlashlightController.new(callbacks: Callbacks?): Controller
 		_beamFolder = nil :: Folder?,
 		_localHolder = nil :: BasePart?,
 		_localLight = nil :: SpotLight?,
+		_localHotspot = nil :: SpotLight?,
+		_localSpill = nil :: SpotLight?,
+		_localFill = nil :: PointLight?,
 		_remoteRigs = {} :: { [number]: RemoteBeamRig },
 	}, FlashlightController)
 
@@ -155,14 +209,14 @@ function FlashlightController._ensureBeamFolder(self: any): Folder
 	if self._beamFolder and self._beamFolder.Parent ~= nil then
 		return self._beamFolder
 	end
-	local existing = workspace:FindFirstChild("FikomClientFlashlights")
+	local existing = Workspace:FindFirstChild("FikomClientFlashlights")
 	if existing and existing:IsA("Folder") then
 		self._beamFolder = existing
 		return existing
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "FikomClientFlashlights"
-	folder.Parent = workspace
+	folder.Parent = Workspace
 	self._beamFolder = folder
 	return folder
 end
@@ -177,13 +231,23 @@ function FlashlightController._ensureLocalLight(self: any): (BasePart, SpotLight
 		return self._localHolder, self._localLight
 	end
 	local folder = self:_ensureBeamFolder()
-	local holder, spot = createBeamHolder("LocalFlashlightHolder", folder)
-	spot.Brightness = LOCAL_BASE_BRIGHTNESS
-	spot.Range = LOCAL_RANGE_STUDS
-	spot.Angle = LOCAL_ANGLE_DEG
+	local holder, spot = createBeamHolder("LocalFlashlightHolder", folder, true)
+	spot.Brightness = LOCAL_MAIN_BRIGHTNESS
+	spot.Range = LOCAL_MAIN_RANGE_STUDS
+	spot.Angle = LOCAL_MAIN_ANGLE_DEG
 	spot.Shadows = true
 	self._localHolder = holder
 	self._localLight = spot
+
+	local hotspot = holder:FindFirstChild("FikomFlashlightHotspot")
+	self._localHotspot = if hotspot and hotspot:IsA("SpotLight") then hotspot else nil
+
+	local spill = holder:FindFirstChild("FikomFlashlightSpill")
+	self._localSpill = if spill and spill:IsA("SpotLight") then spill else nil
+
+	local fill = holder:FindFirstChild("FikomFlashlightFill")
+	self._localFill = if fill and fill:IsA("PointLight") then fill else nil
+
 	return holder, spot
 end
 
@@ -292,7 +356,7 @@ function FlashlightController._getOrCreateRemoteRig(self: any, userId: number): 
 		return existing
 	end
 	local folder = self:_ensureBeamFolder()
-	local holder, spot = createBeamHolder("RemoteFlashlight_" .. tostring(userId), folder)
+	local holder, spot = createBeamHolder("RemoteFlashlight_" .. tostring(userId), folder, false)
 	spot.Brightness = REMOTE_BASE_BRIGHTNESS
 	spot.Range = REMOTE_RANGE_STUDS
 	spot.Angle = REMOTE_ANGLE_DEG
@@ -378,11 +442,12 @@ end
 
 function FlashlightController._computeFlicker(self: any, dt: number): number
 	self._flickerClock += dt
+	local t = self._flickerClock
 	local mult = 1.0
 
 	if self._battery > 0 and self._battery <= BalanceConfig.FLASHLIGHT_LOW_BATTERY_PCT then
 		local lowFactor = 1.0 - (self._battery / BalanceConfig.FLASHLIGHT_LOW_BATTERY_PCT)
-		local wave = math.sin(self._flickerClock * 23.0) * math.cos(self._flickerClock * 11.3)
+		local wave = math.sin(t * 23.0) * math.cos(t * 11.3)
 		if wave > (0.65 - lowFactor * 0.35) then
 			mult *= 0.28
 		else
@@ -390,10 +455,25 @@ function FlashlightController._computeFlicker(self: any, dt: number): number
 		end
 	end
 
-	if self._threatIntensity > 0.2 then
-		local tWave = math.sin(self._flickerClock * 37.0) * math.sin(self._flickerClock * 17.7)
-		if tWave > (0.85 - self._threatIntensity * 0.52) then
-			mult *= 0.12
+	-- Realistic proximity electromagnetic interference when entities draw near (> 0.42)
+	if self._threatIntensity > EMI_THREAT_THRESHOLD then
+		local emi = math.clamp(
+			(self._threatIntensity - EMI_THREAT_THRESHOLD) / (1.0 - EMI_THREAT_THRESHOLD),
+			0,
+			1
+		)
+		local burstGate = math.sin(t * 7.3) + 0.5 * math.cos(t * 13.1)
+		local sputter = math.sin(t * 47.0) * math.cos(t * 29.3)
+		if burstGate > (0.78 - emi * 0.72) then
+			if sputter > (0.28 - emi * 0.45) then
+				mult *= (0.04 + (1.0 - emi) * 0.10)
+			elseif sputter < -0.55 then
+				mult *= (1.08 + emi * 0.14)
+			else
+				mult *= (0.42 - emi * 0.22)
+			end
+		elseif math.sin(t * 31.0) > (0.94 - emi * 0.25) then
+			mult *= 0.35
 		end
 	end
 
@@ -408,7 +488,7 @@ function FlashlightController.step(self: any, dt: number)
 	local clampedDt = math.min(dt, 0.1)
 	local flicker = self:_computeFlicker(clampedDt)
 
-	local camera = workspace.CurrentCamera
+	local camera = Workspace.CurrentCamera
 	local holder, localLight = self:_ensureLocalLight()
 	local localOn = self:isEnabled()
 
@@ -422,13 +502,41 @@ function FlashlightController.step(self: any, dt: number)
 	end
 
 	local rangeBoost = if self._blackoutActive then 1.15 else 1.0
+	local emiRatio = if self._threatIntensity > EMI_THREAT_THRESHOLD
+		then math.clamp(
+			(self._threatIntensity - EMI_THREAT_THRESHOLD) / (1.0 - EMI_THREAT_THRESHOLD),
+			0,
+			1
+		)
+		else 0
+	local battSag = if self._battery > 0
+			and self._battery <= BalanceConfig.FLASHLIGHT_LOW_BATTERY_PCT
+		then 1.0 - (self._battery / BalanceConfig.FLASHLIGHT_LOW_BATTERY_PCT)
+		else 0
+	local beamColor = BEAM_COLOR:Lerp(EMI_SAG_COLOR, emiRatio * 0.45)
+		:Lerp(LOW_BATT_COLOR, battSag * 0.55)
+	local rangeJitter = 1.0 - math.max(0, 1.0 - flicker) * 0.16
+
 	localLight.Enabled = localOn
-	localLight.Brightness = LOCAL_BASE_BRIGHTNESS * flicker * rangeBoost
-	localLight.Range = LOCAL_RANGE_STUDS * rangeBoost
-	local fillLight = holder:FindFirstChild("FikomFlashlightFill")
-	if fillLight and fillLight:IsA("PointLight") then
-		fillLight.Enabled = localOn
-		fillLight.Brightness = 0.65 * flicker
+	localLight.Color = beamColor
+	localLight.Brightness = LOCAL_MAIN_BRIGHTNESS * flicker * rangeBoost
+	localLight.Range = LOCAL_MAIN_RANGE_STUDS * rangeBoost * rangeJitter
+
+	if self._localHotspot then
+		self._localHotspot.Enabled = localOn
+		self._localHotspot.Color = HOTSPOT_COLOR:Lerp(beamColor, 0.35)
+		self._localHotspot.Brightness = LOCAL_HOTSPOT_BRIGHTNESS * flicker * rangeBoost
+		self._localHotspot.Range = LOCAL_HOTSPOT_RANGE_STUDS * rangeBoost * rangeJitter
+	end
+	if self._localSpill then
+		self._localSpill.Enabled = localOn
+		self._localSpill.Color = SPILL_COLOR:Lerp(beamColor, 0.3)
+		self._localSpill.Brightness = LOCAL_SPILL_BRIGHTNESS * flicker * rangeBoost
+		self._localSpill.Range = LOCAL_SPILL_RANGE_STUDS * rangeBoost
+	end
+	if self._localFill then
+		self._localFill.Enabled = localOn
+		self._localFill.Brightness = LOCAL_FILL_BRIGHTNESS * flicker
 	end
 
 	-- Throttled <= 10Hz UnreliableRemoteEvent aim updates
@@ -450,7 +558,7 @@ function FlashlightController.step(self: any, dt: number)
 		end
 	end
 
-	-- Update 3rd-person teammate flashlight beams smoothly
+	-- Update 3rd-person teammate flashlight beams smoothly (Shadows = false for 20P perf)
 	local lerpAlpha = math.clamp(clampedDt * 12.0, 0, 1)
 	for userId, rig in pairs(self._remoteRigs) do
 		local player = Players:GetPlayerByUserId(userId)
@@ -488,6 +596,9 @@ function FlashlightController.destroy(self: any)
 		self._localHolder:Destroy()
 		self._localHolder = nil
 		self._localLight = nil
+		self._localHotspot = nil
+		self._localSpill = nil
+		self._localFill = nil
 	end
 	if self._beamFolder then
 		self._beamFolder:Destroy()

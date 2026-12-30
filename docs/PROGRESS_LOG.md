@@ -173,3 +173,39 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   - `1,526` BaseParts (`CastShadow=true` turun dari `369 -> 286`, `Shadow PointLights = 5` — nol tambahan beban shadow!).
   - `stylua --check src tests` (`0` diffs), `selene src` (`0` errors / `0` warnings), `lune run tests/run_all.luau` (**`35/35 PASSED`**), `verify_rbxlx.py` PASS (`build/FikomHorror20P.rbxl` `254,099 B`, `16/16` tags, `63` SurfaceGuis).
 
+
+---
+
+### [BLUEPRINT & INSTRUCTION LOCK `v2.0.0` — Maksimal Kualitas Grafik, Hantu Realistis & Mode Cerita 4 Bab] — 2026-12-30 20:28 WITA
+- **Status:** Instruksi & kontrak tim sudah diperbarui oleh `coordinator` (`AGENTS.md`, `.agents/skills/fikom-team-onboarding/SKILL.md`, `.agents/skills/roblox-20p-horror-design/SKILL.md`, `docs/SHARED_CONTRACTS.md` Section 7).
+- **Perubahan Aturan Penting:**
+  1. **Quota/Token Limit Rule:** Wajib catat status task di `docs/PROGRESS_LOG.md` -> `git commit` -> `git push` ke `origin`.
+  2. **Standar Kualitas Maksimal ("Build Pelan-Pelan Tapi Maksimal di Satu Fitur"):** Dilarang hasil setengah-setengah. Eksekusi **Fase 1** (*Grafik Realistis + Hantu & Jumpscare Ultra-Seram*) sampai tuntas + teruji live Studio sebelum mengerjakan **Fase 2** (*Mode Cerita 4 Bab "Tragedi Skripsi 1998" + Bank Soal Acak + 2 Ending*).
+- **Status Git Lokal:** 5 file dokumentasi/instruksi di atas telah diubah dan menunggu `git commit` + `git push` serta eksekusi swarm **Fase 1** (`resource-scout`, `map-builder`, `gameplay-dev`, `net-ui-dev`, `qa-lead`) di path workspace baru (`/home/ichwal/Horor-Roblox-Games/Roblox-horor-game-fikom`).
+- **Perintah Resume untuk Swarm di Workspace Baru:**
+  ```bash
+  cd /home/ichwal/Horor-Roblox-Games/Roblox-horor-game-fikom && git status -sb
+  ```
+
+
+---
+
+### [MILESTONE v2.0.0-Fase1 — Grafik Realistis & Hantu Ultra-Seram] — 2026-12-30 20:36 WITA
+- **Agen / Peran Aktif:** `qa-lead` (verifikasi kualitas Fase 1 pasca-CI pass)
+- **Lokasi & Branch:** `/home/ichwal/Horor-Roblox-Games/Roblox-horor-game-fikom` • branch: `main`
+- **Audit Kualitas Kode, Strict Luau & Headless Safety:**
+  - **`src/Server/Services/EntityRigBuilder.luau` (`--!strict`, `1,969` baris):**
+    - Ekspor tipe `RigParts` penuh; pembuatan `Part.Shape` dan `ParticleEmitter` dibungkus `pcall` sehingga 100% aman di runtime headless Lune `MockRoblox` maupun Roblox Studio.
+    - Seluruh part non-fisik (`Anchored = true`, `CanCollide/CanTouch/CanQuery = false`), part detail halus memakai `CastShadow = false`, dan kedua `PointLight` entitas (`LanternGlow`, `TallyGlow`) memakai `Shadows = false` agar tidak membebani budget shadow. Pembersihan `ACTIVE_RIGS` & `Workspace.FikomEntities` tertangani via `createRig` / `destroyAll()`, serta `updateRigPose` menjaga kaki tetap menapak lantai (`targetRootY` `3.35` / `2.75`) tanpa merusak uji posisi tinggi (`y = 80`).
+    - **`SangPengujiMalam` (`104` `BasePart`s):** kranium pucat retak (`CraniumPlate`), pelipis memar, tulang pipi, alis & retakan dahi, rongga hidung, soket mata dalam dengan pupil `Neon` merah + kilau putih, rahang menganga dengan `10` gigi bergerigi atas/bawah, `3` ruas leher + `7` ruas tulang belakang, tulang selangka, sternum + `6` pasang tulang rusuk melengkung (`12` rusuk), toga/mantel/robekan akademis + selempang fakultas, `6` helai rambut basah, lengan bersendi dengan `4` cakar per tangan, kaki bersendi, `HorrorShadowMist` + `CrimsonEmberMist`, serta animasi kedutan kepala & terjang `Hunt`.
+    - **`ManekinPenyiaran` (`84` `BasePart`s):** tubuh porselen/fiberglass retak, rompi almamater FIKOM hijau-zamrud robek + badge + keliman robek, rongga sensor dada + `5` kabel `CorrodedMetal` menjuntai, sendi bola berkarat (leher, bahu, pinggul, siku, pergelangan, lutut), retakan vertikal berdarah di wajah tanpa raut + celah mata/mulut kosong bermata putih kecil, `5` jari kurus per tangan, `HorrorShadowMist`, serta pose terpelintir `FrozenObserved` vs `WeepingStalk`.
+  - **`src/Client/Controllers/Jumpscare3DController.luau` (`--!strict`, `758` baris):**
+    - Pembungkus `pcall` untuk `Reflectance`, `Shape`, dan `VisageDreadMist` `ParticleEmitter`; seluruh `79` `BasePart`s `Anchored = true`, `CanCollide/CanTouch/CanQuery = false`, `CastShadow = false`, dan `step(dt)` aman saat `Workspace.CurrentCamera == nil` (headless-safe) dengan pembersihan penuh di `_cleanupModel()` / `destroy()`.
+    - Visage kamera 3D (`79` `BasePart`s): kranium retak (`4` fisura), alis berkerut, tulang pipi & pipi cekung, jembatan/rongga hidung, soket hitam + pupil `Neon` + jejak air mata mengilap, rahang bawah yang terlepas (`isJaw`) dengan `14` gigi bergerigi atas/bawah, `12` helai rambut (`8` berkibar `isHair`), sepasang tangan skeletal bercakar (`isHand`), serta 2 `PointLight` non-shadow (`JumpscareSurgicalRim` dingin + `JumpscareStrobe` merah/putih) yang menerjang dari `4.4 -> 1.55` stud dengan tremor multi-harmonik.
+  - **`src/Client/Controllers/HorrorAtmosphereController.luau` (`--!strict`):**
+    - Rantai audio DSP `rbxasset://` bebas-403 + `FikomSFX_PanicBreath` + resolusi efek `Lighting` langsung via `Constants.LightingEffectNames` tanpa mengganggu `FikomCCTVNightVision`.
+- **Hasil CI 6-Tahap (`bash scripts/ci_verify.sh` — PASS bersih):**
+  - `stylua --check`, `selene src`, `rojo sourcemap` + `luau-analyze --mode=strict`, `lune run tests/run_all.luau` (**`35/35 PASSED`, `0 FAILED`**), `rojo build` (`.rbxl` & `.rbxlx`), serta `python3 tests/verify_rbxlx.py` semuanya lulus bersih.
+- **Gerbang Berikutnya:**
+  - [ ] Live Roblox Studio visual QA check untuk interior realistis, 2 rig entitas 3D, dan 3D camera-space jumpscare sebelum membuka **Fase 2** (*Mode Cerita 4 Bab "Tragedi Skripsi 1998"*).
+

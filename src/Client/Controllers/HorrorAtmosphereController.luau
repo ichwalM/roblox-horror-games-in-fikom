@@ -4,12 +4,16 @@
 	Zero-403 procedural audio, dynamic Lighting presets, camera trauma shake, sanity vignette,
 	VHS scanline intensity, and DirectorCue handler for "MALAM DI GEDUNG FIKOM" (20P).
 	Uses ONLY AssetManifest.Sounds (`rbxasset://sounds/...`) with DSP effect chains.
+	v2.0.0: Deepened terror feedback — tighter heartbeat tempo scaling, ragged panic-breathing
+	& electromagnetic static tension layering, and crisp camera trauma shake during jumpscares
+	and nearby stalker hunts.
 ]]
 
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetManifest = require(Shared:WaitForChild("AssetManifest"))
@@ -119,6 +123,55 @@ local function buildSoundFromRecipe(
 	return sound
 end
 
+local function buildPanicBreathSound(parent: Instance): (Sound, Instance?)
+	local sound = Instance.new("Sound")
+	sound.Name = "FikomSFX_PanicBreath"
+	sound.SoundId = AssetManifest.BuiltinSoundPaths.ACTION_FALLING
+	sound.Volume = 0
+	sound.PlaybackSpeed = 0.62
+	sound.Looped = true
+	pcall(function()
+		sound.RollOffMode = Enum.RollOffMode.Linear
+		sound.RollOffMinDistance = 1
+		sound.RollOffMaxDistance = 10
+	end)
+
+	local eqOk, eqInst = pcall(function()
+		return Instance.new("EqualizerSoundEffect")
+	end)
+	if eqOk and eqInst then
+		applyEffectProperties(eqInst, { LowGain = -12.0, MidGain = 6.5, HighGain = -4.0 })
+		eqInst.Parent = sound
+	end
+
+	local tremoloInst: Instance? = nil
+	local trOk, tr = pcall(function()
+		return Instance.new("TremoloSoundEffect")
+	end)
+	if trOk and tr then
+		applyEffectProperties(tr, { Depth = 0.88, Duty = 0.42, Frequency = 0.9 })
+		tr.Parent = sound
+		tremoloInst = tr
+	end
+
+	local revOk, rev = pcall(function()
+		return Instance.new("ReverbSoundEffect")
+	end)
+	if revOk and rev then
+		applyEffectProperties(rev, {
+			DecayTime = 1.6,
+			Density = 0.75,
+			Diffusion = 0.8,
+			DryLevel = 0,
+			WetLevel = -6,
+		})
+		rev.Parent = sound
+	end
+
+	sound.Parent = parent
+	return sound, tremoloInst
+end
+
 local function findOrCreatePostEffect(className: string, name: string): Instance?
 	-- Always resolve directly under Lighting by explicit canonical name
 	-- so FikomCCTVNightVision is NEVER clobbered.
@@ -157,7 +210,11 @@ function HorrorAtmosphereController.new(callbacks: Callbacks?): Controller
 		_fluorescentSound = nil :: Sound?,
 		_heartbeatSound = nil :: Sound?,
 		_heartbeatTremolo = nil :: Instance?,
+		_heartbeatPitch = nil :: Instance?,
 		_radioStaticSound = nil :: Sound?,
+		_staticTremolo = nil :: Instance?,
+		_breathSound = nil :: Sound?,
+		_breathTremolo = nil :: Instance?,
 
 		_sanity = 100,
 		_crowdNoise = 0,
@@ -165,6 +222,7 @@ function HorrorAtmosphereController.new(callbacks: Callbacks?): Controller
 		_inCCTV = false,
 
 		_trauma = 0,
+		_jumpscareTimer = 0,
 		_shakeClock = 0,
 		_pulseClock = 0,
 		_flickerTimer = 0,
@@ -217,9 +275,16 @@ function HorrorAtmosphereController.start(self: any)
 	self._fluorescentSound = buildSoundFromRecipe("FluorescentHum", folder, 0.65)
 	self._heartbeatSound = buildSoundFromRecipe("HeartbeatPulse", folder, 0.0)
 	self._radioStaticSound = buildSoundFromRecipe("RadioStaticLoop", folder, 0.0)
+	local breathSound, breathTremolo = buildPanicBreathSound(folder)
+	self._breathSound = breathSound
+	self._breathTremolo = breathTremolo
 
 	if self._heartbeatSound then
 		self._heartbeatTremolo = self._heartbeatSound:FindFirstChildOfClass("TremoloSoundEffect")
+		self._heartbeatPitch = self._heartbeatSound:FindFirstChildOfClass("PitchShiftSoundEffect")
+	end
+	if self._radioStaticSound then
+		self._staticTremolo = self._radioStaticSound:FindFirstChildOfClass("TremoloSoundEffect")
 	end
 
 	for _, s in ipairs({
@@ -227,6 +292,7 @@ function HorrorAtmosphereController.start(self: any)
 		self._fluorescentSound,
 		self._heartbeatSound,
 		self._radioStaticSound,
+		self._breathSound,
 	}) do
 		if s then
 			pcall(function()
@@ -245,6 +311,7 @@ function HorrorAtmosphereController.stop(self: any)
 		self._fluorescentSound,
 		self._heartbeatSound,
 		self._radioStaticSound,
+		self._breathSound,
 	}) do
 		if s then
 			pcall(function()
@@ -318,7 +385,7 @@ function HorrorAtmosphereController.playSoundKey(
 		anchor.CanTouch = false
 		anchor.Transparency = 1
 		anchor.Position = worldPosition
-		anchor.Parent = workspace
+		anchor.Parent = Workspace
 
 		local sound = buildSoundFromRecipe(soundKey, anchor, volumeScale)
 		if not sound then
@@ -388,7 +455,7 @@ function HorrorAtmosphereController.handleDirectorCue(self: any, payload: Types.
 	elseif cueType == Constants.DirectorCueTypes.SoundStinger then
 		local key = payload.soundKey or "JumpscareStinger"
 		self:playSoundKey(key, intensity, payload.worldPosition)
-		self:addTrauma(0.45 * intensity)
+		self:addTrauma(0.55 * intensity)
 		if payload.message and self._callbacks.onSystemToast then
 			self._callbacks.onSystemToast("PERINGATAN", payload.message, true)
 		end
@@ -424,13 +491,15 @@ function HorrorAtmosphereController.handleDirectorCue(self: any, payload: Types.
 		end
 	elseif cueType == Constants.DirectorCueTypes.Jumpscare then
 		local key = payload.soundKey or "JumpscareScreech"
+		local dur = math.clamp(payload.durationSec or 1.15, 0.45, 2.5)
 		self:playSoundKey(key, 1.0, nil)
 		self:addTrauma(1.0)
+		self._jumpscareTimer = math.max(self._jumpscareTimer, dur)
 		self:triggerFlickerPulse(payload.durationSec or 1.25, 1.0)
 		if self._callbacks.onJumpscare then
 			self._callbacks.onJumpscare(
 				payload.message or "COMPILE ERROR // DIA DI BELAKANGMU!",
-				payload.durationSec or 1.15
+				dur
 			)
 		end
 	elseif cueType == Constants.DirectorCueTypes.ExorcismPurge then
@@ -459,13 +528,23 @@ function HorrorAtmosphereController.step(self: any, dt: number): AtmosphereFrame
 	self._pulseClock += clampedDt
 	self._shakeClock += clampedDt
 
-	-- Decay camera trauma quadratically
+	-- Decay camera trauma quadratically, holding intense punch during active jumpscare
+	if self._jumpscareTimer > 0 then
+		self._jumpscareTimer = math.max(0, self._jumpscareTimer - clampedDt)
+		self._trauma = math.max(self._trauma, 0.78)
+	end
 	self._trauma = math.max(0, self._trauma - clampedDt * 1.15)
-	local shakePower = self._trauma * self._trauma
+
+	local huntTremor = 0
+	if self._threatIntensity > 0.42 then
+		huntTremor = ((self._threatIntensity - 0.42) / 0.58) * 0.24
+	end
+	local shakePower = math.clamp(self._trauma * self._trauma + huntTremor, 0, 1.15)
+	local sClk = self._shakeClock
 	local shakeOffset = Vector3.new(
-		math.sin(self._shakeClock * 38.0) * shakePower * 0.42,
-		math.cos(self._shakeClock * 43.0) * shakePower * 0.36,
-		0
+		(math.sin(sClk * 46.0) * 0.7 + math.cos(sClk * 73.0) * 0.3) * shakePower * 0.46,
+		(math.cos(sClk * 51.0) * 0.7 + math.sin(sClk * 67.0) * 0.3) * shakePower * 0.38,
+		math.sin(sClk * 61.0) * shakePower * 0.18
 	)
 
 	-- Flicker pulse countdown
@@ -492,40 +571,84 @@ function HorrorAtmosphereController.step(self: any, dt: number): AtmosphereFrame
 		end
 	end
 
-	-- Modulate procedural heartbeat & static from sanity/threat/noise
+	-- Tighter panic/threat blending (synergistic threat + low sanity)
 	local lowSanity = math.clamp((100 - self._sanity) / 100, 0, 1)
 	local noiseTension = math.clamp((self._crowdNoise - 45) / 55, 0, 1)
-	local danger =
-		math.clamp(math.max(self._threatIntensity, lowSanity * 0.72, noiseTension * 0.45), 0, 1)
+	local baseDanger = math.max(self._threatIntensity, lowSanity * 0.78, noiseTension * 0.48)
+	local synergyBoost = math.min(self._threatIntensity, lowSanity) * 0.25
+	local danger = math.clamp(baseDanger + synergyBoost, 0, 1)
 
+	-- Tighter heartbeat tempo & pitch escalation
 	if self._heartbeatSound then
-		self._heartbeatSound.Volume = if danger > 0.08 then danger * 0.78 else 0
-		self._heartbeatSound.PlaybackSpeed = 0.52 + danger * 0.65
+		self._heartbeatSound.Volume = if danger > 0.06 then 0.10 + danger * 0.76 else 0
+		self._heartbeatSound.PlaybackSpeed = 0.58 + danger * 0.92
 	end
 	if self._heartbeatTremolo then
 		pcall(function()
-			(self._heartbeatTremolo :: any).Frequency = 1.2 + danger * 2.1
+			local tr = self._heartbeatTremolo :: any
+			tr.Frequency = 1.35 + danger * 3.4
+			tr.Depth = 0.78 + danger * 0.18
 		end)
 	end
+	if self._heartbeatPitch then
+		pcall(function()
+			(self._heartbeatPitch :: any).Octave = 0.52 + danger * 0.20
+		end)
+	end
+
+	-- Ragged panic-breathing tension layer
+	if self._breathSound then
+		local breathRaw = math.clamp((danger - 0.12) * 0.42 + lowSanity * 0.16, 0, 0.42)
+		self._breathSound.Volume = if self._inCCTV then breathRaw * 0.55 else breathRaw
+		self._breathSound.PlaybackSpeed = 0.55 + danger * 0.58
+	end
+	if self._breathTremolo then
+		pcall(function()
+			(self._breathTremolo :: any).Frequency = 0.75 + danger * 1.85
+		end)
+	end
+
+	-- Electromagnetic static tension layering (CCTV + low sanity + entity proximity)
 	if self._radioStaticSound then
-		local staticLevel = if self._inCCTV then 0.24 else lowSanity * 0.22
+		local threatStatic = math.max(0, (self._threatIntensity - 0.22) * 0.34)
+		local staticLevel = if self._inCCTV
+			then math.clamp(0.24 + threatStatic * 0.5, 0.24, 0.42)
+			else math.clamp(lowSanity * 0.20 + threatStatic, 0, 0.38)
 		self._radioStaticSound.Volume = staticLevel
+		self._radioStaticSound.PlaybackSpeed = 1.75 + self._threatIntensity * 0.55
+	end
+	if self._staticTremolo then
+		pcall(function()
+			(self._staticTremolo :: any).Frequency = 8.0 + self._threatIntensity * 14.0
+		end)
+	end
+
+	if self._droneSound then
+		self._droneSound.Volume = 0.18 + danger * 0.10
 	end
 	if self._fluorescentSound then
 		self._fluorescentSound.Volume = if self._blackoutActive then 0.0 else 0.14
 	end
 
-	local pulseWave = (math.sin(self._pulseClock * (2.6 + danger * 6.5)) + 1) * 0.5
+	-- Systolic double-thump danger pulse wave
+	local tempo = 3.0 + danger * 9.5
+	local beatA = ((math.sin(self._pulseClock * tempo) + 1) * 0.5) ^ 2
+	local beatB = ((math.sin(self._pulseClock * tempo + 0.95) + 1) * 0.5) ^ 3
+	local pulseWave = 0.65 * beatA + 0.35 * beatB
+
 	local frame: AtmosphereFrameState = {
-		sanityVignetteAlpha = math.clamp(lowSanity * 0.62 + danger * 0.22, 0, 0.78),
+		sanityVignetteAlpha = math.clamp(lowSanity * 0.64 + danger * 0.24, 0, 0.82),
 		vhsScanlineAlpha = if self._inCCTV
 			then 0.28
 			else math.clamp(
-				0.06 + lowSanity * 0.22 + (if flickerActive then 0.12 else 0),
+				0.06
+					+ lowSanity * 0.22
+					+ math.max(0, self._threatIntensity - 0.35) * 0.12
+					+ (if flickerActive then 0.12 else 0),
 				0.05,
-				0.35
+				0.38
 			),
-		dangerPulseAlpha = danger * pulseWave * 0.38,
+		dangerPulseAlpha = danger * pulseWave * 0.44,
 		cameraTraumaOffset = shakeOffset,
 		flickerActive = flickerActive,
 		blackoutActive = self._blackoutActive,
@@ -545,7 +668,11 @@ function HorrorAtmosphereController.destroy(self: any)
 	self._fluorescentSound = nil
 	self._heartbeatSound = nil
 	self._heartbeatTremolo = nil
+	self._heartbeatPitch = nil
 	self._radioStaticSound = nil
+	self._staticTremolo = nil
+	self._breathSound = nil
+	self._breathTremolo = nil
 end
 
 return HorrorAtmosphereController

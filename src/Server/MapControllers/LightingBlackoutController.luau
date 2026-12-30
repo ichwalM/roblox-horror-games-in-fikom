@@ -20,6 +20,9 @@ export type FixtureRecord = {
 	floor: Types.FloorId,
 	room: Types.RoomId,
 	baseBrightness: number,
+	baseRange: number,
+	baseColor: Color3,
+	basePartColor: Color3,
 	powered: boolean,
 }
 
@@ -34,7 +37,11 @@ local floorPower: { [Types.FloorId]: boolean } = {
 }
 local buildingBlackout = false
 local roomFlickerTimers: { [string]: number } = {}
+local roomFlickerDurations: { [string]: number } = {}
 local flickerAccum = 0
+
+local COLD_NEON_BUZZ_COLOR = Color3.fromRGB(168, 212, 232)
+local COOL_DEAD_TUBE_COLOR = Color3.fromRGB(72, 78, 84)
 
 local MANAGED_EFFECTS: { { name: string, className: string } } = {
 	{ name = Constants.LightingEffectNames.Atmosphere, className = "Atmosphere" },
@@ -83,18 +90,55 @@ local function applyProps(target: Instance, props: { [string]: any }?)
 	end
 end
 
-local function applyFixtureVisual(rec: FixtureRecord, effectiveOn: boolean, flickerDim: number?)
+local function computeRoomPhaseOffset(roomId: string): number
+	local hash = 0
+	for i = 1, #roomId do
+		hash = (hash * 31 + string.byte(roomId, i)) % 997
+	end
+	return (hash / 997) * 6.28318
+end
+
+local function applyFixtureVisual(
+	rec: FixtureRecord,
+	effectiveOn: boolean,
+	flickerDim: number?,
+	tintAlpha: number?,
+	authoritativePowered: boolean?
+)
+	local dim = flickerDim or 1.0
+	local alpha = math.clamp(tintAlpha or 0.0, 0.0, 1.0)
+	local reportedPower = if authoritativePowered ~= nil then authoritativePowered else effectiveOn
+
 	if rec.light then
 		rec.light.Enabled = effectiveOn
+		local isRangedLight = rec.light:IsA("PointLight")
+			or rec.light:IsA("SpotLight")
+			or rec.light:IsA("SurfaceLight")
 		if effectiveOn then
-			rec.light.Brightness = rec.baseBrightness * (flickerDim or 1.0)
+			rec.light.Brightness = rec.baseBrightness * dim
+			if isRangedLight then
+				(rec.light :: PointLight).Range = rec.baseRange
+					* (0.86 + 0.14 * math.clamp(dim, 0.0, 1.2))
+			end
+			rec.light.Color = rec.baseColor:Lerp(COLD_NEON_BUZZ_COLOR, alpha)
+		else
+			rec.light.Brightness = rec.baseBrightness
+			if isRangedLight then
+				(rec.light :: PointLight).Range = rec.baseRange
+			end
+			rec.light.Color = rec.baseColor
 		end
 	end
-	rec.instance:SetAttribute("Powered", effectiveOn)
+
+	rec.instance:SetAttribute("Powered", reportedPower)
 	if effectiveOn then
 		rec.instance.Material = Enum.Material.Neon
+		rec.instance.Color = rec.basePartColor:Lerp(COLD_NEON_BUZZ_COLOR, alpha * 0.65)
 	else
 		rec.instance.Material = Enum.Material.SmoothPlastic
+		rec.instance.Color = if alpha > 0.01
+			then rec.basePartColor:Lerp(COOL_DEAD_TUBE_COLOR, 0.55)
+			else rec.basePartColor
 	end
 end
 
@@ -102,13 +146,14 @@ local function refreshAllFixtures()
 	for _, rec in ipairs(fixtures) do
 		local isOn = (not buildingBlackout) and (floorPower[rec.floor] ~= false)
 		rec.powered = isOn
-		applyFixtureVisual(rec, isOn, 1.0)
+		applyFixtureVisual(rec, isOn, 1.0, 0.0, isOn)
 	end
 end
 
 function LightingBlackoutController.bind(mapRoot: Folder)
 	table.clear(fixtures)
 	table.clear(roomFlickerTimers)
+	table.clear(roomFlickerDurations)
 	buildingBlackout = false
 	floorPower = { F1 = true, F2 = true, F3 = true, F4 = true }
 	ensureActivePostEffects()
@@ -128,12 +173,27 @@ function LightingBlackoutController.bind(mapRoot: Folder)
 				else "F1_WS_WorkingSpace"
 			local lightInst = desc:FindFirstChildWhichIsA("Light")
 			local baseBright = if lightInst then lightInst.Brightness else 1.0
+			local baseRange = 32.0
+			if
+				lightInst
+				and (
+					lightInst:IsA("PointLight")
+					or lightInst:IsA("SpotLight")
+					or lightInst:IsA("SurfaceLight")
+				)
+			then
+				baseRange = (lightInst :: PointLight).Range
+			end
+			local baseColor = if lightInst and lightInst.Color then lightInst.Color else desc.Color
 			table.insert(fixtures, {
 				instance = desc,
 				light = lightInst,
 				floor = floor,
 				room = room,
 				baseBrightness = baseBright,
+				baseRange = baseRange,
+				baseColor = baseColor,
+				basePartColor = desc.Color,
 				powered = true,
 			})
 		end
@@ -146,7 +206,7 @@ function LightingBlackoutController.setFloorPower(floor: Types.FloorId, powered:
 		if rec.floor == floor then
 			local isOn = (not buildingBlackout) and powered
 			rec.powered = isOn
-			applyFixtureVisual(rec, isOn, 1.0)
+			applyFixtureVisual(rec, isOn, 1.0, 0.0, isOn)
 		end
 	end
 end
@@ -160,16 +220,22 @@ function LightingBlackoutController.setRoomsPower(roomIds: { Types.RoomId }, pow
 		if lookup[rec.room] then
 			local isOn = (not buildingBlackout) and powered
 			rec.powered = isOn
-			applyFixtureVisual(rec, isOn, 1.0)
+			applyFixtureVisual(rec, isOn, 1.0, 0.0, isOn)
 		end
 	end
 end
 
+function LightingBlackoutController.setRoomLight(roomId: Types.RoomId, powered: boolean)
+	LightingBlackoutController.setRoomsPower({ roomId }, powered)
+end
+
 function LightingBlackoutController.setAllInteriorRoomsDark()
 	buildingBlackout = false
+	table.clear(roomFlickerTimers)
+	table.clear(roomFlickerDurations)
 	for _, rec in ipairs(fixtures) do
 		rec.powered = false
-		applyFixtureVisual(rec, false, 1.0)
+		applyFixtureVisual(rec, false, 1.0, 0.0, false)
 	end
 	LightingBlackoutController.setLightingPreset("LockdownAmbient")
 end
@@ -189,7 +255,9 @@ function LightingBlackoutController.flickerRoomLights(roomId: Types.RoomId, dura
 	if dur <= 0 then
 		return
 	end
-	roomFlickerTimers[roomId] = math.max(roomFlickerTimers[roomId] or 0, dur)
+	local nextDur = math.max(roomFlickerTimers[roomId] or 0, dur)
+	roomFlickerTimers[roomId] = nextDur
+	roomFlickerDurations[roomId] = math.max(roomFlickerDurations[roomId] or 0, nextDur)
 end
 
 function LightingBlackoutController.setLightingPreset(presetName: Types.LightingPresetName)
@@ -220,6 +288,39 @@ function LightingBlackoutController.setLightingPreset(presetName: Types.Lighting
 	end
 end
 
+local function computeFluorescentFlicker(
+	roomId: string,
+	remaining: number,
+	totalDur: number,
+	powered: boolean
+): (boolean, number, number)
+	local phase = flickerAccum + computeRoomPhaseOffset(roomId)
+	local buzz = math.sin(phase * 47.0) * 0.45
+		+ math.sin(phase * 19.3) * 0.35
+		+ math.cos(phase * 7.1) * 0.20
+	local stutterDrop = math.sin(phase * 5.7 + 0.8) < -0.52
+	local settleAlpha = math.clamp(remaining / math.min(0.4, math.max(0.15, totalDur * 0.3)), 0, 1)
+
+	if not powered then
+		-- Dying ballast cold spark when a dark/unpowered room receives a flicker surge
+		local sparkOn = (not buildingBlackout) and (buzz > 0.72) and not stutterDrop
+		local sparkDim = if sparkOn then 0.26 * settleAlpha else 0.0
+		return sparkOn, sparkDim, if sparkOn then 0.85 else 0.15
+	end
+
+	local pulseOn = (not stutterDrop) and (buzz > -0.34)
+	if not pulseOn then
+		-- Subtle residual filament glow rather than instant dead cut on short dips
+		local residualOn = buzz > -0.58 and not stutterDrop
+		return residualOn, if residualOn then 0.14 else 0.0, 0.75 * settleAlpha
+	end
+
+	local rawDim = math.clamp(0.76 + buzz * 0.28, 0.22, 1.08)
+	local dim = 1.0 + (rawDim - 1.0) * settleAlpha
+	local coldTint = math.clamp((1.0 - rawDim) * 1.15, 0.0, 0.8) * settleAlpha
+	return true, dim, coldTint
+end
+
 function LightingBlackoutController.step(dt: number)
 	if dt <= 0 then
 		return
@@ -230,9 +331,10 @@ function LightingBlackoutController.step(dt: number)
 		local nextRem = remaining - dt
 		if nextRem <= 0 then
 			roomFlickerTimers[roomId] = nil
+			roomFlickerDurations[roomId] = nil
 			for _, rec in ipairs(fixtures) do
 				if rec.room == roomId then
-					applyFixtureVisual(rec, rec.powered, 1.0)
+					applyFixtureVisual(rec, rec.powered, 1.0, 0.0, rec.powered)
 				end
 			end
 		else
@@ -241,11 +343,13 @@ function LightingBlackoutController.step(dt: number)
 		end
 	end
 	if hasActive then
-		local pulseOn = math.sin(flickerAccum * 26.0) > -0.25
-		local dim = if pulseOn then 0.95 else 0.12
 		for _, rec in ipairs(fixtures) do
-			if roomFlickerTimers[rec.room] ~= nil and rec.powered then
-				applyFixtureVisual(rec, pulseOn, dim)
+			local rem = roomFlickerTimers[rec.room]
+			if rem ~= nil then
+				local totalDur = roomFlickerDurations[rec.room] or rem
+				local effectiveOn, dim, coldTint =
+					computeFluorescentFlicker(rec.room, rem, totalDur, rec.powered)
+				applyFixtureVisual(rec, effectiveOn, dim, coldTint, rec.powered)
 			end
 		end
 	end
@@ -259,6 +363,7 @@ function LightingBlackoutController.reset()
 	buildingBlackout = false
 	floorPower = { F1 = true, F2 = true, F3 = true, F4 = true }
 	table.clear(roomFlickerTimers)
+	table.clear(roomFlickerDurations)
 	refreshAllFixtures()
 	LightingBlackoutController.setLightingPreset("LockdownAmbient")
 end

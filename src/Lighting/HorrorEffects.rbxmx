@@ -20,19 +20,19 @@
           <B>0.0627</B>
         </Color3>
         <float name="Glare">0.0000</float>
-        <float name="Haze">2.0000</float>
+        <float name="Haze">1.9000</float>
       </Properties>
     </Item>
     <Item class="ColorCorrectionEffect" referent="RBX000003">
       <Properties>
         <string name="Name">FikomColorCorrection</string>
-        <float name="Brightness">-0.1000</float>
-        <float name="Contrast">0.3400</float>
-        <float name="Saturation">-0.4400</float>
+        <float name="Brightness">-0.0500</float>
+        <float name="Contrast">0.2800</float>
+        <float name="Saturation">-0.2800</float>
         <Color3 name="TintColor">
-          <R>0.7686</R>
-          <G>0.8078</G>
-          <B>0.8706</B>
+          <R>0.8078</R>
+          <G>0.8392</G>
+          <B>0.8941</B>
         </Color3>
         <bool name="Enabled">true</bool>
       </Properties>
@@ -40,9 +40,9 @@
     <Item class="BloomEffect" referent="RBX000004">
       <Properties>
         <string name="Name">FikomBloom</string>
-        <float name="Intensity">0.3500</float>
-        <float name="Size">18.0000</float>
-        <float name="Threshold">1.5500</float>
+        <float name="Intensity">0.5200</float>
+        <float name="Size">22.0000</float>
+        <float name="Threshold">1.1500</float>
         <bool name="Enabled">true</bool>
       </Properties>
     </Item>
@@ -50,7 +50,7 @@
       <Properties>
         <string name="Name">FikomDepthOfField</string>
         <bool name="Enabled">true</bool>
-        <float name="FarIntensity">0.1800</float>
+        <float name="FarIntensity">0.1600</float>
         <float name="FocusDistance">42.0000</float>
         <float name="InFocusRadius">38.0000</float>
         <float name="NearIntensity">0.0800</float>

@@ -23,7 +23,14 @@ Specialist workspace skills under `.agents/skills/`:
   - `src/Workspace` -> `Workspace.FikomMap` (`$ignoreUnknownInstances: true`)
   - `src/Lighting` -> `Lighting` (`$ignoreUnknownInstances: true`)
   - `SoundService` -> configured with `AmbientReverb = "Auditorium"`, `RolloffScale = 1.15`
-- **4 Floors**: `B1` (`Basement_B1`), `F1` (`Floor1_LobbyTUAuditorium`), `F2` (`Floor2_ClassesAndLabs`), `F3` (`Floor3_BroadcastingWing`).
+- **4 Floors**: `F1` (`Floor1_DekanatWS`, Active High-Fidelity), `F2` (`Floor2_ICLabs`, Hook Ready), `F3` (`Floor3_AulaKelasLibrary`, Hook Ready), `F4` (`Floor4_Classrooms`, Hook Ready).
+
+## Visual Quality, Horror Realism & Iterative Build Standard (`v2.0.0`)
+
+1. **Zero Half-Baked Work ("Build Pelan-Pelan Tapi Maksimal di Satu Fitur"):** Never ship rushed placeholder visuals or half-finished mechanics. Focus deeply on **one feature wave at a time** until visual fidelity, horror atmosphere, audio, and 35+ QA checks pass cleanly in live Roblox Studio:
+   - **Fase Fokus 1 (Active):** Grafik Realistis & Hantu Ultra-Seram (material PBR, pencahayaan horor sinematik bertenaga GPU tanpa lag, detail koridor/ruangan berantakan & mencekam, serta rig hantu 3D anatomis mengerikan + jumpscare kamera ultra-seram).
+   - **Fase Fokus 2 (Next):** Mode Cerita 4 Bab *"TRAGEDI SKRIPSI 1998"* (Bab 1 Pilihan Ganda -> Bab 2 Blok Klik + Clue -> Bab 3 Ketik Debug -> Bab 4 Klimaks Compile Skripsi ER2; bank soal acak; pintu/zona bertahap; Normal vs True Ending 1998 `>= 6/12` arsip).
+2. **Realistic Horror Entities & Lighting:** Exploit capable GPU hardware (`GlobalShadows = true`, calibrated hero shadow lights `<= 10`, localized volumetric beams/spots, flickering fluorescent tubes, grime/crack/cable campus horror clutter, dark wet/marble specular reflections) and sculpt unsettling, non-blocky 3D ghost rigs (`EntityRigBuilder.luau` + `Jumpscare3DController.luau`) with eerie posture twitches, sunken eyes, tattered cloth strips, skeletal proportions, and multi-layered sub-bass + glitch stingers.
 
 ## Coding Standards
 

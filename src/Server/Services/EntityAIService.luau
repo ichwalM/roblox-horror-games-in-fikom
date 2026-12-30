@@ -421,6 +421,20 @@ local function isMannequinObserved(mannequin: MannequinAgent): (boolean, number?
 	return false, nil
 end
 
+local function getGroundedFloorY(posY: number, floor: Types.FloorId?, offset: number): number
+	local baseH = 0.0
+	if DEPS.mapLayout and typeof(DEPS.mapLayout.FloorHeights) == "table" and floor then
+		local h = DEPS.mapLayout.FloorHeights[floor]
+		if typeof(h) == "number" then
+			baseH = h
+		end
+	end
+	if posY >= baseH - 1.5 and posY <= baseH + 12.0 then
+		return baseH + offset
+	end
+	return posY
+end
+
 local function emitCue(payload: Types.DirectorCuePayload, targetPlayer: Player?)
 	if DEPS.onCue then
 		DEPS.onCue(payload, targetPlayer)
@@ -464,12 +478,14 @@ local function rebuildMannequins(count: number)
 				spawnPos = roomSpec.center
 			end
 		end
+		local floorId = def.floor :: Types.FloorId
+		spawnPos = Vector3.new(spawnPos.X, getGroundedFloorY(spawnPos.Y, floorId, 2.75), spawnPos.Z)
 		local id = string.format("ManekinPenyiaran_%d", i)
 		table.insert(MANNEQUINS, {
 			id = id,
 			entityType = Constants.Entities.ManekinPenyiaran,
 			state = "FrozenObserved",
-			floor = def.floor :: Types.FloorId,
+			floor = floorId,
 			room = def.room :: Types.RoomId,
 			position = spawnPos,
 			yawRad = 0,
@@ -535,6 +551,11 @@ function EntityAIService.spawnForRound(scaling: Types.MatchScaling)
 			stalkerStart = deanRoom.center
 		end
 	end
+	stalkerStart = Vector3.new(
+		stalkerStart.X,
+		getGroundedFloorY(stalkerStart.Y, stalkerFloor, 3.0),
+		stalkerStart.Z
+	)
 
 	STALKER = {
 		id = "SangPengujiMalam_1",
@@ -760,6 +781,11 @@ local function stepStalker(stalker: StalkerAgent, dt: number, nowSec: number)
 		stalker.yawRad = math.atan2(-moveDelta.X, -moveDelta.Z)
 	end
 	updateLocation(stalker)
+	stalker.position = Vector3.new(
+		stalker.position.X,
+		getGroundedFloorY(stalker.position.Y, stalker.floor, 3.0),
+		stalker.position.Z
+	)
 	local stalkerRig = EntityRigBuilder.getRig(stalker.id)
 	if stalkerRig then
 		EntityRigBuilder.updateRigPose(
@@ -817,6 +843,11 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 	if observed then
 		mannequin.state = "FrozenObserved"
 		mannequin.currentSpeed = 0
+		mannequin.position = Vector3.new(
+			mannequin.position.X,
+			getGroundedFloorY(mannequin.position.Y, mannequin.floor, 2.75),
+			mannequin.position.Z
+		)
 		local frozenRig = EntityRigBuilder.getRig(mannequin.id)
 		if frozenRig then
 			EntityRigBuilder.updateRigPose(
@@ -848,6 +879,23 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 	if not nearestState then
 		mannequin.currentSpeed = 0
 		mannequin.targetUserId = nil
+		mannequin.position = Vector3.new(
+			mannequin.position.X,
+			getGroundedFloorY(mannequin.position.Y, mannequin.floor, 2.75),
+			mannequin.position.Z
+		)
+		local idleRig = EntityRigBuilder.getRig(mannequin.id)
+		if idleRig then
+			EntityRigBuilder.updateRigPose(
+				idleRig,
+				mannequin.entityType,
+				mannequin.position,
+				mannequin.yawRad,
+				"Idle",
+				dt,
+				false
+			)
+		end
 		return
 	end
 
@@ -856,9 +904,10 @@ local function stepMannequin(mannequin: MannequinAgent, dt: number)
 	mannequin.currentSpeed = speed
 
 	-- Keep mannequin grounded on floor plane (do not sink Y when target is crouching/downed)
-	local targetY = if math.abs(nearestState.position.Y - mannequin.position.Y) < 6.0
-		then math.max(mannequin.position.Y, 2.75)
-		else nearestState.position.Y
+	local targetFloorY = getGroundedFloorY(nearestState.position.Y, mannequin.floor, 2.75)
+	local targetY = if math.abs(targetFloorY - mannequin.position.Y) < 6.0
+		then getGroundedFloorY(mannequin.position.Y, mannequin.floor, 2.75)
+		else targetFloorY
 	local targetPos = Vector3.new(nearestState.position.X, targetY, nearestState.position.Z)
 	local delta = targetPos - mannequin.position
 	local dist = delta.Magnitude

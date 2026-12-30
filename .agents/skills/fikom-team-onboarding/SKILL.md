@@ -32,17 +32,13 @@ Before editing **any** file, run these reads/checks so you start from exact grou
 
 ---
 
-## 2. Current Baseline Snapshot (`v1.1.0` @ `main` `4e0f04d`)
+## 2. Current Baseline & Active Roadmap (`v1.5.1` -> `v2.0.0` Fase 1)
 
-- **Core Game:** 20-player cooperative horror inside the 4-floor **Gedung Fakultas Ilmu Komunikasi**:
-  - `B1` (`Basement_B1`): `B1_Archive`, `B1_Darkroom`, `B1_Electrical`, `B1_CanteenMusholla`, `B1_ParkingShutter` (159 parts)
-  - `F1` (`Floor1_LobbyTUAuditorium`): `F1_MainLobby` (**20 `SpawnLocation`s**), `F1_TataUsaha`, `F1_Auditorium`, `F1_SecurityCCTV`, `F1_Corridor`, `F1_Restroom` (189 parts)
-  - `F2` (`Floor2_ClassesAndLabs`): `F2_Classroom201`..`203`, `F2_MultimediaLab`, `F2_ThesisDefenseRoom`, `F2_VoidBalcony` (192 parts)
-  - `F3` (`Floor3_BroadcastingWing`): `F3_TVGreenScreenStudio`, `F3_MasterControlRoom`, `F3_FikomFMRadio`, `F3_EmergencyStair` (102 parts)
-- **Built Place Artifacts:** `build/FikomHorror20P.rbxl` (`186K`) & `build/FikomHorror20P.rbxlx` (`1.4M`) — `642` BaseParts, `20` Spawns, `44` Indonesian `SurfaceGui`s (`52` signs), `101` Indonesian `ProximityPrompt`s (`FikomPrompt`), `55` connected waypoints, `28` single-occupant lockers, `12` under-desks, `14/14` `CollectionService` tags, `4/4` `Lighting` post-effects, **`28` embedded `--!strict` scripts** (`9` Shared, `13` Server, `6` Client).
-- **Gameplay & Systems Already Shipped (`v1.0.0` + `v1.1.0`):**
-  - 6-phase continuous match loop (`LobbyWaiting` -> `LockdownIntro` -> `Phase1_Investigation` -> `Phase2_PowerAndBroadcast` -> `Phase3_BlackoutEscape` -> `PostMatchSummary` -> Round 2 reset)
-  - Anti-zerg **`CrowdNoiseHeat`** (`>5`-player blobs spike loud beacons) + **`SquadSanityAura`** (`2–4`-player squad comfort) + optional `VoiceChatService` mic-noise hook
+- **Active Focus (`Fase 1 — Grafik Realistis & Hantu Ultra-Seram`, Build Pelan-Pelan Maksimal):**
+  - High-fidelity 1:1 **FIKOM UMI Makassar Lantai 1 (`Floor1_DekanatWS`)**: `29` rooms, `1,562+` BaseParts including 4-story cantilevered exterior facade (`ExteriorFacade_Floors2to4`), dark marble Working Space, red brick lobby walls, `16` WITA CCTVs (`CAM-01`..`CAM-16`), `20` spawns, `28` lockers, `12` under-desks, `5` coding terminals, `3` clue boards, and structural hooks `Floor2_ICLabs` / `Floor3_AulaKelasLibrary` / `Floor4_Classrooms`.
+  - **Current Sprint Goal (`v2.0.0` Fase 1):** Upgrade visual realism (PBR campus lighting, volumetric dust/sparks/spotlights, creepy weathered corridor detail, glowing CRT/error screens) AND overhaul ghost rigs (`EntityRigBuilder.luau`) + 3D jumpscares (`Jumpscare3DController.luau`) + audio terror (`AssetManifest` + `HorrorAtmosphereController`) so both look truly realistic and terrifying — with zero half-baked placeholders!
+  - **Next Sprint Goal (`v2.0.0` Fase 2):** 4-Act Story Mode (*Tragedi Skripsi 1998*), randomized question banks per level, sequential door/terminal locking, and Normal vs True Ending (`>= 6/12` Thesis Tapes).
+- **Verified CI Baseline:** `stylua` `0` diffs, `selene src` `0` warnings, **`35/35` Lune tests PASS**, `VitalsCodec` `3.98 KB/s @ 10Hz`, total active 20P egress `10.14 KB/s` (`< 28 KB/s`), `verify_rbxlx.py` PASS.
   - Two procedural 3D animated entities in `Workspace.FikomEntities`: **Sang Penguji Malam** (multi-floor BFS + FSM) and **Manekin Penyiaran** (Weeping-Angel FOV dot-product + 3D raycast occlusion freeze)
   - **Binary `VitalsCodec.luau` (Luau `buffer`):** `6B` header + `20B/player` = **`3.98 KB/s @ 10Hz`** per client (**-79.5%** vs v1.0.0 `19.42 KB/s`), full active 20P match egress **`10.16 KB/s`** (well under `< 28 KB/s` cap)
   - **Persistent `ProfileService.luau` + `ProfileSync` + HUD Lore Gallery:** `DataStoreService` (`pcall` + retry + offline fallback) persisting 12 *Rekaman & Berkas Skripsi Terlarang*
