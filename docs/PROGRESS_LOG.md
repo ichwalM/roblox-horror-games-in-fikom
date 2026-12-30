@@ -225,6 +225,10 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   3. **Penyederhanaan HUD Awal & Sistem 10 Chapter Bertahap (`src/Shared/ChapterData.luau`, `src/Client/UI/HudBuilder.luau`, `src/Client/Controllers/ObjectiveGuideController.luau`, `src/Server/Services/RoundManager.luau`, `src/Server/Services/EntityAIService.luau`):**
      - Menetapkan kerangka **10 Chapter (`Chapter 1..10`)**: Chapter 1 (*Cahaya Working Space*) & Chapter 2 (*Pesan dari Dekanat*) kini super ringkas, menyembunyikan daftar Sekring/Breaker/Radio/Rekaman/Modifier saat Chapter 1–2 agar pemain baru tidak bingung (`objPanel` mengecil menjadi `344x118`), serta memfokuskan waypoint 3D ke 1 target aktif per chapter dan memperpanjang `SPAWN_GRACE_REMAINING_SEC` menjadi `45.0` detik di Chapter 1.
 - **Verifikasi CI Penuh (`bash scripts/ci_verify.sh` — PASS):**
-  - `stylua --check src tests` (`0` diff), `selene src` (`0` errors, `0` warnings), `lune run tests/run_all.luau` (**`36/36 PASSED`, `0 FAILED`** termasuk `v2.1.0 ChaptersAndNavigableLighting`), `rojo build` (`.rbxl` `291,031 B`, `.rbxlx` `3,943,490 B`), dan `python3 tests/verify_rbxlx.py` PASS.
+  - `stylua --check src tests` (`0` diff), `selene src` (`0` errors, `0` warnings), `lune run tests/run_all.luau` (**`36/36 PASSED`, `0 FAILED`** termasuk `v2.1.0 ChaptersAndNavigableLighting`), `rojo build` (`.rbxl` `291,145 B`, `.rbxlx` `3,943,822 B`), dan `python3 tests/verify_rbxlx.py` PASS.
+- **Verifikasi Live Roblox Studio Play Solo (`2026-12-30 21:32 WITA`):**
+  - Diuji langsung di `DISPLAY=:1` (Flatpak Vinegar): pencahayaan interior dinding bata & lorong terbaca jelas, `TERM-L1-WS` (`true`, `==`) transisi mulus ke `CHAPTER 2/10 • PESAN DARI DEKANAT`, prompt terminal yang selesai otomatis nonaktif (`CodingPuzzleService`), `SquadRosterPanel` solo disembunyikan pada Chapter 1–2 sehingga HUD bebas tumpang tindih, dan Developer Console (`F9`) mencatat **`0 errors | 0 warnings`**.
+  - **Status Git:** Tersinkronisasi penuh dengan `origin/main` (`main`). Siap lanjut memperdalam gameplay **Chapter 2 & Chapter 3** secara bertahap pada sesi berikutnya.
+
 
 
