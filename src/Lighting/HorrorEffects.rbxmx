@@ -7,17 +7,17 @@
     <Item class="Atmosphere" referent="RBX000002">
       <Properties>
         <string name="Name">FikomAtmosphere</string>
-        <float name="Density">0.3600</float>
-        <float name="Offset">0.1200</float>
+        <float name="Density">0.3400</float>
+        <float name="Offset">0.1400</float>
         <Color3 name="Color">
-          <R>0.0549</R>
-          <G>0.0784</G>
-          <B>0.1255</B>
+          <R>0.0706</R>
+          <G>0.1020</G>
+          <B>0.1725</B>
         </Color3>
         <Color3 name="Decay">
-          <R>0.0235</R>
-          <G>0.0314</G>
-          <B>0.0627</B>
+          <R>0.0275</R>
+          <G>0.0392</G>
+          <B>0.0706</B>
         </Color3>
         <float name="Glare">0.0000</float>
         <float name="Haze">1.9000</float>
@@ -26,13 +26,13 @@
     <Item class="ColorCorrectionEffect" referent="RBX000003">
       <Properties>
         <string name="Name">FikomColorCorrection</string>
-        <float name="Brightness">-0.0500</float>
-        <float name="Contrast">0.2800</float>
-        <float name="Saturation">-0.2800</float>
+        <float name="Brightness">0.0200</float>
+        <float name="Contrast">0.2400</float>
+        <float name="Saturation">-0.1800</float>
         <Color3 name="TintColor">
-          <R>0.8078</R>
-          <G>0.8392</G>
-          <B>0.8941</B>
+          <R>0.8392</R>
+          <G>0.8784</G>
+          <B>0.9412</B>
         </Color3>
         <bool name="Enabled">true</bool>
       </Properties>
@@ -40,9 +40,9 @@
     <Item class="BloomEffect" referent="RBX000004">
       <Properties>
         <string name="Name">FikomBloom</string>
-        <float name="Intensity">0.5200</float>
-        <float name="Size">22.0000</float>
-        <float name="Threshold">1.1500</float>
+        <float name="Intensity">0.5800</float>
+        <float name="Size">24.0000</float>
+        <float name="Threshold">1.0800</float>
         <bool name="Enabled">true</bool>
       </Properties>
     </Item>
@@ -50,10 +50,10 @@
       <Properties>
         <string name="Name">FikomDepthOfField</string>
         <bool name="Enabled">true</bool>
-        <float name="FarIntensity">0.1600</float>
-        <float name="FocusDistance">42.0000</float>
-        <float name="InFocusRadius">38.0000</float>
-        <float name="NearIntensity">0.0800</float>
+        <float name="FarIntensity">0.1200</float>
+        <float name="FocusDistance">52.0000</float>
+        <float name="InFocusRadius">48.0000</float>
+        <float name="NearIntensity">0.0400</float>
       </Properties>
     </Item>
   </Item>

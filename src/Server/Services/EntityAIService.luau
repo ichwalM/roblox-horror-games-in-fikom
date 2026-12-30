@@ -536,7 +536,7 @@ function EntityAIService.spawnForRound(scaling: Types.MatchScaling)
 	SCALING = scaling
 	ENRAGED_BLACKOUT = false
 	ACTIVE = true
-	SPAWN_GRACE_REMAINING_SEC = 25.0
+	SPAWN_GRACE_REMAINING_SEC = 45.0
 	FALLBACK_INDEX = 1
 	EntityRigBuilder.destroyAll()
 

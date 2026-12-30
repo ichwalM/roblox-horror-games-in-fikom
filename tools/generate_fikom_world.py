@@ -1131,11 +1131,13 @@ def build_door_with_hardware(
     )
     door_ref = door_el.attrib["referent"]
 
-    # Stationary structural door frame jambs, header lintel & latch strike plate
+    # Stationary structural door frame jambs, header lintel, luminous doorway beacons & latch strike plate
     jamb_col = (34, 38, 42)
     part(f1, refs, st, f"{did}_JambL", cf_point(origin, r, (-dw / 2.0 + 0.12, 0.0, 0.0)), (0.32, 9.6, 1.85), jamb_col, "Metal", rot=r, collide=False, shadow=False)
     part(f1, refs, st, f"{did}_JambR", cf_point(origin, r, (dw / 2.0 - 0.12, 0.0, 0.0)), (0.32, 9.6, 1.85), jamb_col, "Metal", rot=r, collide=False, shadow=False)
     part(f1, refs, st, f"{did}_Header", cf_point(origin, r, (0.0, 4.88, 0.0)), (dw + 0.35, 0.36, 1.85), jamb_col, "Metal", rot=r, collide=False, shadow=False)
+    part(f1, refs, st, f"{did}_GuideF", cf_point(origin, r, (0.0, 4.88, 0.96)), (max(2.6, dw * 0.52), 0.12, 0.08), (92, 198, 146), "Neon", rot=r, collide=False, shadow=False)
+    part(f1, refs, st, f"{did}_GuideB", cf_point(origin, r, (0.0, 4.88, -0.96)), (max(2.6, dw * 0.52), 0.12, 0.08), (92, 198, 146), "Neon", rot=r, collide=False, shadow=False)
     part(f1, refs, st, f"{did}_Strike", cf_point(origin, r, (dw / 2.0 - 0.28, -0.90, 0.0)), (0.10, 0.70, 0.48), SILVER_STEEL, "Metal", rot=r, collide=False, shadow=False)
 
     # Door-mounted metallic kickplates & steel lever handles (welded to swing cleanly with door leaf)
@@ -1312,6 +1314,35 @@ def build_horror_campus_details(f1: ET.Element, refs: Refs, st: Stats):
     ]
     for sname, sx, sy, sz, srot, sface, ssub in exit_signs:
         build_exit_sign(det, refs, st, sname, (sx, sy, sz), srot, sface, ssub)
+
+    # 6. Architectural baseboard trims & subtle floor-level corridor guide strips (navigable night corridors!)
+    corridor_guides = [
+        ("CorridorGuide_DeanSpine", -42.0, 0.16, -24.0, (0.18, 0.04, 62.0), (88, 178, 148)),
+        ("CorridorGuide_AdminE", -10.0, 0.16, 4.0, (44.0, 0.04, 0.18), (88, 178, 148)),
+        ("CorridorGuide_WSSouth", 28.0, 0.16, 4.5, (28.0, 0.04, 0.18), (112, 224, 152)),
+        ("CorridorGuide_ProdiCross", 92.0, 0.16, -20.5, (48.0, 0.04, 0.18), (88, 178, 148)),
+        ("CorridorGuide_ER1Spine", 60.0, 0.16, -4.0, (18.0, 0.04, 0.18), (214, 148, 72)),
+        ("CorridorGuide_ER2Spine", 88.0, 0.16, -4.0, (18.0, 0.04, 0.18), (214, 148, 72)),
+    ]
+    for gname, gx, gy, gz, gsz, grgb in corridor_guides:
+        part(det, refs, st, gname, (gx, gy, gz), gsz, grgb, "Neon", collide=False, shadow=False, trans=0.35)
+
+    skirting_specs = [
+        ("Skirt_DeanW", -52.2, 0.45, -24.0, (0.14, 0.55, 62.0)),
+        ("Skirt_DeanE", -32.2, 0.45, -24.0, (0.14, 0.55, 62.0)),
+        ("Skirt_WS_N", 24.0, 0.45, -36.8, (42.0, 0.55, 0.14)),
+        ("Skirt_WS_E", 47.4, 0.45, -16.0, (0.14, 0.55, 42.0)),
+        ("Skirt_Prodi_N", 112.0, 0.45, -66.8, (54.0, 0.55, 0.14)),
+        ("Skirt_LR_E", 142.8, 0.45, 22.0, (0.14, 0.55, 76.0)),
+    ]
+    for kname, kx, ky, kz, ksz in skirting_specs:
+        part(det, refs, st, kname, (kx, ky, kz), ksz, CONCRETE_DARK, "SmoothPlastic", collide=False, shadow=False)
+
+    # 7. Corridor acoustic ceiling baffles & recessed frame surrounds in Working Space & Dean Corridor
+    for bi, bz in enumerate((-32.0, -22.0, -12.0, -2.0)):
+        part(det, refs, st, f"WS_CeilingBeam_{bi}", (24.0, CLEAR_H - 0.32, bz), (36.0, 0.38, 0.55), STEEL_BLACK, "Metal", collide=False, shadow=False)
+    for di, dz in enumerate((-52.0, -36.0, -20.0, -4.0)):
+        part(det, refs, st, f"Dean_CeilingRib_{di}", (-42.0, CLEAR_H - 0.28, dz), (16.0, 0.32, 0.48), CONCRETE_DARK, "Metal", collide=False, shadow=False)
 
 
 # ---------------------------------------------------------------------------
@@ -1748,26 +1779,26 @@ def generate_lighting_rbxmx(out_path: pathlib.Path) -> None:
     root = ET.Element("roblox", {"version": "4"})
     fx = folder(root, refs, "HorrorEffects")
 
-    # Synced 1:1 with AssetManifest.LightingPresets.LockdownAmbient
+    # Synced 1:1 with AssetManifest.LightingPresets.LockdownAmbient (v2.1.0 navigable horror!)
     at = ET.SubElement(fx, "Item", {"class": "Atmosphere", "referent": refs.next()})
     ap = ET.SubElement(at, "Properties")
-    p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.36); p_flt(ap, "Offset", 0.12)
-    p_col3(ap, "Color", 14, 20, 32); p_col3(ap, "Decay", 6, 8, 16); p_flt(ap, "Glare", 0.0); p_flt(ap, "Haze", 1.9)
+    p_str(ap, "Name", "FikomAtmosphere"); p_flt(ap, "Density", 0.34); p_flt(ap, "Offset", 0.14)
+    p_col3(ap, "Color", 18, 26, 44); p_col3(ap, "Decay", 7, 10, 18); p_flt(ap, "Glare", 0.0); p_flt(ap, "Haze", 1.9)
 
     cc = ET.SubElement(fx, "Item", {"class": "ColorCorrectionEffect", "referent": refs.next()})
     cp = ET.SubElement(cc, "Properties")
-    p_str(cp, "Name", "FikomColorCorrection"); p_flt(cp, "Brightness", -0.05); p_flt(cp, "Contrast", 0.28)
-    p_flt(cp, "Saturation", -0.28); p_col3(cp, "TintColor", 206, 214, 228); p_bool(cp, "Enabled", True)
+    p_str(cp, "Name", "FikomColorCorrection"); p_flt(cp, "Brightness", 0.02); p_flt(cp, "Contrast", 0.24)
+    p_flt(cp, "Saturation", -0.18); p_col3(cp, "TintColor", 214, 224, 240); p_bool(cp, "Enabled", True)
 
     bl = ET.SubElement(fx, "Item", {"class": "BloomEffect", "referent": refs.next()})
     bp = ET.SubElement(bl, "Properties")
-    p_str(bp, "Name", "FikomBloom"); p_flt(bp, "Intensity", 0.52); p_flt(bp, "Size", 22.0)
-    p_flt(bp, "Threshold", 1.15); p_bool(bp, "Enabled", True)
+    p_str(bp, "Name", "FikomBloom"); p_flt(bp, "Intensity", 0.58); p_flt(bp, "Size", 24.0)
+    p_flt(bp, "Threshold", 1.08); p_bool(bp, "Enabled", True)
 
     df = ET.SubElement(fx, "Item", {"class": "DepthOfFieldEffect", "referent": refs.next()})
     dp = ET.SubElement(df, "Properties")
-    p_str(dp, "Name", "FikomDepthOfField"); p_bool(dp, "Enabled", True); p_flt(dp, "FarIntensity", 0.16)
-    p_flt(dp, "FocusDistance", 42.0); p_flt(dp, "InFocusRadius", 38.0); p_flt(dp, "NearIntensity", 0.08)
+    p_str(dp, "Name", "FikomDepthOfField"); p_bool(dp, "Enabled", True); p_flt(dp, "FarIntensity", 0.12)
+    p_flt(dp, "FocusDistance", 52.0); p_flt(dp, "InFocusRadius", 48.0); p_flt(dp, "NearIntensity", 0.04)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ET.indent(root, space="  ")

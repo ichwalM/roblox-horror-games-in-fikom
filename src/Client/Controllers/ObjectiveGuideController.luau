@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ChapterData = require(Shared:WaitForChild("ChapterData"))
 local CodingPuzzleData = require(Shared:WaitForChild("CodingPuzzleData"))
 local Types = require(Shared:WaitForChild("Types"))
 
@@ -163,14 +164,18 @@ function ObjectiveGuideController._refreshVisibility(self: any)
 		end
 	end
 
+	local wsDone = self._solvedSet["TERM-L1-WS"] == true
+	local deanDone = self._solvedSet["TERM-L1-DEAN"] == true
+
 	for id, entry in pairs(self._entries) do
 		if entry.kind == "Exit" then
 			entry.gui.Enabled = self._exorcismDone
 		elseif entry.kind == "Clue" then
-			-- Show clue markers only once Level 1 WS is done (avoid initial clutter) & while undiscovered
+			-- Reveal Clue Boards only once Chapters 1-2 (WS + Dekanat) are completed
 			entry.gui.Enabled = not self._exorcismDone
 				and not self._clueSet[id]
-				and (self._solvedSet["TERM-L1-WS"] == true)
+				and wsDone
+				and deanDone
 		else
 			local spec = CodingPuzzleData.getTerminal(id)
 			if not spec or self._solvedSet[id] then
@@ -179,9 +184,12 @@ function ObjectiveGuideController._refreshVisibility(self: any)
 				entry.gui.Enabled = (solvedNonKill >= spec.minPredecessors)
 			elseif spec.id == "TERM-L1-WS" then
 				entry.gui.Enabled = true
+			elseif spec.id == "TERM-L1-DEAN" then
+				-- Chapter 2: guide directly to Dekanat once Working Space is lit
+				entry.gui.Enabled = wsDone
 			else
-				-- Reveal remaining sector terminals right after WS lights are on
-				entry.gui.Enabled = (self._solvedSet["TERM-L1-WS"] == true)
+				-- Chapter 3+: reveal upper wing terminals after Chapters 1-2 are complete
+				entry.gui.Enabled = wsDone and deanDone
 			end
 		end
 	end
@@ -211,25 +219,26 @@ function ObjectiveGuideController.updateCodingState(
 end
 
 function ObjectiveGuideController.getNextMissionHint(self: any): string
-	if self._exorcismDone then
-		return "EVAKUASI! Lari ke Gerbang Utama OS (EXIT-01) di Selatan!"
-	end
-	if not self._solvedSet["TERM-L1-WS"] then
-		return "LANGKAH 1: Dekati Terminal Hijau WS (tekan E) — nyalakan lampu!"
-	end
-	local solvedNonKill = 0
-	for _, t in ipairs(CodingPuzzleData.Terminals) do
-		if not t.isKillSwitch and self._solvedSet[t.id] then
-			solvedNonKill += 1
+	local solvedList: { string } = {}
+	for id, on in pairs(self._solvedSet) do
+		if on then
+			table.insert(solvedList, id)
 		end
 	end
-	if solvedNonKill < 2 then
-		return "LANGKAH 2: Nyalakan Terminal Dekanat / Prodi TI (cek Clue MR) / ER1!"
+	local clueList: { string } = {}
+	for cid, on in pairs(self._clueSet) do
+		if on then
+			table.insert(clueList, cid)
+		end
 	end
-	if not self._clueSet["CLUE-PRODI"] then
-		return "LANGKAH 3: Baca KEY_PURGE di Prodi SI, lalu ke Kill-Switch ER2!"
-	end
-	return "FINAL: Jalankan KILL-SWITCH di Server Arsip ER2 untuk musnahkan entitas!"
+	local ch = ChapterData.resolveActiveChapter({
+		solvedTerminalIds = solvedList,
+		discoveredClueIds = clueList,
+		killSwitchProgress = 0,
+		exorcismCompleted = self._exorcismDone,
+		totalTerminals = #CodingPuzzleData.Terminals,
+	}, nil)
+	return ch.hint
 end
 
 function ObjectiveGuideController.step(self: any, dt: number)

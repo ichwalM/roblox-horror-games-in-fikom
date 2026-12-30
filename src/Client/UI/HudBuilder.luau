@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AssetManifest = require(Shared:WaitForChild("AssetManifest"))
 local BalanceConfig = require(Shared:WaitForChild("BalanceConfig"))
+local ChapterData = require(Shared:WaitForChild("ChapterData"))
 local Constants = require(Shared:WaitForChild("Constants"))
 local LoreData = require(Shared:WaitForChild("LoreData"))
 local Types = require(Shared:WaitForChild("Types"))
@@ -655,13 +656,13 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	)
 
 	-- ========================================================================
-	-- 4. Top-Right: 20-Player Squad Status Roster (Compact 4x5 Grid, clear of topbar)
+	-- 4. Top-Right: 20-Player Squad Status Roster (Compact grid, clear of ObjectivePanel & CoreGui)
 	-- ========================================================================
 	local rosterPanel = makePanel(
 		"SquadRosterPanel",
 		screenGui,
-		UDim2.fromOffset(270, 196),
-		UDim2.new(1, -14, 0, 56),
+		UDim2.fromOffset(220, 146),
+		UDim2.new(1, -14, 0, 128),
 		Vector2.new(1, 0)
 	)
 	rosterPanel.ZIndex = 10
@@ -673,7 +674,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		UDim2.new(1, -16, 0, 22),
 		UDim2.fromOffset(8, 4),
 		F.Header,
-		16,
+		15,
 		C.TextPrimary
 	)
 
@@ -688,7 +689,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	rosterScroll.Parent = rosterPanel
 
 	local rosterGrid = Instance.new("UIGridLayout")
-	rosterGrid.CellSize = UDim2.fromOffset(122, 28)
+	rosterGrid.CellSize = UDim2.fromOffset(98, 26)
 	rosterGrid.CellPadding = UDim2.fromOffset(4, 4)
 	rosterGrid.SortOrder = Enum.SortOrder.LayoutOrder
 	rosterGrid.Parent = rosterScroll
@@ -1440,12 +1441,72 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 	local toastTimer = 0
 	local reviveHideTimer = 0
 	local introShownForPhase = ""
+	local currentRoundPhase: Types.RoundPhase = Constants.RoundPhases.LobbyWaiting
+	local lastCodingPayload: Types.CodingPuzzleSyncPayload? = nil
+	local lastObjectivePayload: Types.ObjectiveSyncPayload? = nil
+	local lastRosterCount = 0
 
 	local handle: any = {
 		screenGui = screenGui,
 	}
 
+	local function refreshChapterLayout()
+		local inLobbyOrEnd = (currentRoundPhase == Constants.RoundPhases.LobbyWaiting)
+			or (currentRoundPhase == Constants.RoundPhases.PostMatchSummary)
+		if inLobbyOrEnd then
+			checkTapeLbl.Visible = false
+			checkFuseLbl.Visible = false
+			checkBreakerLbl.Visible = false
+			checkRadioLbl.Visible = false
+			checkExitLbl.Visible = false
+			codingProgressLbl.Visible = false
+			missionHintLbl.Visible = false
+			modifierBadgeLbl.Visible = false
+			rosterPanel.Visible = (lastRosterCount > 1)
+			objPanel.Size = UDim2.fromOffset(344, 68)
+			return
+		end
+
+		local ch = ChapterData.resolveActiveChapter(lastCodingPayload, lastObjectivePayload)
+		local showExtended = ch.showExtendedChecklist
+		rosterPanel.Visible = showExtended or (lastRosterCount > 1)
+		checkTapeLbl.Visible = showExtended
+		checkFuseLbl.Visible = showExtended
+		checkBreakerLbl.Visible = showExtended
+		checkRadioLbl.Visible = showExtended
+		checkExitLbl.Visible = showExtended
+		modifierBadgeLbl.Visible = showExtended
+		codingProgressLbl.Visible = true
+		missionHintLbl.Visible = true
+
+		phaseTitleLbl.Text = string.format(
+			"CHAPTER %d/%d • %s",
+			ch.chapterNumber,
+			ch.totalChapters,
+			string.upper(ch.title)
+		)
+		phaseTitleLbl.TextColor3 = if ch.chapterNumber >= 9 then C.AccentDanger else C.AccentAmber
+
+		if showExtended then
+			codingProgressLbl.Position = UDim2.fromOffset(10, 162)
+			missionHintLbl.Position = UDim2.fromOffset(10, 180)
+			modifierBadgeLbl.Position = UDim2.fromOffset(10, 208)
+			objPanel.Size = UDim2.fromOffset(344, 230)
+		else
+			phaseObjLbl.Text = ch.shortGoal
+			codingProgressLbl.Position = UDim2.fromOffset(10, 62)
+			missionHintLbl.Position = UDim2.fromOffset(10, 82)
+			codingProgressLbl.Text = if ch.chapterNumber == 1
+				then "[ ] Misi Aktif: 0/1 Terminal Working Space"
+				else "[ ] Misi Aktif: 1/2 Terminal Dekanat"
+			codingProgressLbl.TextColor3 = C.CCTVPhosphor
+			missionHintLbl.Text = ch.hint
+			objPanel.Size = UDim2.fromOffset(344, 118)
+		end
+	end
+
 	function handle.updateRoundState(_self: any, payload: Types.RoundStatePayload)
+		currentRoundPhase = payload.phase
 		local prompt = LoreData.getPhasePrompt(payload.phase)
 		phaseTitleLbl.Text = payload.promptTitle or (if prompt then prompt.title else payload.phase)
 		phaseObjLbl.Text = payload.promptSubtitle or (if prompt then prompt.objective else "")
@@ -1464,8 +1525,8 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		local modSub = payload.modifierSubtitle or (if modSpec then modSpec.subtitle else "")
 		modifierBadgeLbl.Text = "MODIFIER: " .. modTitle
 		introModifierLbl.Text = if #modSub > 0
-			then string.format("JADWAL SIDANG: %s — %s", modTitle, modSub)
-			else ("JADWAL SIDANG: " .. modTitle)
+			then string.format("CHAPTER 1/%d • %s", ChapterData.TotalChapters, modTitle)
+			else ("CHAPTER 1/" .. tostring(ChapterData.TotalChapters))
 
 		if payload.phase == Constants.RoundPhases.LockdownIntro then
 			if introShownForPhase ~= payload.phase then
@@ -1479,9 +1540,11 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 				summaryModal.Visible = false
 			end
 		end
+		refreshChapterLayout()
 	end
 
 	function handle.updateObjectives(_self: any, payload: Types.ObjectiveSyncPayload)
+		lastObjectivePayload = payload
 		local tapeDone = payload.tapesCollected >= payload.tapesRequired
 		checkTapeLbl.Text = string.format(
 			"[%s] Rekaman Skripsi: %d/%d",
@@ -1532,6 +1595,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 			if payload.exitShutterOpen then "TERBUKA!" else "TERKUNCI"
 		)
 		checkExitLbl.TextColor3 = if payload.exitShutterOpen then C.CCTVPhosphor else C.AccentDanger
+		refreshChapterLayout()
 	end
 
 	function handle.updateVitalsBatch(
@@ -1649,9 +1713,11 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		end
 
 		local total = math.min(#records, Constants.MAX_PLAYERS)
+		lastRosterCount = total
 		rosterHeaderLbl.Text = string.format("Mahasiswa Bertahan: %d/%d", aliveCount, total)
 		local rows = math.ceil(total / 2)
 		rosterScroll.CanvasSize = UDim2.fromOffset(0, math.max(120, rows * 32))
+		refreshChapterLayout()
 	end
 
 	function handle.updateAtmosphere(
@@ -1857,6 +1923,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		if type(payload) ~= "table" then
 			return
 		end
+		lastCodingPayload = payload
 		local solvedCount = if type(payload.solvedTerminalIds) == "table"
 			then #payload.solvedTerminalIds
 			else 0
@@ -1878,6 +1945,7 @@ function HudBuilder.build(callbacks: Callbacks?): HudHandle
 		if type(missionHint) == "string" and #missionHint > 0 then
 			missionHintLbl.Text = missionHint
 		end
+		refreshChapterLayout()
 	end
 
 	function handle.triggerJumpscare(_self: any, message: string?, durationSec: number?)

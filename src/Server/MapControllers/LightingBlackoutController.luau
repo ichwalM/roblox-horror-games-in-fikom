@@ -110,23 +110,33 @@ local function applyFixtureVisual(
 	local reportedPower = if authoritativePowered ~= nil then authoritativePowered else effectiveOn
 
 	if rec.light then
-		rec.light.Enabled = effectiveOn
+		local flickerCutout = (dim <= 0.01)
 		local isRangedLight = rec.light:IsA("PointLight")
 			or rec.light:IsA("SpotLight")
 			or rec.light:IsA("SurfaceLight")
 		if effectiveOn then
+			rec.light.Enabled = true
 			rec.light.Brightness = rec.baseBrightness * dim
 			if isRangedLight then
 				(rec.light :: PointLight).Range = rec.baseRange
 					* (0.86 + 0.14 * math.clamp(dim, 0.0, 1.2))
 			end
 			rec.light.Color = rec.baseColor:Lerp(COLD_NEON_BUZZ_COLOR, alpha)
+		elseif flickerCutout then
+			-- Brief flicker stutter dip drops to black momentarily
+			rec.light.Enabled = false
+			rec.light.Brightness = 0.0
 		else
-			rec.light.Brightness = rec.baseBrightness
+			-- Keep dim navigable emergency moonlight in unpowered rooms so doorways & walls stay visible
+			rec.light.Enabled = true
+			local emergencyScale = if buildingBlackout then 0.14 else 0.28
+			local minB = if buildingBlackout then 0.10 else 0.22
+			local maxB = if buildingBlackout then 0.18 else 0.34
+			rec.light.Brightness = math.clamp(rec.baseBrightness * emergencyScale, minB, maxB)
 			if isRangedLight then
-				(rec.light :: PointLight).Range = rec.baseRange
+				(rec.light :: PointLight).Range = rec.baseRange * 0.90
 			end
-			rec.light.Color = rec.baseColor
+			rec.light.Color = Color3.fromRGB(138, 166, 206)
 		end
 	end
 

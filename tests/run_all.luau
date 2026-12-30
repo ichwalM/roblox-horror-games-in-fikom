@@ -2631,6 +2631,85 @@ runTest(
 	end
 )
 
+runTest(
+	"v2.1.0 ChaptersAndNavigableLighting",
+	"10-Chapter progression resolves Chapters 1..10 cleanly, early HUD stays uncluttered, and unpowered rooms keep navigable emergency glow",
+	function()
+		local env = bootFullWorld(1, true)
+		local sim = env.sim
+		local ChapterData =
+			sim:RequireModule(sim.ReplicatedStorage.Shared:FindFirstChild("ChapterData"))
+		local AssetManifest =
+			sim:RequireModule(sim.ReplicatedStorage.Shared:FindFirstChild("AssetManifest"))
+
+		assert(
+			ChapterData.TotalChapters == 10 and #ChapterData.Chapters == 10,
+			"Expected 10 chapters"
+		)
+
+		-- LockdownAmbient must stay navigable (ambient RGB > 10, brightness >= 0.30)
+		local lockPreset = AssetManifest.getLightingPreset("LockdownAmbient")
+		assert(lockPreset.lighting.Brightness >= 0.30, "LockdownAmbient too dark to navigate")
+		assert(lockPreset.lighting.Ambient.B >= 0.08, "LockdownAmbient ambient B too pitch-black")
+
+		-- Chapter 1 -> Chapter 2 stays compact (showExtendedChecklist = false)
+		local ch1 = ChapterData.resolveActiveChapter({
+			solvedTerminalIds = {},
+			discoveredClueIds = {},
+			killSwitchProgress = 0,
+			exorcismCompleted = false,
+			totalTerminals = 5,
+		}, nil)
+		assert(ch1.chapterNumber == 1 and not ch1.showExtendedChecklist, "Ch1 should hide clutter")
+
+		local ch2 = ChapterData.resolveActiveChapter({
+			solvedTerminalIds = { "TERM-L1-WS" },
+			discoveredClueIds = {},
+			killSwitchProgress = 20,
+			exorcismCompleted = false,
+			totalTerminals = 5,
+		}, nil)
+		assert(ch2.chapterNumber == 2 and not ch2.showExtendedChecklist, "Ch2 should stay focused")
+
+		-- Chapter 10 after exorcism
+		local ch10 = ChapterData.resolveActiveChapter({
+			solvedTerminalIds = {
+				"TERM-L1-WS",
+				"TERM-L1-DEAN",
+				"TERM-L2-PRODI",
+				"TERM-L2-ER1",
+				"TERM-L3-KILLSWITCH",
+			},
+			discoveredClueIds = { "CLUE-MR", "CLUE-LR", "CLUE-PRODI" },
+			killSwitchProgress = 100,
+			exorcismCompleted = true,
+			totalTerminals = 5,
+		}, nil)
+		assert(ch10.chapterNumber == 10 and ch10.showExtendedChecklist, "Ch10 should be Evakuasi")
+
+		-- Unpowered fixtures keep dim navigable PointLight enabled while Powered=false!
+		env.RoundManager.forcePhaseForTest("Phase1_Investigation")
+		sim:Step(0.1)
+		local foundEmergencyGlow = false
+		for _, inst in ipairs(sim.Workspace:GetDescendants()) do
+			if inst:HasTag("FikomLightFixture") then
+				local pl = inst:FindFirstChildOfClass("PointLight")
+				if
+					pl
+					and inst:GetAttribute("Powered") == false
+					and pl.Enabled
+					and pl.Brightness > 0.15
+				then
+					foundEmergencyGlow = true
+					break
+				end
+			end
+		end
+		assert(foundEmergencyGlow, "Unpowered room light must retain dim navigable emergency glow")
+		assert(#sim.errors == 0, "Errors during Chapters & Navigable Lighting test")
+	end
+)
+
 -- ============================================================================
 -- Final Summary
 -- ============================================================================

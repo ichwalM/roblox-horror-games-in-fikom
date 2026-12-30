@@ -144,7 +144,6 @@ local function enterPhase(newPhase: Types.RoundPhase, durationSec: number)
 	elseif newPhase == Constants.RoundPhases.LockdownIntro then
 		ELAPSED_MATCH_SEC = 0
 		CURRENT_MODIFIER = selectRoundModifier()
-		local spec = getModifierSpec()
 		local playerCount = math.max(1, DEPS.playerStateService.getActivePlayerCount())
 		local scaling = BalanceConfig.getMatchScaling(playerCount)
 		DEPS.playerStateService.resetAllForNewRound(getSpawnPositions())
@@ -161,11 +160,8 @@ local function enterPhase(newPhase: Types.RoundPhase, durationSec: number)
 		DEPS.directorService.broadcastCue({
 			cueType = Constants.DirectorCueTypes.SystemToast,
 			soundKey = "DoorLockedRattle",
-			message = string.format(
-				"GEDUNG PADAM TOTAL! Selesaikan Terminal Kode Lv.1 di Working Space untuk menyalakan lampu! [%s]",
-				spec.title
-			),
-			durationSec = 6.0,
+			message = "CHAPTER 1/10 — Cahaya Working Space: Dekati Terminal Hijau (tekan E) untuk nyalakan lampu!",
+			durationSec = 5.5,
 		})
 	elseif newPhase == Constants.RoundPhases.Phase1_Investigation then
 		local playerCount = math.max(1, DEPS.playerStateService.getActivePlayerCount())

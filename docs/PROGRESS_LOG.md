@@ -210,3 +210,21 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   - [x] Live Roblox Studio visual QA check (`v2.0.0-Fase1.1`): ditemukan & diperbaiki `SurfaceGui.CanvasSize` 1:1 (menghilangkan regangan font spanduk/papan nama), penyesuaian jarak `LUNGE_END_STUDS = 2.75` + lampu depan `Jumpscare3DController` agar bebas *near-clip*, pemindahan `ToastBanner` ke `Y = 218` (bebas tumpang tindih `ObjectivePanel`), penonjolan tulang rusuk `SangPengujiMalam` & penghalusan retak wajah `ManekinPenyiaran`, serta penambahan tombol QA `11. Lihat Hantu 3D`.
   - [ ] Siap masuk ke **Fase 2** (*Mode Cerita 4 Bab "Tragedi Skripsi 1998" + Bank Soal Acak + 2 Ending*) saat diarahkan pengguna.
 
+
+---
+
+### [MILESTONE `v2.1.0` — Navigable Horror Lighting, Upgraded Architecture, Uncluttered Early HUD & 10-Chapter Progression] — 2026-12-30 21:22 WITA
+- **Agen / Peran Aktif:** `coordinator` (melanjutkan fokus pelan-pelan tapi maksimal pada visual, keterbacaan lorong, dan kejelasan awal permainan)
+- **Lokasi & Branch:** `/home/ichwal/Horor-Roblox-Games/Roblox-horor-game-fikom` • branch: `main`
+- **Peningkatan yang Diimplementasikan:**
+  1. **Pencahayaan Horor Navigable (`src/Shared/AssetManifest.luau`, `src/Server/MapControllers/LightingBlackoutController.luau`, `src/Lighting/HorrorEffects.rbxmx`):**
+     - Mengangkat `LockdownAmbient` (`Ambient = Color3.fromRGB(16, 20, 28)`, `OutdoorAmbient = Color3.fromRGB(28, 38, 56)`, `Brightness = 0.36`, `ExposureCompensation = -0.06`, `FogEnd = 175`) serta menyeimbangkan `FlickerWarning` dan `BlackoutHunt` agar koridor tidak pernah gelap buta `#000000`.
+     - Lampu ruangan yang belum dinyalakan (`Powered = false`) kini mempertahankan pendar cahaya darurat dingin redup (`Brightness = 0.22..0.34`, `Enabled = true` kecuali saat kedipan *flicker cutout*) sehingga pintu & dinding tetap terbaca jelas tanpa menghilangkan suasana horor.
+  2. **Peningkatan Detail Arsitektur & Penunjuk Arah (`tools/generate_fikom_world.py` -> `2,091` `BaseParts`, `80` `SurfaceGuis`, `71` `Lights`):**
+     - Menambahkan garis neon pemandu di kusen atas semua 24 pintu (`_GuideF`, `_GuideB`), strip pemandu lantai koridor (`CorridorGuide_*`), lis plint dinding (`Skirt_*`), serta rusuk/baffle plafon Working Space & Lorong Dekanat.
+  3. **Penyederhanaan HUD Awal & Sistem 10 Chapter Bertahap (`src/Shared/ChapterData.luau`, `src/Client/UI/HudBuilder.luau`, `src/Client/Controllers/ObjectiveGuideController.luau`, `src/Server/Services/RoundManager.luau`, `src/Server/Services/EntityAIService.luau`):**
+     - Menetapkan kerangka **10 Chapter (`Chapter 1..10`)**: Chapter 1 (*Cahaya Working Space*) & Chapter 2 (*Pesan dari Dekanat*) kini super ringkas, menyembunyikan daftar Sekring/Breaker/Radio/Rekaman/Modifier saat Chapter 1–2 agar pemain baru tidak bingung (`objPanel` mengecil menjadi `344x118`), serta memfokuskan waypoint 3D ke 1 target aktif per chapter dan memperpanjang `SPAWN_GRACE_REMAINING_SEC` menjadi `45.0` detik di Chapter 1.
+- **Verifikasi CI Penuh (`bash scripts/ci_verify.sh` — PASS):**
+  - `stylua --check src tests` (`0` diff), `selene src` (`0` errors, `0` warnings), `lune run tests/run_all.luau` (**`36/36 PASSED`, `0 FAILED`** termasuk `v2.1.0 ChaptersAndNavigableLighting`), `rojo build` (`.rbxl` `291,031 B`, `.rbxlx` `3,943,490 B`), dan `python3 tests/verify_rbxlx.py` PASS.
+
+

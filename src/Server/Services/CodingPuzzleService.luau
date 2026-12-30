@@ -544,6 +544,9 @@ function CodingPuzzleService.handleSubmit(
 		if typeof(DEPS.mapControllers.flickerRoomLights) == "function" then
 			DEPS.mapControllers.flickerRoomLights(spec.room, 1.2)
 		end
+		if typeof(DEPS.mapControllers.setPromptEnabled) == "function" then
+			DEPS.mapControllers.setPromptEnabled(spec.id, false)
+		end
 	end
 
 	if spec.isKillSwitch then
