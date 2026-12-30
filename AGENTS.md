@@ -52,6 +52,7 @@ Individual steps:
 ## Quota / Token Limit Checkpoint Rule
 
 Whenever an agent receives a `[quota]` low-quota warning (`<= 15%` remaining), hits a rate/capacity pause, or completes a major Wave/Checkpoint milestone, you **MUST** immediately:
-1. Ensure all completed or in-progress work in your assigned branch/worktree is safely committed (or cleanly documented without leaving corrupt partial edits).
-2. Update `docs/PROGRESS_LOG.md` (using the **Quota-Limit Checkpoint Template** inside `docs/PROGRESS_LOG.md`) with the exact timestamp, remaining quota %, current branch & commit SHA, verified tests/checks, pending tasks, and exact resume command before pausing or ending the turn.
+1. Document exact task progress ("task sudah sampai mana") in `docs/PROGRESS_LOG.md` (using the **Quota-Limit Checkpoint Template** inside `docs/PROGRESS_LOG.md`) with timestamp, remaining quota %, current branch & commit SHA, verified tests/checks, pending tasks, and exact resume command.
+2. Stage and commit all completed or safe in-progress work in your assigned branch (`git add` + `git commit`, avoiding corrupt partial edits).
+3. Push the committed branch cleanly to `origin` (`git push`) before pausing or ending the turn, so progress is always backed up on GitHub.
 

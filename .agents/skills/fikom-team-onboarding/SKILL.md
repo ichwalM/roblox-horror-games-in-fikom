@@ -111,7 +111,10 @@ Pick one cohesive vertical slice at a time; update `docs/SHARED_CONTRACTS.md`, `
    - Manage `Lighting` post-effects directly under `Lighting` via `Constants.LightingEffectNames` — **never** touch `FikomCCTVNightVision`.
    - Keep `FlashlightController` initial state aligned with server (`false`).
    - Use `task.spawn`/`task.defer`/`task.delay`/`task.wait` (never deprecated globals).
-7. **Quota / Token Limit Checkpoint Rule:** Whenever quota hits `<= 15%` or you finish a wave/milestone, immediately commit safe work and append a **Quota-Limit Checkpoint** entry to `docs/PROGRESS_LOG.md` (timestamp WITA, quota %, branch, commit SHA, verified checks, pending tasks, exact resume command).
+7. **Quota / Token Limit Checkpoint Rule:** Whenever quota/token approaches limit (`<= 15%`), hits a rate/capacity pause, or you finish a wave/milestone, immediately:
+   - Append exact task progress ("task sudah sampai mana") to `docs/PROGRESS_LOG.md` (timestamp WITA, quota %, branch, commit SHA, verified checks, pending tasks, exact resume command).
+   - Commit safe work cleanly (`git add` + `git commit`).
+   - Push to remote (`git push`) before pausing/stopping.
 
 ---
 
