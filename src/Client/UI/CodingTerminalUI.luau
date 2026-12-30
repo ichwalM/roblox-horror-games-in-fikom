@@ -165,13 +165,15 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	glitchBanner.Parent = monitor
 	makeCorner(glitchBanner, 4)
 
-	-- Left Column: Code Editor Box
-	local codePanel = Instance.new("Frame")
+	-- Left Column: Code Editor Box (scrollable so longer C++ programs never clip!)
+	local codePanel = Instance.new("ScrollingFrame")
 	codePanel.Name = "CodeEditorPanel"
 	codePanel.Size = UDim2.fromOffset(486, 196)
 	codePanel.Position = UDim2.fromOffset(14, 84)
 	codePanel.BackgroundColor3 = Color3.fromRGB(5, 11, 9)
 	codePanel.BorderSizePixel = 0
+	codePanel.ScrollBarThickness = 4
+	codePanel.CanvasSize = UDim2.fromOffset(0, 250)
 	codePanel.ZIndex = 73
 	codePanel.Parent = monitor
 	makeCorner(codePanel, 6)
@@ -179,11 +181,12 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 
 	local codeTextLbl = Instance.new("TextLabel")
 	codeTextLbl.Name = "CodeDisplay"
-	codeTextLbl.Size = UDim2.new(1, -20, 1, -16)
-	codeTextLbl.Position = UDim2.fromOffset(10, 8)
+	codeTextLbl.Size = UDim2.new(1, -20, 0, 240)
+	codeTextLbl.Position = UDim2.fromOffset(10, 6)
 	codeTextLbl.BackgroundTransparency = 1
 	codeTextLbl.Font = F.Mono
-	codeTextLbl.TextSize = 15
+	codeTextLbl.TextSize = 12
+	codeTextLbl.RichText = true
 	codeTextLbl.TextColor3 = C.CCTVPhosphor
 	codeTextLbl.TextXAlignment = Enum.TextXAlignment.Left
 	codeTextLbl.TextYAlignment = Enum.TextYAlignment.Top
@@ -322,7 +325,7 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	btnEscape.Font = F.Header
 	btnEscape.TextSize = 17
 	btnEscape.TextColor3 = Color3.fromRGB(255, 232, 232)
-	btnEscape.Text = "✕ KABUR [ESC]"
+	btnEscape.Text = "[ESC] KABUR"
 	btnEscape.ZIndex = 75
 	btnEscape.Parent = monitor
 	makeCorner(btnEscape, 6)
@@ -351,7 +354,7 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 	btnCompile.Font = F.Header
 	btnCompile.TextSize = 18
 	btnCompile.TextColor3 = Color3.fromRGB(246, 255, 248)
-	btnCompile.Text = "▶ COMPILE & JALANKAN"
+	btnCompile.Text = "[RUN] COMPILE & JALANKAN"
 	btnCompile.ZIndex = 75
 	btnCompile.Parent = monitor
 	makeCorner(btnCompile, 6)
@@ -397,19 +400,32 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 
 	local renderPuzzle: () -> ()
 
+	local function escapeRichText(raw: string): string
+		local s = string.gsub(raw, "&", "&amp;")
+		s = string.gsub(s, "<", "&lt;")
+		s = string.gsub(s, ">", "&gt;")
+		return s
+	end
+
 	local function renderCodeText(spec: Types.CodingTerminalSpec)
 		local rendered: { string } = {}
 		for _, line in ipairs(spec.codeLines) do
-			local out = line
+			local out = escapeRichText(line)
 			for _, slot in ipairs(spec.slots) do
 				local chosen = selectedAnswers[slot.slotIndex]
 				local display = if chosen and #chosen > 0
-					then string.format("[%s]", chosen)
+					then string.format(
+						'<font color="#FFFFFF"><b>%s</b></font>',
+						escapeRichText(chosen)
+					)
 					elseif slot.slotIndex == activeSlotIdx then string.format(
-						">>> __%d__ <<<",
+						'<font color="#FFD24D"><b>___[%d]___</b></font>',
 						slot.slotIndex
 					)
-					else string.format("[ __%d__ ]", slot.slotIndex)
+					else string.format(
+						'<font color="#7B9B8E">___[%d]___</font>',
+						slot.slotIndex
+					)
 				-- Use closure replacement so '%' in user-typed code never throws invalid capture error!
 				out = string.gsub(out, "%[" .. tostring(slot.slotIndex) .. "%]", function()
 					return display
@@ -445,12 +461,12 @@ function CodingTerminalUI.build(parentGui: ScreenGui, callbacks: Callbacks?): Ha
 		if solvedSet[spec.id] then
 			consoleLbl.Text = " > [AKTIF] Terminal ini sudah berhasil di-compile!"
 			consoleLbl.TextColor3 = C.CCTVPhosphor
-			btnCompile.Text = "SUDAH AKTIF ✓"
+			btnCompile.Text = "SUDAH AKTIF [OK]"
 			btnCompile.BackgroundColor3 = Color3.fromRGB(28, 72, 48)
 		else
 			btnCompile.Text = if spec.isKillSwitch
-				then "▶ EKSEKUSI KILL-SWITCH!"
-				else "▶ COMPILE & JALANKAN"
+				then "[RUN] EKSEKUSI KILL-SWITCH!"
+				else "[RUN] COMPILE & JALANKAN"
 			btnCompile.BackgroundColor3 = if spec.isKillSwitch
 				then Color3.fromRGB(148, 24, 24)
 				else Color3.fromRGB(14, 107, 62)
