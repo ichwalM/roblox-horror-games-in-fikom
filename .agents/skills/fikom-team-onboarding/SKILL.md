@@ -32,19 +32,19 @@ Before editing **any** file, run these reads/checks so you start from exact grou
 
 ---
 
-## 2. Current Baseline & Active Roadmap (`v1.5.1` -> `v2.0.0` Fase 1)
+## 2. Current Baseline & Active Roadmap (`v2.1.0`)
 
-- **Active Focus (`Fase 1 — Grafik Realistis & Hantu Ultra-Seram`, Build Pelan-Pelan Maksimal):**
-  - High-fidelity 1:1 **FIKOM UMI Makassar Lantai 1 (`Floor1_DekanatWS`)**: `29` rooms, `1,562+` BaseParts including 4-story cantilevered exterior facade (`ExteriorFacade_Floors2to4`), dark marble Working Space, red brick lobby walls, `16` WITA CCTVs (`CAM-01`..`CAM-16`), `20` spawns, `28` lockers, `12` under-desks, `5` coding terminals, `3` clue boards, and structural hooks `Floor2_ICLabs` / `Floor3_AulaKelasLibrary` / `Floor4_Classrooms`.
-  - **Current Sprint Goal (`v2.0.0` Fase 1):** Upgrade visual realism (PBR campus lighting, volumetric dust/sparks/spotlights, creepy weathered corridor detail, glowing CRT/error screens) AND overhaul ghost rigs (`EntityRigBuilder.luau`) + 3D jumpscares (`Jumpscare3DController.luau`) + audio terror (`AssetManifest` + `HorrorAtmosphereController`) so both look truly realistic and terrifying — with zero half-baked placeholders!
-  - **Next Sprint Goal (`v2.0.0` Fase 2):** 4-Act Story Mode (*Tragedi Skripsi 1998*), randomized question banks per level, sequential door/terminal locking, and Normal vs True Ending (`>= 6/12` Thesis Tapes).
-- **Verified CI Baseline:** `stylua` `0` diffs, `selene src` `0` warnings, **`35/35` Lune tests PASS**, `VitalsCodec` `3.98 KB/s @ 10Hz`, total active 20P egress `10.14 KB/s` (`< 28 KB/s`), `verify_rbxlx.py` PASS.
-  - Two procedural 3D animated entities in `Workspace.FikomEntities`: **Sang Penguji Malam** (multi-floor BFS + FSM) and **Manekin Penyiaran** (Weeping-Angel FOV dot-product + 3D raycast occlusion freeze)
-  - **Binary `VitalsCodec.luau` (Luau `buffer`):** `6B` header + `20B/player` = **`3.98 KB/s @ 10Hz`** per client (**-79.5%** vs v1.0.0 `19.42 KB/s`), full active 20P match egress **`10.16 KB/s`** (well under `< 28 KB/s` cap)
-  - **Persistent `ProfileService.luau` + `ProfileSync` + HUD Lore Gallery:** `DataStoreService` (`pcall` + retry + offline fallback) persisting 12 *Rekaman & Berkas Skripsi Terlarang*
-  - **5 Night Modifiers (*Jadwal Sidang Acak*):** `NormalLockdown`, `HujanBadaiPetir`, `PemadamanSektorF2`, `PengujiTamu`, `SiaranCepat`
-  - **24 zero-403 `rbxasset://sounds/...` procedural DSP audio recipes** + responsive PC/Mobile Indonesian HUD (`HudBuilder.luau`) + 8-camera CCTV Overwatch (`CAM-01`..`CAM-08`)
-- **Automated QA:** **`32/32` headless Lune tests PASSED** (`0` runtime errors), `stylua --check src tests` (`0` diffs), `selene src` (`0` errors / `0` warnings).
+- **Current Implemented Baseline (`v2.1.0` on `main`):**
+  - High-fidelity 1:1 **FIKOM UMI Makassar Lantai 1 (`Floor1_DekanatWS`)**: **`2,091` BaseParts**, `29` canonical rooms (`RoomOrder` `1..29`), `80` `SurfaceGui`s (`74` Indonesian signs), `71` Lights (`<= 10` shadow lights), `20` `SpawnLocation`s in `F1_WS_WorkingSpace`, `28` lockers, `12` under-desks, `16` physical CCTVs (`CAM-01`..`CAM-16`) + terminal (`17` tagged `FikomCCTV`), `5` coding terminals, `3` clue boards, `62` bidirectional waypoints, plus floor hooks `Floor2_ICLabs` / `Floor3_AulaKelasLibrary` / `Floor4_Classrooms`.
+  - **Navigable Horror Lighting & Door/Corridor Guides:** `LockdownAmbient` (`Brightness = 0.36`, `Ambient = (16, 20, 28)`), dim emergency room glow when unpowered (`Brightness 0.22–0.34`), doorway header guide strips, corridor floor strips, and ceiling baffles so hallways stay readable while eerie.
+  - **10-Chapter Progressive Flow (`src/Shared/ChapterData.luau`):** Chapters 1–2 show a single uncluttered objective + active step hint in `HudBuilder` (`344x118`) and 1 focused 3D waypoint (`ObjectiveGuideController`) before unlocking extended checklists/clues in Chapters 3–10.
+  - **3-Tier Coding Exorcism & Studio QA Panel:** Hybrid typing + quick-click C++/Python IDE (`CodingTerminalUI.luau`), `CodingPuzzleService.luau`, and Studio-only `[QA TESTER F1]` (`StudioQAPanel.luau`).
+  - **High-Detail Procedural 3D Entities & 3D Camera Jumpscare:** `SangPengujiMalam` (`104` BaseParts), `ManekinPenyiaran` (`84` BaseParts), and `Jumpscare3DController` (`79` BaseParts).
+  - **Binary `VitalsCodec` (`buffer`) & 20P Networking:** `406 B/tick` (**`3.98 KB/s @ 10Hz`** per client), total active 20P egress **`10.14 KB/s`** (`< 28 KB/s` cap) across `14` canonical remotes in `Constants.Remotes`.
+  - **Verified CI Baseline:** `stylua` `0` diffs, `selene src` `0` errors / `0` warnings, **`36/36` Lune tests PASS**, `verify_rbxlx.py` PASS (`35` strict `--!strict` `.luau` files: `11` Shared, `14` Server, `10` Client).
+- **Next Iterative Roadmap:**
+  - Deepen gameplay, story beats, randomized coding puzzles & interactive events for **Chapters 2–10** one chapter/feature at a time without regressions.
+  - Expand **Lantai 2 (`Floor2_ICLabs`)** and upper floors once Lantai 1 Chapters reach target polish.
 
 ---
 
@@ -54,14 +54,14 @@ Work in **one role's scope at a time** (and when running multiple teammates or a
 
 | Role | Branch Pattern | Exclusive Paths Owned | Primary Docs / Contracts |
 | :--- | :--- | :--- | :--- |
-| **`pm`** (PM & Architect) | `feat/pm-*` | `docs/{PRD,ARCHITECTURE,SHARED_CONTRACTS,MEETING_MINUTES,PROGRESS_LOG}.md`, `src/Shared/{Types,Constants}.luau` | Lock contracts & record checkpoints |
+| **`pm`** (PM & Architect) | `feat/pm-*` | `docs/{README,PRD,ARCHITECTURE,SHARED_CONTRACTS,MEETING_MINUTES,PROGRESS_LOG}.md`, `src/Shared/{Types,Constants,ChapterData}.luau` | Lock contracts & record checkpoints |
 | **`map-builder`** (3D World) | `feat/map-*` | `tools/generate_fikom_world.py`, `src/Workspace/FikomBuilding.rbxmx`, `src/Lighting/HorrorEffects.rbxmx`, `src/Shared/MapLayout.luau`, `src/Server/MapControllers/*`, `docs/map_blueprints/*`, `tools/preview/*` | Regenerate `.rbxmx` via Python script! |
-| **`gameplay-dev`** (Server & AI) | `feat/server-*` | `src/Server/init.server.luau`, `src/Server/Services/*` (`PlayerStateService`, `ObjectiveService`, `DirectorService`, `EntityAIService`, `EntityRigBuilder`, `RoundManager`, `ProfileService`) | Authoritative server & AI logic |
-| **`net-ui-dev`** (Net, Client & UI) | `feat/client-*` | `src/Shared/Net/*` (`Remotes`, `RateLimiter`, `VitalsCodec`), `src/Client/init.client.luau`, `src/Client/Controllers/*`, `src/Client/UI/HudBuilder.luau` | Remotes, buffer codec, HUD & SFX |
+| **`gameplay-dev`** (Server & AI) | `feat/server-*` | `src/Server/init.server.luau`, `src/Server/Services/*` (`CodingPuzzleService`, `DirectorService`, `EntityAIService`, `EntityRigBuilder`, `ObjectiveService`, `PlayerStateService`, `ProfileService`, `RoundManager`) | Authoritative server, AI & puzzle logic |
+| **`net-ui-dev`** (Net, Client & UI) | `feat/client-*` | `src/Shared/Net/*` (`Remotes`, `RateLimiter`, `VitalsCodec`), `src/Client/init.client.luau`, `src/Client/Controllers/*`, `src/Client/UI/*` (`HudBuilder`, `CodingTerminalUI`, `StudioQAPanel`) | Remotes, buffer codec, HUD, 3D jumpscare & SFX |
 | **`data-analyst`** (Balance & ML) | `feat/data-*` | `analytics/*`, `docs/DATA_ANALYSIS_REPORT.md`, `src/Shared/BalanceConfig.luau` | Monte Carlo balancing & bandwidth |
-| **`resource-scout`** (Audio & Lore) | `feat/lore-*` | `docs/RESOURCE_CATALOG.md`, `src/Shared/AssetManifest.luau`, `src/Shared/LoreData.luau` | Zero-403 audio, palettes & lore |
-| **`devops`** (CI & Tooling) | `feat/devops-*` | `default.project.json`, `rokit.toml`, `stylua.toml`, `selene.toml`, `roblox.yml`, `.luaurc`, `Makefile`, `scripts/ci_verify.sh`, `.github/workflows/ci.yml`, `AGENTS.md`, `.agents/skills/*` | Toolchain, CI & workspace rules |
-| **`qa-lead`** (QA & Integration) | `main` (merge gate) | `tests/{mock_roblox,run_all}.luau`, `tests/verify_rbxlx.py`, `docs/QA_TEST_REPORT.md`, `README.md` | **Never edit `src/`!** Report bugs to owners |
+| **`resource-scout`** (Audio, Lore & Puzzles) | `feat/lore-*` | `docs/RESOURCE_CATALOG.md`, `src/Shared/{AssetManifest,LoreData,CodingPuzzleData}.luau` | Zero-403 audio, lighting, lore & snippets |
+| **`devops`** (CI & Tooling) | `feat/devops-*` | `default.project.json`, `rokit.toml`, `stylua.toml`, `selene.toml`, `roblox.yml`, `.luaurc`, `Makefile`, `scripts/ci_verify.sh`, `.github/*`, `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `.agents/skills/*` | Toolchain, GitHub CI & workspace rules |
+| **`qa-lead`** (QA & Integration) | `main` (merge gate) | `tests/{mock_roblox,run_all}.luau`, `tests/verify_rbxlx.py`, `docs/QA_TEST_REPORT.md` | **Never edit `src/`!** Report bugs to owners |
 
 ### Parallel / Git Worktree Workflow
 ```bash
@@ -126,7 +126,7 @@ What it verifies:
 1. `stylua --check src tests` (`0` diffs; tabs width 4, col width 100, Unix LF)
 2. `selene src` (`0` errors, `0` warnings using offline `roblox.yml`)
 3. `rojo sourcemap default.project.json -o sourcemap.json` + `luau-analyze --mode=strict`
-4. `lune run tests/run_all.luau` (`32/32+` headless 20P tests passing, `< 6 KB/s` `VitalsCodec` gate)
+4. `lune run tests/run_all.luau` (`36/36+` headless 20P tests passing, `< 6 KB/s` `VitalsCodec` gate)
 5. `rojo build` -> `build/FikomHorror20P.rbxl` & `build/FikomHorror20P.rbxlx`
 6. `python3 tests/verify_rbxlx.py` (4-floor part counts, 20 spawns, Indonesian signs, tags, Lighting effects, script count)
 

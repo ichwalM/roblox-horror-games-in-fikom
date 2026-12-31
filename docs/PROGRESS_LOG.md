@@ -231,4 +231,18 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   - **Status Git:** Tersinkronisasi penuh dengan `origin/main` (`main`). Siap lanjut memperdalam gameplay **Chapter 2 & Chapter 3** secara bertahap pada sesi berikutnya.
 
 
+---
+
+### [CHECKPOINT `v2.1.1-docs` — Penataan Dokumentasi Kolaborasi Kontributor GitHub] — 2026-12-31 19:16 WITA
+- **Agen / Peran Aktif:** `coordinator` / `devops`
+- **Lokasi & Branch:** `/home/ichwal/Horor-Roblox-Games/Roblox-horor-game-fikom` • branch: `main`
+- **Pembaruan Dokumentasi GitHub untuk Tim Kontributor:**
+  - **`README.md`:** Diperbarui dari catatan lama `v1.1.0` ke status faktual **`v2.1.0`** (`2,091` BaseParts `Floor1_DekanatWS`, `29` ruangan, `10` Chapter, Coding Exorcism 3-Tier, `35` file Luau `--!strict`, `36/36` tests, quickstart Rokit & Studio `[QA TESTER F1]`).
+  - **`CONTRIBUTING.md`:** Diperluas menjadi panduan kontributor GitHub (setup `rokit install`, alur branch `feat/*` & PR, larangan edit manual `.rbxmx`, pembagian kepemilikan modul tim, konvensi commit, dan checklist DoD).
+  - **`docs/README.md`:** Menambahkan indeks dokumentasi resmi agar kontributor baru bisa langsung membedakan sumber kebenaran aktif vs arsip historis sprint Wave 1–5 + panduan cepat *Mau Ubah Apa → Edit File Mana*.
+  - **`.github/PULL_REQUEST_TEMPLATE.md` & `.github/ISSUE_TEMPLATE/{bug_report,feature_chapter}.md`:** Template standar PR dan Issue GitHub untuk kolaborasi tim.
+  - **`AGENTS.md`, `.agents/skills/fikom-team-onboarding/SKILL.md`, `docs/QA_TEST_REPORT.md`, & `scripts/ci_verify.sh`:** Disinkronkan ke metrik & arsitektur `v2.1.0` + dukungan `PATH` otomatis untuk `~/.rokit/bin`.
+
+
+
 

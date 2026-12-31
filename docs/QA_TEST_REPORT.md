@@ -98,3 +98,20 @@
 | **Full Active 20P Match Egress (12 Remotes)** | **PASS** | **`10.14 KB/s` per client** (`< 28.00 KB/s` cap) |
 | **3D Geometry (`tests/verify_rbxlx.py`)** | **PASS** | **`1,060` anchored BaseParts** in `Floor1_DekanatWS`, `20` `SpawnLocation`s, **`47` `SurfaceGui`s**, **`16` physical CCTVs (`CAM-01`..`CAM-16`)** + `1` `CCTV_TERMINAL`, **`62` bidirectional waypoints**, **`101` Indonesian `ProximityPrompt`s**, `14/14` baked tags, `4/4` `Lighting` post-effects, `28` embedded scripts |
 | **Wave 5A & 5B `--no-ff` Merges on `main`** | **PASS** | `feat/v1.2-f1-contracts` (`2fd7872`), `feat/v1.2-f1-assets-lore` (`7b1b970`), `feat/v1.2-f1-world-gfx`, `feat/v1.2-f1-ui-cctv`, `feat/v1.2-f1-gameplay` |
+
+
+---
+
+## 7. `v1.3.0` → `v2.1.0` Milestone Audit Summary
+
+Berikut ringkasan metrik verifikasi terbaru setelah pengembangan Coding Exorcism 3-Tier, Visual Overhaul (`v1.5.0` & `v2.0.0`), Pencahayaan Navigable, dan Sistem 10 Chapter (`v2.1.0`):
+
+| Gerbang Verifikasi | Hasil | Metrik Terverifikasi (`v2.1.0`) |
+| :--- | :---: | :--- |
+| **Formatting (`stylua --check src tests`)** | **PASS** | `0` perbedaan format |
+| **Static Lint (`selene src`)** | **PASS** | `0` errors, `0` warnings, `0` parse errors |
+| **Headless 20P Simulation (`lune run tests/run_all.luau`)** | **PASS** | **`36 / 36 PASSED` (`0` failed, `0` runtime errors)** — termasuk `Suite 9` (*Coding Exorcism*, *Full F1 Mission*, & *10-Chapter + Navigable Lighting*) |
+| **20P Network Egress** | **PASS** | `VitalsCodec` **`3.98 KB/s @ 10Hz`** (`< 6.00 KB/s`), Total Active 20P **`10.14 KB/s`** (`< 28.00 KB/s`) |
+| **Rojo Build & XML Audit (`tests/verify_rbxlx.py`)** | **PASS** | `.rbxl` `291,145 B` / `.rbxlx` `3,943,822 B`, **`2,091` BaseParts** (`Floor1_DekanatWS`), **`80` SurfaceGuis**, **`16/16` tags**, **`35` script Luau** (`11` Shared, `14` Server, `10` Client) |
+| **Live Roblox Studio Play Solo (`DISPLAY=:1`)** | **PASS** | Chapter 1 → Chapter 2 transisi aktif, HUD bebas tumpang tindih, Developer Console (`F9`) **`0 errors / 0 warnings`** |
+

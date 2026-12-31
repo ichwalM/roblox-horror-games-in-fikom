@@ -5,7 +5,9 @@ Welcome to **MALAM DI GEDUNG FIKOM**, a 20-player cooperative Indonesian univers
 ## Team Onboarding Skill (Start Here!)
 
 At the start of any session (or when a teammate/agent joins the repo), **immediately read**:
-- `.agents/skills/fikom-team-onboarding/SKILL.md` — full `v1.1.0` project snapshot, 60-second context bootstrap, role ownership map, `v1.2.0` task backlog, Studio safety guardrails, and Definition of Done.
+- `docs/README.md` — active vs historical documentation index & quick file lookup.
+- `CONTRIBUTING.md` — GitHub contributor setup, PR checklist & module ownership.
+- `.agents/skills/fikom-team-onboarding/SKILL.md` — `v2.1.0` snapshot, 60-second context bootstrap, role ownership map, active backlog, Studio guardrails & Definition of Done.
 
 Specialist workspace skills under `.agents/skills/`:
 - `fikom-team-onboarding` — Project context bootstrap, status, role map & `v1.2+` backlog
@@ -25,11 +27,11 @@ Specialist workspace skills under `.agents/skills/`:
   - `SoundService` -> configured with `AmbientReverb = "Auditorium"`, `RolloffScale = 1.15`
 - **4 Floors**: `F1` (`Floor1_DekanatWS`, Active High-Fidelity), `F2` (`Floor2_ICLabs`, Hook Ready), `F3` (`Floor3_AulaKelasLibrary`, Hook Ready), `F4` (`Floor4_Classrooms`, Hook Ready).
 
-## Visual Quality, Horror Realism & Iterative Build Standard (`v2.0.0`)
+## Visual Quality, Horror Realism & Iterative Build Standard (`v2.1.0`)
 
-1. **Zero Half-Baked Work ("Build Pelan-Pelan Tapi Maksimal di Satu Fitur"):** Never ship rushed placeholder visuals or half-finished mechanics. Focus deeply on **one feature wave at a time** until visual fidelity, horror atmosphere, audio, and 35+ QA checks pass cleanly in live Roblox Studio:
-   - **Fase Fokus 1 (Active):** Grafik Realistis & Hantu Ultra-Seram (material PBR, pencahayaan horor sinematik bertenaga GPU tanpa lag, detail koridor/ruangan berantakan & mencekam, serta rig hantu 3D anatomis mengerikan + jumpscare kamera ultra-seram).
-   - **Fase Fokus 2 (Next):** Mode Cerita 4 Bab *"TRAGEDI SKRIPSI 1998"* (Bab 1 Pilihan Ganda -> Bab 2 Blok Klik + Clue -> Bab 3 Ketik Debug -> Bab 4 Klimaks Compile Skripsi ER2; bank soal acak; pintu/zona bertahap; Normal vs True Ending 1998 `>= 6/12` arsip).
+1. **Zero Half-Baked Work ("Build Pelan-Pelan Tapi Maksimal di Satu Fitur"):** Never ship rushed placeholder visuals or half-finished mechanics. Focus deeply on **one feature wave at a time** until visual fidelity, horror atmosphere, audio, and 36+ QA checks pass cleanly in live Roblox Studio:
+   - **Selesai (`v2.0.0-Fase1` & `v2.1.0`):** Grafik Realistis & Pencahayaan Horor Navigable (`2,091` BaseParts, `80` SurfaceGuis, lampu darurat & pemandu kusen pintu/koridor, rig hantu `104`/`84` BaseParts + 3D jumpscare `79` BaseParts) serta kerangka **10 Chapter (`ChapterData.luau`)** dengan HUD awal Chapter 1–2 yang ringkas dan bebas tumpang tindih.
+   - **Aktif Berikutnya:** Pendalaman gameplay, cerita & interaksi detail **Chapter 2–10** secara bertahap (serta ekspansi bertahap ke `Floor2_ICLabs` saat siap).
 2. **Realistic Horror Entities & Lighting:** Exploit capable GPU hardware (`GlobalShadows = true`, calibrated hero shadow lights `<= 10`, localized volumetric beams/spots, flickering fluorescent tubes, grime/crack/cable campus horror clutter, dark wet/marble specular reflections) and sculpt unsettling, non-blocky 3D ghost rigs (`EntityRigBuilder.luau` + `Jumpscare3DController.luau`) with eerie posture twitches, sunken eyes, tattered cloth strips, skeletal proportions, and multi-layered sub-bass + glitch stingers.
 
 ## Coding Standards
