@@ -241,6 +241,7 @@ Salin dan tempel blok di bawah ini ke bagian bawah `docs/PROGRESS_LOG.md` **seti
   - **`CONTRIBUTING.md`:** Diperluas menjadi panduan kontributor GitHub (setup `rokit install`, alur branch `feat/*` & PR, larangan edit manual `.rbxmx`, pembagian kepemilikan modul tim, konvensi commit, dan checklist DoD).
   - **`docs/README.md`:** Menambahkan indeks dokumentasi resmi agar kontributor baru bisa langsung membedakan sumber kebenaran aktif vs arsip historis sprint Wave 1–5 + panduan cepat *Mau Ubah Apa → Edit File Mana*.
   - **`.github/PULL_REQUEST_TEMPLATE.md` & `.github/ISSUE_TEMPLATE/{bug_report,feature_chapter}.md`:** Template standar PR dan Issue GitHub untuk kolaborasi tim.
+  - **`docs/TEAM_TASKS.md`:** Menambahkan papan instruksi & daftar 5 task paralel siap bagi (`feat/chapter-progression-gates`, `feat/ui-chapter-3-to-10`, `feat/map-f1-door-and-props`, `feat/ai-horror-pacing`, `feat/qa-e2e-and-multiplayer`) beserta panduan pengoperasian & playtest manual Level 1.
   - **`AGENTS.md`, `.agents/skills/fikom-team-onboarding/SKILL.md`, `docs/QA_TEST_REPORT.md`, & `scripts/ci_verify.sh`:** Disinkronkan ke metrik & arsitektur `v2.1.0` + dukungan `PATH` otomatis untuk `~/.rokit/bin`.
 
 

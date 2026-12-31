@@ -10,6 +10,7 @@ Panduan cepat bagi kontributor GitHub untuk membedakan **sumber kebenaran aktif 
 | :--- | :--- | :--- |
 | [`../README.md`](../README.md) | Gambaran umum proyek, fitur `v2.1.0`, quickstart CLI & struktur folder (`35` modul Luau) | Pertama kali saat *clone* repo |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Setup Rokit, alur branch/PR GitHub, aturan `--!strict` & generator map, kepemilikan modul | Sebelum membuat branch & commit pertama |
+| [`TEAM_TASKS.md`](TEAM_TASKS.md) | Daftar 5 tugas aktif siap bagi untuk tim GitHub + panduan mengoperasikan & playtest Level 1 | Saat memilih/membagikan task sprint |
 | [`PROGRESS_LOG.md`](PROGRESS_LOG.md) | Log kronologis progres terbaru (`v1.0.0` → **`v2.1.0`**), metrik verifikasi, & catatan milestone berikutnya | Sebelum memilih task / melanjutkan sprint |
 | [`SHARED_CONTRACTS.md`](SHARED_CONTRACTS.md) | Kontrak `Constants`, `Types`, `CollectionService` Tags, Remotes, `VitalsCodec` buffer, `v1.2.0-F1` FIKOM UMI & `v2.0.0` | Sebelum mengubah API Client↔Server, Tags, atau UI/Server bridge |
 | [`../AGENTS.md`](../AGENTS.md) | Aturan coding, kualitas visual, anggaran jaringan, dan checkpoint untuk developer maupun AI agent | Saat memakai AI coding assistant / mengikuti standar repo |

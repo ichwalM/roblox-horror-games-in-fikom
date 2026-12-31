@@ -30,7 +30,7 @@ Pastikan `~/.rokit/bin` (atau `~/.local/bin`) ada di `PATH` shell Anda. Skrip [`
 
 Jangan bekerja atau melakukan *push* langsung ke `main` untuk fitur baru agar tidak menimpa pekerjaan anggota tim lain:
 
-1. **Sinkronkan `main` terbaru:**
+1. **Sinkronkan `main` terbaru & cek tugas tersedia di [`docs/TEAM_TASKS.md`](docs/TEAM_TASKS.md):**
    ```bash
    git checkout main
    git pull origin main

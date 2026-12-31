@@ -95,6 +95,7 @@ python3 analytics/simulate_20p_fikom.py
 
 ## Peta Dokumentasi & Kolaborasi Tim
 
+- **[Papan Tugas & Instruksi Tim (`docs/TEAM_TASKS.md`)](docs/TEAM_TASKS.md)** — Daftar 5 task siap bagi (branch, file kepemilikan, kriteria selesai) + panduan mengoperasikan Level 1 di Studio.
 - **[Panduan Kontributor (`CONTRIBUTING.md`)](CONTRIBUTING.md)** — Alur branch `feat/*` & Pull Request, pembagian modul per peran, konvensi commit, dan checklist sebelum merge.
 - **[Indeks Dokumentasi (`docs/README.md`)](docs/README.md)** — Pemetaan dokumen aktif (`v2.1.0`) vs arsip historis sprint agar kontributor baru cepat menemukan sumber kebenaran.
 - **[Kontrak Bersama (`docs/SHARED_CONTRACTS.md`)](docs/SHARED_CONTRACTS.md)** — Definisi `CollectionService` Tags (`16`), Remotes (`14`), Room IDs (`29`), dan skema paket jaringan.
